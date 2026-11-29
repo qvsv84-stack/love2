@@ -88,6 +88,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-off
 #pOpen details.zn{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
 #pOpen details.zn summary{font-weight:800;font-size:18px;cursor:pointer}
 #pOpen textarea{width:100%;min-height:150px;margin-top:10px;font:16px/1.5 ui-monospace,Menlo,monospace;border:2px solid var(--line);border-radius:10px;padding:10px;background:#fff;color:var(--ink)}
+#pOpen .rchip{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;font-size:18px;font-weight:800;color:var(--ink);cursor:pointer;font-family:inherit;line-height:1.1}
+#pOpen .rchip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+#pOpen .rchips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
 </style>
 </head>
 <body>
@@ -143,6 +146,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-off
       <p class="ohelp">File này có 2 khu. Chọn khu cần làm ảnh (mỗi khu có ảnh riêng).</p>
       <div class="otabs" id="blds"></div>
     </div>
+    <div class="ostep"><i>★</i>Kiểu ảnh</div>
+    <div class="otabs" id="modeTabs">
+      <button type="button" class="otab on" id="mDay">Theo ngày<small>mỗi tầng 1 ảnh</small></button>
+      <button type="button" class="otab" id="mRoom">Theo phòng<small>mỗi phòng 1 ảnh, hoặc gộp</small></button>
+    </div>
+    <div id="dayMode">
     <div class="ostep"><i id="n2">1</i>Chọn ngày</div>
     <div class="otabs" id="tabs"></div>
 
@@ -167,6 +176,24 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-off
     <div id="skip" class="skip"></div>
     <div id="shots"></div>
     <p class="ohint">Trên iPhone: bấm “Lưu ảnh”, rồi chọn “Lưu hình ảnh” (hoặc chọn Zalo gửi thẳng). Cũng có thể nhấn giữ vào ảnh để lưu.</p>
+    </div>
+    <div id="roomMode" style="display:none">
+      <div class="ostep"><i>1</i>Chọn phòng</div>
+      <p class="ohelp">Mỗi phòng 1 ảnh: lịch từ Thứ Hai đến Chủ nhật. Ngày không có lớp để trống. Chỉ hiện phòng có lớp trong tuần.</p>
+      <div class="presets">
+        <button class="btn alt small" id="rAll" type="button">Chọn tất cả</button>
+        <button class="btn alt small" id="rNone" type="button">Bỏ chọn</button>
+      </div>
+      <div class="rchips" id="roomChips"></div>
+      <div class="oopts"><label><input type="checkbox" id="optMerge"> Gộp các phòng đã chọn vào 1 ảnh</label></div>
+      <div class="oopts"><label><input type="checkbox" id="optSubjectR"> Hiện tên môn / sự kiện trong ảnh</label></div>
+      <div class="ostep"><i>2</i>Lưu ảnh</div>
+      <div class="actions">
+        <button class="btn" id="rShare" type="button">Chia sẻ các ảnh đã chọn</button>
+        <button class="btn alt" id="rDl" type="button">Tải về các ảnh đã chọn</button>
+      </div>
+      <div id="roomShots"></div>
+    </div>
   </div>
 </div>
 </main>
@@ -712,6 +739,137 @@ function render(sched,day,opts,floors){
   return cv;
 }
 
+
+function renderRoom(sched,room,opts){
+  const days=sched.days;
+  const RH=opts.subject?112:88, M=40, PW=780, W=PW+2*M, COLH=56, HEAD=210, FOOT=150;
+  const H=HEAD+COLH+days.length*RH+FOOT;
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  const ctx=cv.getContext('2d'); ctx.textBaseline='alphabetic';
+  ctx.fillStyle=C.bg; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=C.navy; ctx.fillRect(0,0,W,HEAD-24);
+  ctx.fillStyle='#fff'; ctx.font='800 70px '+FONT; ctx.fillText('PHÒNG '+room,M,92);
+  ctx.font='700 32px '+FONT; ctx.fillStyle='#ffd27a';
+  ctx.fillText('Toà '+sched.building+' · Tuần '+sched.week,M,146);
+  const ns=days.filter(d=>d.rooms.has(room)&&d.rooms.get(room)[0]).length, nc=days.filter(d=>d.rooms.has(room)&&d.rooms.get(room)[1]).length;
+  let px=M; const py=158;
+  const pill=(txt,bg,fg)=>{ ctx.font='800 24px '+FONT; const w=ctx.measureText(txt).width+32; ctx.fillStyle=bg; rr(ctx,px,py,w,40,20); ctx.fill(); ctx.fillStyle=fg; ctx.fillText(txt,px+16,py+29); px+=w+12; };
+  pill('SÁNG: '+ns+' buổi',C.amT,C.amD); pill('CHIỀU: '+nc+' buổi',C.blT,C.blD);
+  const colDay=190, colW=(PW-colDay)/2, x0=M, ph=COLH+days.length*RH;
+  let y=HEAD;
+  ctx.fillStyle=C.white; rr(ctx,x0,y,PW,ph,16); ctx.fill();
+  ctx.save(); rr(ctx,x0,y,PW,ph,16); ctx.clip();
+  ctx.fillStyle='#eceff6'; ctx.fillRect(x0,y,PW,COLH);
+  ctx.fillStyle=C.amA; ctx.fillRect(x0+colDay,y+COLH-6,colW,6);
+  ctx.fillStyle=C.blA; ctx.fillRect(x0+colDay+colW,y+COLH-6,colW,6);
+  ctx.font='800 26px '+FONT; ctx.fillStyle=C.navy; ctx.fillText('NGÀY',x0+20,y+37);
+  ctx.fillStyle=C.amD; ctx.fillText('SÁNG',x0+colDay+16,y+37);
+  ctx.fillStyle=C.blD; ctx.fillText('CHIỀU',x0+colDay+colW+16,y+37);
+  y+=COLH;
+  days.forEach((d,k)=>{
+    if(k%2){ ctx.fillStyle='#faf8f3'; ctx.fillRect(x0,y,PW,RH); }
+    ctx.fillStyle=C.line; ctx.fillRect(x0,y+RH-1,PW,1);
+    ctx.font='800 30px '+FONT; ctx.fillStyle=C.ink; ctx.fillText(d.label,x0+20,y+40);
+    ctx.font='600 24px '+FONT; ctx.fillStyle=C.muted; ctx.fillText(pad(d.dd)+'/'+pad(d.mm),x0+20,y+72);
+    const cells=d.rooms.get(room)||[null,null], cy=y+60;
+    for(let s=0;s<2;s++){
+      const cx=x0+colDay+s*colW, cell=cells[s]; if(!cell) continue;
+      const tint=cell.type==='thi'?C.thiT:cell.type==='sk'?C.skT:(s?C.blT:C.amT);
+      ctx.fillStyle=tint; rr(ctx,cx+6,y+6,colW-12,RH-12,10); ctx.fill();
+      const dark=s?C.blD:C.amD;
+      ctx.font='800 40px '+FONT; ctx.fillStyle=C.ink;
+      const st=cell.start||'?'; ctx.fillText(st,cx+16,cy);
+      const sw=ctx.measureText(st).width;
+      ctx.font='600 26px '+FONT; ctx.fillStyle=dark;
+      if(cell.end) ctx.fillText('–'+cell.end,cx+16+sw+3,cy);
+      if(cell.type!=='hoc'){
+        const lab=cell.type==='thi'?'THI':'SỰ KIỆN'; ctx.font='800 16px '+FONT;
+        const bw=ctx.measureText(lab).width+16, bx=cx+colW-12-bw, by=y+10;
+        ctx.fillStyle=cell.type==='thi'?C.thiD:C.skD; rr(ctx,bx,by,bw,22,6); ctx.fill();
+        ctx.fillStyle='#fff'; ctx.fillText(lab,bx+8,by+17);
+      }
+      if(opts.subject){
+        ctx.font='600 21px '+FONT; ctx.fillStyle='#2f364b';
+        ctx.fillText(fit(ctx,cell.titles.join(' · '),colW-36),cx+16,y+RH-16);
+      }
+    }
+    y+=RH;
+  });
+  ctx.restore();
+  const fy=HEAD+ph+44;
+  ctx.fillStyle=C.ink; ctx.font='800 26px '+FONT;
+  ctx.fillText('Giờ in đậm là giờ bắt đầu học.',M,fy);
+  ctx.fillText('Cần mở cửa và vệ sinh xong trước giờ này.',M,fy+36);
+  ctx.fillStyle=C.muted; ctx.font='600 21px '+FONT;
+  ctx.fillText('Ô để trống = buổi đó không có lớp.',M,fy+78);
+  return cv;
+}
+
+/* Gộp nhiều phòng vào 1 ảnh theo dạng bảng: hàng = phòng, cột = từng ngày (T2–CN), mỗi ngày chia SÁNG | CHIỀU. */
+function renderRooms(sched,rooms,opts){
+  const days=sched.days.filter(d=>!/Chủ nhật/i.test(d.label)||rooms.some(r=>{const c=d.rooms.get(r);return c&&(c[0]||c[1]);})), M=16, ROOMW=124, CW=126, H1=84, H2=54, HEAD=90;
+  const RH=opts.subject?132:104;
+  const PW=ROOMW+days.length*2*CW, W=PW+2*M;
+  const bodyH=H1+H2+rooms.length*RH, H=HEAD+bodyH+M;
+  const short=r=>r.replace(/^.*?-/,'');
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  const ctx=cv.getContext('2d'); ctx.textBaseline='alphabetic';
+  ctx.fillStyle=C.bg; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=C.navy; ctx.fillRect(0,0,W,HEAD-10);
+  ctx.fillStyle='#fff'; ctx.font='800 60px '+FONT; ctx.textAlign='left'; ctx.fillText(sched.building,M+4,60);
+  const bw0=ctx.measureText(sched.building).width;
+  ctx.font='700 30px '+FONT; ctx.fillStyle='#ffd27a'; ctx.fillText('Tuần '+sched.week,M+4+bw0+24,58);
+  const x0=M, y0=HEAD, xd=x0+ROOMW;
+  ctx.fillStyle=C.white; ctx.fillRect(x0,y0,PW,bodyH);
+  ctx.fillStyle='#eceff6'; ctx.fillRect(x0,y0,ROOMW,H1+H2);
+  ctx.fillStyle=C.ink; ctx.font='800 24px '+FONT; ctx.textAlign='center';
+  ctx.fillText('PHÒNG',x0+ROOMW/2,y0+(H1+H2)/2+8);
+  days.forEach((d,k)=>{
+    const dx=xd+k*2*CW;
+    ctx.fillStyle='#eceff6'; ctx.fillRect(dx,y0,2*CW,H1);
+    ctx.fillStyle=C.ink; ctx.font='800 32px '+FONT; ctx.fillText(d.label,dx+CW,y0+40);
+    ctx.fillStyle=C.muted; ctx.font='700 25px '+FONT; ctx.fillText(pad(d.dd)+'/'+pad(d.mm),dx+CW,y0+74);
+    ctx.fillStyle=C.amT; ctx.fillRect(dx,y0+H1,CW,H2);
+    ctx.fillStyle=C.blT; ctx.fillRect(dx+CW,y0+H1,CW,H2);
+    ctx.font='800 25px '+FONT; ctx.fillStyle=C.amD; ctx.fillText('Sáng',dx+CW/2,y0+H1+37);
+    ctx.fillStyle=C.blD; ctx.fillText('Chiều',dx+CW+CW/2,y0+H1+37);
+  });
+  rooms.forEach((r,i)=>{
+    const ry=y0+H1+H2+i*RH;
+    ctx.fillStyle='#eceff6'; ctx.fillRect(x0,ry,ROOMW,RH);
+    ctx.textAlign='center'; ctx.fillStyle=C.ink; ctx.font='800 60px '+FONT;
+    ctx.fillText(short(r),x0+ROOMW/2,ry+RH/2+20);
+    days.forEach((d,k)=>{
+      const cells=d.rooms.get(r)||[null,null];
+      for(let si=0;si<2;si++){
+        const cell=cells[si]; if(!cell) continue;
+        const cx=xd+(k*2+si)*CW, dark=si?C.blD:C.amD;
+        ctx.fillStyle=si?C.blT:C.amT; ctx.fillRect(cx+1,ry+1,CW-2,RH-2);
+        ctx.textAlign='left';
+        ctx.font='800 36px '+FONT; ctx.fillStyle=C.ink; ctx.fillText(cell.start||'?',cx+12,ry+48);
+        ctx.font='700 23px '+FONT; ctx.fillStyle=dark; if(cell.end) ctx.fillText(cell.end,cx+12,ry+86);
+        if(cell.type!=='hoc'){
+          const lab=cell.type==='thi'?'THI':'SK'; ctx.font='800 14px '+FONT;
+          const bw=ctx.measureText(lab).width+8, bx=cx+CW-8-bw;
+          ctx.fillStyle=cell.type==='thi'?C.thiD:C.skD; rr(ctx,bx,ry+66,bw,22,5); ctx.fill();
+          ctx.fillStyle='#fff'; ctx.fillText(lab,bx+4,ry+82);
+        }
+        if(opts.subject){ ctx.font='600 15px '+FONT; ctx.fillStyle='#2f364b'; ctx.fillText(fit(ctx,cell.titles.join(' · '),CW-20),cx+12,ry+RH-14); }
+      }
+    });
+  });
+  ctx.textAlign='left';
+  ctx.fillStyle=C.line;
+  for(let i=0;i<=rooms.length;i++) ctx.fillRect(x0,y0+H1+H2+i*RH-1,PW,2);
+  days.forEach((d,k)=>ctx.fillRect(xd+(k*2+1)*CW-1,y0+H1,2,H2+rooms.length*RH));
+  ctx.fillRect(x0,y0+H1-1,PW,2);
+  ctx.fillStyle=C.ink;
+  for(let k=0;k<=days.length;k++) ctx.fillRect(xd+k*2*CW-1,y0,3,bodyH);
+  ctx.fillRect(x0-1,y0,3,bodyH); ctx.fillRect(x0,y0-1,PW,3); ctx.fillRect(x0,y0+bodyH-1,PW,3);
+  ctx.fillRect(x0,y0+H1+H2-1,PW,3);
+  return cv;
+}
+
 /* ============ 4. Giao diện ============ */
 const $=id=>document.getElementById(id);
 let sched=null, cur=0, join={}, cache=new Map(), tok=0;
@@ -736,7 +894,76 @@ function groupsForDay(day){
 }
 function saveJoin(){ try{ localStorage.setItem('join_'+sched.building,JSON.stringify(join)); }catch(_){} }
 function loadJoin(){ join={}; try{ const s=localStorage.getItem('join_'+sched.building); if(s) join=JSON.parse(s)||{}; }catch(_){} }
-function clearCache(){ for(const v of cache.values()) v.forEach(s=>URL.revokeObjectURL(s.url)); cache=new Map(); }
+let MODE='day', ROOMSEL=new Set(), roomCache=new Map(), tokR=0;
+function clearCache(){ for(const v of cache.values()) v.forEach(s=>URL.revokeObjectURL(s.url)); cache=new Map();
+  for(const v of roomCache.values()) URL.revokeObjectURL(v.url); roomCache=new Map(); }
+const nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
+const roomsB=()=>[...new Set(sched.roomList)].filter(r=>bldOf(r)===sched.building&&sched.days.some(d=>d.rooms.has(r))).sort(nat);
+async function getRoomShot(room){
+  const key=sched.building+'|'+room+'|'+$('optSubjectR').checked;
+  if(roomCache.has(key)) return roomCache.get(key);
+  const blob=await blobOf(renderRoom(sched,room,{subject:$('optSubjectR').checked}));
+  const d0=sched.days[0];
+  const name=room+'_Tuan_'+pad(d0.dd)+'-'+pad(d0.mm)+'-'+d0.yy+'.png';
+  const o={blob,url:URL.createObjectURL(blob),name,room,file:new File([blob],name,{type:'image/png'})};
+  roomCache.set(key,o); return o;
+}
+async function getMergedShot(rooms){
+  const key=sched.building+'|M|'+rooms.join(',')+'|'+$('optSubjectR').checked;
+  if(roomCache.has(key)) return roomCache.get(key);
+  const blob=await blobOf(renderRooms(sched,rooms,{subject:$('optSubjectR').checked}));
+  const d0=sched.days[0];
+  const name=sched.building+'_'+rooms.join('_')+'_Tuan_'+pad(d0.dd)+'-'+pad(d0.mm)+'-'+d0.yy+'.png';
+  const o={blob,url:URL.createObjectURL(blob),name,room:rooms.join(' · '),file:new File([blob],name,{type:'image/png'})};
+  roomCache.set(key,o); return o;
+}
+function buildRoomChips(){
+  const box=$('roomChips'); box.innerHTML='';
+  const rs=roomsB();
+  if(!rs.length){ box.textContent='Toà này không có phòng nào có lớp.'; return; }
+  rs.forEach(r=>{
+    const b=document.createElement('button'); b.type='button';
+    b.className='rchip'+(ROOMSEL.has(r)?' on':''); b.textContent=r;
+    b.onclick=()=>{ if(ROOMSEL.has(r)) ROOMSEL.delete(r); else ROOMSEL.add(r); showRooms(); };
+    box.appendChild(b);
+  });
+}
+let lastRoomShots=[];
+async function showRooms(){
+  const my=++tokR;
+  buildRoomChips();
+  const rs=roomsB().filter(r=>ROOMSEL.has(r));
+  const box=$('roomShots');
+  $('rShare').disabled=$('rDl').disabled=!rs.length;
+  lastRoomShots=[];
+  if(!rs.length){ box.innerHTML='<div class="loading">Bấm vào phòng ở trên để tạo ảnh.</div>'; return; }
+  box.innerHTML='<div class="loading">Đang tạo ảnh…</div>';
+  const shots=[];
+  try{
+    if($('optMerge').checked&&rs.length>1){ shots.push(await getMergedShot(rs)); if(my!==tokR) return; }
+    else for(const r of rs){ shots.push(await getRoomShot(r)); if(my!==tokR) return; }
+  }
+  catch(e){ showErr(e.message||String(e)); return; }
+  lastRoomShots=shots; box.innerHTML='';
+  shots.forEach(s=>{
+    const card=document.createElement('div'); card.className='shot';
+    const h=document.createElement('h3'); h.textContent=(s.room.indexOf(' · ')>0?'Phòng ':'Phòng ')+s.room;
+    const img=document.createElement('img'); img.src=s.url; img.alt='Lịch phòng '+s.room;
+    const row=document.createElement('div'); row.className='brow';
+    const b1=document.createElement('button'); b1.type='button'; b1.className='btn'; b1.textContent='Chia sẻ';
+    b1.onclick=()=>shareFiles([s.file]);
+    const b2=document.createElement('button'); b2.type='button'; b2.className='btn alt'; b2.textContent='Tải về';
+    b2.onclick=()=>downloadFiles([s.file]);
+    row.append(b1,b2); card.append(h,img,row); box.appendChild(card);
+  });
+}
+function setMode(m){
+  MODE=m;
+  $('mDay').classList.toggle('on',m==='day'); $('mRoom').classList.toggle('on',m==='room');
+  $('dayMode').style.display=m==='day'?'block':'none';
+  $('roomMode').style.display=m==='room'?'block':'none';
+  if(sched) showCur();
+}
 
 async function getShots(di){
   const d=sched.days[di]; if(!d||!cnt(d)) return [];
@@ -815,6 +1042,7 @@ async function downloadFiles(files){
 function changed(){ clearCache(); showCur(); }
 
 async function showCur(){
+  if(MODE==='room') return showRooms();
   const my=++tok;
   /* chỉ đánh dấu các tab NGÀY (#tabs); tab chọn toà (#blds) tự giữ trạng thái riêng */
   $('tabs').querySelectorAll('.otab').forEach((t,i)=>t.classList.toggle('on',i===cur));
@@ -874,6 +1102,14 @@ $('znApply').onclick=()=>{
   msgEl.textContent='Đã áp dụng '+z.n+' phòng. Các khu: '+sched.blds.join(', ');
   showCur();
 };
+$('mDay').onclick=()=>setMode('day');
+$('mRoom').onclick=()=>setMode('room');
+$('rAll').onclick=()=>{ ROOMSEL=new Set(roomsB()); showRooms(); };
+$('rNone').onclick=()=>{ ROOMSEL=new Set(); showRooms(); };
+$('optSubjectR').onchange=()=>{ if(sched) showRooms(); };
+$('optMerge').onchange=()=>{ if(sched) showRooms(); };
+$('rShare').onclick=()=>shareFiles(lastRoomShots.map(x=>x.file));
+$('rDl').onclick=()=>downloadFiles(lastRoomShots.map(x=>x.file));
 $('btnSplit').onclick=()=>{ join={}; saveJoin(); changed(); };
 $('btnMerge').onclick=()=>{ join={}; FL().slice(1).forEach(f=>join[f]=true); saveJoin(); changed(); };
 $('optSubject').onchange=()=>{ if(sched) changed(); };
