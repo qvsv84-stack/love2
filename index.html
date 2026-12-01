@@ -148,7 +148,22 @@ function rowXml(r,o,stt,N){
   x+=`<c r="AS${r}"${s(45)}><f>AP${r}+AQ${r}+AR${r}</f><v>${rd(asum(o))}</v></c>`;
   return x+V(46,o.AT)+V(47,o.AU)+V(48,o.AV)+T(49,o.AW)+'</row>';
 }
+function normalizeRows(){
+  const rows=S.rows,out=[],hasD=r=>r.d.some(v=>v!=null)||[r.AQ,r.AR,r.AT,r.AU,r.AV].some(v=>v!=null)||!!r.AW;
+  let i=0;
+  while(i<rows.length){
+    let j=i;while(j+1<rows.length&&key(rows[j+1])===key(rows[i]))j++;
+    const g=rows.slice(i,j+1),k2=r=>r.I+'|'+r.J,dk=new Set(g.filter(hasD).map(k2)),se=new Set();
+    const keep=g.filter(r=>{if(hasD(r))return true;const k=k2(r);if(dk.has(k)||se.has(k))return false;se.add(k);return true});
+    const p=g[0],mkr=(jj,ii)=>({...blank(jj,ii),D:p.D,E:p.E,F:p.F,G:p.G,H:p.H});
+    if(!keep.some(r=>r.J==='Công'))keep.unshift(mkr('Công','Thường'));
+    if(!keep.some(r=>r.J==='Giờ'))keep.push(mkr('Giờ','Tăng ca thường'));
+    out.push(...keep);i=j+1;
+  }
+  if(out.length!==rows.length||out.some((r,n)=>r!==rows[n])){S.rows=out;save()}
+}
 async function build(){
+  normalizeRows();
   const zip=await JSZip.loadAsync(S.b64,{base64:true});
   const doc=xml(await zip.file(S.sp).async('string'));
   const rows=S.rows,N=8+Math.max(rows.length,1),dim=dm(),{m,y}=S.meta;
@@ -209,6 +224,83 @@ async function build(){
   const ct=zip.file('[Content_Types].xml');if(ct)zip.file('[Content_Types].xml',(await ct.async('string')).replace(/<Override [^>]*calcChain[^>]*\/>/,''));
   return zip.generateAsync({type:'uint8array',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
+
+async function saveOut(name,data,mime){
+  let d=null;try{d=await claude.use('downloads')}catch(e){}
+  if(d){await d.save({filename:name,data});return}
+  const blob=new Blob([data],{type:mime}),file=new File([blob],name,{type:mime});
+  if(mime==='image/png'&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file]});return}catch(e){if(e&&e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+async function sheetPng(u8){
+  const z=await JSZip.loadAsync(u8);
+  const ssx=z.file('xl/sharedStrings.xml');
+  const sst=ssx?[...xml(await ssx.async('string')).getElementsByTagName('si')].map(si=>[...si.getElementsByTagName('t')].map(t=>t.textContent).join('')):[];
+  const doc=xml(await z.file(S.sp).async('string'));
+  const NC=49,cells={};let maxR=0;
+  for(const c of doc.getElementsByTagName('c')){
+    const m=/^([A-Z]+)(\d+)$/.exec(c.getAttribute('r')),col=CI(m[1]),r=+m[2];if(col>NC)continue;
+    const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0];let tx='',isn=false;
+    if(t==='inlineStr')tx=[...c.getElementsByTagName('t')].map(x=>x.textContent).join('');
+    else if(v){tx=v.textContent;if(t==='s')tx=sst[+tx]??'';else if(!t&&tx!==''&&!isNaN(+tx))isn=true}
+    if(isn){const n=+tx;tx=(r===5&&col>=11&&col<=41)?String(new Date(Date.UTC(1899,11,30)+n*864e5).getUTCDate()):String(Math.round(n*100)/100)}
+    if(tx!==''){cells[r+','+col]=tx;if(r>maxR)maxR=r}
+  }
+  const merges={},inM=new Set();
+  for(const mc of doc.getElementsByTagName('mergeCell')){
+    const [p,q]=mc.getAttribute('ref').split(':'),a=/^([A-Z]+)(\d+)$/.exec(p),b=/^([A-Z]+)(\d+)$/.exec(q);
+    const c1=CI(a[1]),r1=+a[2],c2=CI(b[1]),r2=+b[2];merges[r1+','+c1]={c2,r2};
+    for(let r=r1;r<=r2;r++)for(let c=c1;c<=c2;c++)if(r!==r1||c!==c1)inM.add(r+','+c)}
+  const cv=document.createElement('canvas'),cx=cv.getContext('2d'),F=(w,sz)=>`${w} ${sz}px -apple-system,"Segoe UI",Roboto,Arial,sans-serif`;
+  const mw=(t,f)=>{cx.font=f;return cx.measureText(t).width};
+  const W=[0];
+  for(let c=1;c<=NC;c++){let w=c<=4?28:c===5?140:c<=10?88:c<=41?30:c===49?120:80;
+    if(c<=10||c>=42)for(let r=9;r<=maxR;r++){const t=cells[r+','+c];if(t)w=Math.max(w,mw(t,F('',13))+14)}
+    if(c<=10||c>=42)for(const r of [5]){const t=cells[r+','+c];if(t)w=Math.max(w,Math.max(...t.split(/\s+/).map(x=>mw(x,F('bold',13))))+14)}
+    W[c]=Math.ceil(w)}
+  const wrap=(t,mx,f)=>{const ws=t.split(/\s+/),ls=[];let cur='';
+    for(const w of ws){const n=cur?cur+' '+w:w;if(cur&&mw(n,f)>mx){ls.push(cur);cur=w}else cur=n}if(cur)ls.push(cur);return ls};
+  let hh=2;for(let c=1;c<=NC;c++){const t=cells['5,'+c];const mg=merges['5,'+c];if(t&&mg&&mg.r2===6)hh=Math.max(hh,wrap(t,W[c]-8,F('bold',13)).length)}
+  const H=[0];for(let r=1;r<=maxR;r++)H[r]=r===1?30:(r===2||r===3)?24:r===4?8:(r===5||r===6)?Math.max(22,Math.ceil((hh*16+8)/2)):22;
+  const xs=[0];for(let c=1;c<=NC;c++)xs[c]=xs[c-1]+W[c];  // xs[c]=right edge of col c
+  const ys=[0];for(let r=1;r<=maxR;r++)ys[r]=ys[r-1]+H[r];
+  const TW=xs[NC],TH=ys[maxR],sc=Math.min(2,Math.sqrt(12e6/(TW*TH)));
+  cv.width=Math.round(TW*sc);cv.height=Math.round(TH*sc);cx.scale(sc,sc);
+  cx.fillStyle='#fff';cx.fillRect(0,0,TW,TH);
+  const cn=c=>cells['6,'+c]==='CN';
+  const L=c=>xs[c-1],R=c=>xs[c];
+  cx.textBaseline='middle';
+  for(let r=1;r<=maxR;r++)for(let c=1;c<=NC;c++){
+    const k=r+','+c;if(inM.has(k))continue;
+    const mg=merges[k],c2=mg?mg.c2:c,r2=mg?mg.r2:r,x=L(c),y=ys[r-1],w=R(c2)-x,h=ys[r2]-y,t=cells[k]||'';
+    const tbl=r>=5;let fill=null;
+    if(r===5||r===6)fill=cn(c)&&c>=11&&c<=41?'#fecaca':'#dbe4f0';
+    else if(r===7||r===8)fill='#fff2cc';
+    else if(r>=9&&c>=11&&c<=41&&cn(c))fill='#fee2e2';
+    if(fill){cx.fillStyle=fill;cx.fillRect(x,y,w,h)}
+    if(tbl){cx.strokeStyle='#b8c0cc';cx.lineWidth=.8;cx.strokeRect(x+.4,y+.4,w-.8,h-.8)}
+    if(!t||(c===1&&(r===7||r===8)))continue;
+    const hdr=r===5||r===6||r===1,bold=hdr||r===7||r===8||(r===1);
+    const f=F(bold?'bold':'',r===1?(c===13?17:15):13);
+    cx.font=f;cx.fillStyle=(r===6&&cn(c))?'#b91c1c':'#1c2430';
+    const left=!hdr&&(c===2||(c>=5&&c<=10)||c===49||((r<=3||r===7||r===8)&&c<=2));
+    if(mg&&r2>r||(hdr&&w<mw(t,f)+8&&r>=5)){
+      const ls=wrap(t,w-8,f),lh=16,y0=y+h/2-(ls.length-1)*lh/2;cx.textAlign='center';ls.forEach((l,i)=>cx.fillText(l,x+w/2,y0+i*lh))}
+    else if(left){cx.textAlign='left';cx.fillText(t,x+5,y+h/2)}
+    else{cx.textAlign='center';cx.fillText(t,x+w/2,y+h/2)}
+  }
+  for(const r of [7,8]){const t=cells[r+',1'];if(t){cx.font=F('bold',13);cx.fillStyle='#1c2430';cx.textAlign='left';cx.fillText(t,5,ys[r-1]+H[r]/2)}}
+  const blob=await new Promise(res=>cv.toBlob(res,'image/png'));
+  return new Uint8Array(await blob.arrayBuffer());
+}
+async function exportPng(){
+  try{
+    const data=await build();const png=await sheetPng(data);
+    const name=(S.fn||'bang-cong.xlsx').replace(/^\d{4}_\d{1,2}/,S.meta.y+'_'+String(S.meta.m).padStart(2,'0')).replace(/\.xlsx?$/i,'')+'.png';
+    await saveOut(name,png,'image/png');render();toast('Đã xuất '+name);
+  }catch(e){if(!e||e.code!=='declined')toast('Lỗi xuất PNG: '+(e&&e.message||e))}
+}
 async function exportX(){
   try{
     const data=await build();
@@ -216,7 +308,7 @@ async function exportX(){
     let d=null;try{d=await claude.use('downloads')}catch(e){}
     if(d)await d.save({filename:name,data});
     else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;a.click()}
-    toast('Đã xuất '+name);
+    render();toast('Đã xuất '+name);
   }catch(e){if(!e||e.code!=='declined')toast('Lỗi xuất file: '+(e&&e.message||e))}
 }
 
@@ -225,7 +317,7 @@ function groups(){const g=[];S.rows.forEach((r,i)=>{const l=g[g.length-1];if(l&&
 function render(){
   const m=S.meta;let tc=0,tg=0;S.rows.forEach(r=>{if(r.J==='Giờ')tg+=ap(r);else tc+=ap(r)});
   let h=`<div class="top"><div class="row"><div><h1>Công T${m.m}/${m.y}</h1><div class="sub">${esc(m.name)||'Chưa mở file'} · ${esc(m.code)}</div></div><span class="sp"></span>`+
-   (S.rows.length||S.b64?`<button class="btn s" data-a="set">⚙</button>`:'')+`<button class="btn s" data-a="open">Mở file</button><button class="btn p s" data-a="exp"${S.b64?'':' disabled'}>Xuất xlsx</button></div></div>`;
+   (S.rows.length||S.b64?`<button class="btn s" data-a="set">⚙</button>`:'')+`<button class="btn s" data-a="open">Mở file</button><button class="btn s" data-a="png"${S.b64?'':' disabled'}>PNG</button><button class="btn p s" data-a="exp"${S.b64?'':' disabled'}>Xuất xlsx</button></div></div>`;
   if(!S.b64){h+=`<div class="empty"><p><b>Chọn file Excel bảng công (.xlsx)</b></p><p>App đọc sheet bảng công, cho sửa/thêm, rồi xuất lại đúng mẫu gửi kế toán.</p><button class="btn p" data-a="open">Chọn file</button></div>`}
   else{
     const gs=groups(),ql=q.toLowerCase();
@@ -242,7 +334,7 @@ $('#app').addEventListener('click',e=>{
   const a=e.target.closest('[data-a]'),p=e.target.closest('.pc[data-i]');
   if(p)return openEd(+p.dataset.i);
   if(!a)return;const k=a.dataset.a;
-  if(k==='open')$('#file').click();else if(k==='exp')exportX();else if(k==='set')openSet();else if(k==='add')addPerson();
+  if(k==='open')$('#file').click();else if(k==='exp')exportX();else if(k==='png')exportPng();else if(k==='set')openSet();else if(k==='add')addPerson();
 });
 $('#app').addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;const f=e.target.selectionStart;render();const i=$('#q');i.focus();i.setSelectionRange(f,f)}});
 $('#file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
