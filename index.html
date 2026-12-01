@@ -187,6 +187,9 @@ async function build(){
   let stt=0,x='';rows.forEach((r,i)=>{if(r.D)stt++;x+=rowXml(9+i,r,r.D?stt:0,N)});
   const frag=xml(`<sheetData xmlns="${NS}">${x}</sheetData>`);
   [...frag.documentElement.children].forEach(e=>sd.appendChild(doc.importNode(e,true)));
+  let st=await zip.file('xl/styles.xml').async('string');
+  const dn=(st.match(/<dxf>/g)||[]).length;
+  st=st.replace(/<dxfs count="\d+"/,`<dxfs count="${dn+1}"`).replace('</dxfs>','<dxf><fill><patternFill patternType="solid"><bgColor rgb="FFFEE2E2"/></patternFill></fill></dxf></dxfs>');
   let s=new XMLSerializer().serializeToString(doc);
   s='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'+s.replace(/^<\?xml[^>]*\?>\s*/,'');
   s=s.replace(/<dimension ref="A1:AW\d+"/,`<dimension ref="A1:AW${N}"`)
@@ -194,15 +197,17 @@ async function build(){
     .replace(/sqref="J9:J\d+"/,`sqref="J9:J${N}"`)
     .replace(/<xm:sqref>F9:F10 F13:F\d+<\/xm:sqref>/,`<xm:sqref>F9:F${N}</xm:sqref>`)
     .replace(/<xm:sqref>I9:I\d+<\/xm:sqref>/,`<xm:sqref>I9:I${N}</xm:sqref>`)
-    .replace('<dataValidations',`<conditionalFormatting sqref="K9:AO${N}"><cfRule type="expression" dxfId="223" priority="9999"><formula>K$6="CN"</formula></cfRule></conditionalFormatting><dataValidations`);
+    .replace(/<conditionalFormatting sqref="K9:AO\d+"><cfRule type="expression" dxfId="\d+" priority="9999">.*?<\/conditionalFormatting>/g,'')
+    .replace('<dataValidations',`<conditionalFormatting sqref="K9:AO${N}"><cfRule type="expression" dxfId="${dn}" priority="9999"><formula>K$6="CN"</formula></cfRule></conditionalFormatting><dataValidations`);
   zip.file(S.sp,s);
+  zip.file('xl/styles.xml',st);
   let w=await zip.file('xl/workbook.xml').async('string');
-  w=w.replace(/<calcPr ([^>]*?)\/>/,'<calcPr $1 fullCalcOnLoad="1"/>').replace(new RegExp(`('${S.sn}'!\\$A\\$5:\\$AW\\$)\\d+`),`$1${N}`);
+  w=w.replace(/<calcPr ([^>]*?)\/>/,(m,x)=>'<calcPr '+x.replace(/\s*fullCalcOnLoad="[^"]*"/g,'')+' fullCalcOnLoad="1"/>').replace(new RegExp(`('${S.sn}'!\\$A\\$5:\\$AW\\$)\\d+`),`$1${N}`);
   zip.file('xl/workbook.xml',w);
   zip.remove('xl/calcChain.xml');
   const rl=zip.file('xl/_rels/workbook.xml.rels');if(rl)zip.file('xl/_rels/workbook.xml.rels',(await rl.async('string')).replace(/<Relationship [^>]*calcChain[^>]*\/>/,''));
   const ct=zip.file('[Content_Types].xml');if(ct)zip.file('[Content_Types].xml',(await ct.async('string')).replace(/<Override [^>]*calcChain[^>]*\/>/,''));
-  return zip.generateAsync({type:'uint8array',compression:'DEFLATE'});
+  return zip.generateAsync({type:'uint8array',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
 async function exportX(){
   try{
@@ -210,7 +215,7 @@ async function exportX(){
     const name=(S.fn||'bang-cong.xlsx').replace(/^\d{4}_\d{1,2}/,S.meta.y+'_'+String(S.meta.m).padStart(2,'0'));
     let d=null;try{d=await claude.use('downloads')}catch(e){}
     if(d)await d.save({filename:name,data});
-    else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;a.click()}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;a.click()}
     toast('Đã xuất '+name);
   }catch(e){if(!e||e.code!=='declined')toast('Lỗi xuất file: '+(e&&e.message||e))}
 }
