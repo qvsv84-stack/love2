@@ -116,6 +116,8 @@ button:disabled{opacity:.45;cursor:default}
 .hrp a{text-decoration:none;color:inherit}
 .hrp a.zl{background:#0068ff;border-color:#0068ff;color:#fff}
 #hrEd .in{font-size:16px}
+#hrPs textarea{width:100%;font:inherit;font-size:16px;resize:vertical}
+#hrPs select{width:100%;font:inherit;font-size:16px;margin-top:6px}
 #hrEd textarea{width:100%;font:inherit;font-size:16px;resize:vertical}
 </style>
 </head>
@@ -130,6 +132,7 @@ button:disabled{opacity:.45;cursor:default}
 <div id="pop" class="modal" hidden></div>
 <div id="hr" hidden></div>
 <div id="hrEd" class="sheet" hidden></div>
+<div id="hrPs" class="sheet" hidden></div>
 <input type="file" id="hrFile" accept=".json,application/json" hidden>
 <input type="file" id="hrTkb" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
 <input type="file" id="file" accept=".xlsx" hidden>
@@ -651,7 +654,7 @@ function search(){
 const tel=s=>String(s).replace(/[^\d+]/g,'');
 const zalo=s=>tel(s).replace(/^\+?84/,'0').replace(/\+/g,'');
 function card(p,as,hit){
-  let h=`<div class="hrc"><div class="row"><div class="nm">${esc(p.name)}</div>${hasRooms(p)?`<button class="btn s" data-h="img" data-id="${p.id}">🖼 Ảnh TKB</button>`:''}<button class="btn s" data-h="edit" data-id="${p.id}">✏️ Sửa</button></div>`;
+  let h=`<div class="hrc"><div class="row"><div class="nm">${esc(p.name)}</div>${canImg(p)?`<button class="btn s" data-h="img" data-id="${p.id}">🖼 Ảnh TKB</button>`:''}<button class="btn s" data-h="edit" data-id="${p.id}">✏️ Sửa</button></div>`;
   as.forEach(a=>{const rs=rooms(a);
     h+=`<div class="hra"><span class="hrb">${esc(a.b)||'Chưa có toà'}</span><span>${esc(floorText(a.f))}</span></div>`;
     h+=rs.length?`<div class="hrr">${rs.map(r=>`<i${hit&&hit(r)?' class="hit"':''}>${esc(r)}</i>`).join('')}</div>`:`<div class="mut" style="margin-top:4px">Chưa nhập phòng học</div>`});
@@ -676,7 +679,7 @@ function render(){
   const bs=buildings();if(fb&&!bs.includes(fb))fb='';
   const np=list.filter(p=>tel(p.phone)).length;
   root.innerHTML=`<div class="top"><div class="row"><div><h1>Nhân sự</h1><div class="sub">${list.length} người · ${bs.length} khu · ${np} có SĐT</div></div><span class="sp"></span><button class="btn s" data-h="backup">Sao lưu</button><button class="btn s" data-h="restore">Khôi phục</button></div>
-   <div class="row" style="margin-top:8px"><button class="btn s p" data-h="tkb">📅 Nạp file TKB (Excel)</button><button class="btn s" data-h="imgall"${tkb?'':' disabled'}>🖼 Xuất ảnh tất cả</button></div>
+   <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn s p" data-h="tkb">📅 Nạp file TKB (Excel)</button><button class="btn s" data-h="imgall"${tkb?'':' disabled'}>🖼 Xuất ảnh tất cả</button><button class="btn s" data-h="ps">➕ Lịch phát sinh${ps.length?' ('+ps.length+')':''}</button></div>
    <div class="mut" style="margin-top:6px">${tkb?`TKB tuần ${esc(tkb.from)} – ${esc(tkb.to)} · ${Object.keys(tkb.rooms).length} phòng`:'Chưa nạp thời khoá biểu — nạp file Excel để xuất ảnh'}</div>
    <input class="srch" id="hrQ" type="search" placeholder="Tìm tên, phòng (B5-101), toà, SĐT" value="${esc(q)}">
    <div class="hrf">${['',...bs].map(b=>`<button class="tab${b===fb?' on':''}" data-h="fb" data-b="${esc(b)}">${esc(b)||'Tất cả'}</button>`).join('')}</div></div>
@@ -718,6 +721,86 @@ ed.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)retur
     const p={id:draft.id,name,phone:draft.phone.trim(),as:draft.as.map(a=>({b:a.b.trim(),f:a.f.trim(),r:a.r.trim()})).filter(a=>a.b||a.f||a.r)};
     const i=list.findIndex(x=>x.id===p.id);if(i<0)list.push(p);else list[i]=p;
     const ok=save();close();render();if(ok)toast('Đã lưu '+name)}});
+
+/* ---------- Lịch phát sinh: "ST3-8/12-B4-001" = sáng thứ 3, ngày 8/12, phòng B4-001 ---------- */
+const PKEY='ns-ps',psEl=document.getElementById('hrPs');
+let ps=[];try{const x=JSON.parse(ls(PKEY));if(Array.isArray(x))ps=x}catch(e){}
+function savePs(){try{localStorage.setItem(PKEY,JSON.stringify(ps))}catch(e){toast('Máy không cho lưu lịch phát sinh')}}
+const dm=x=>String(x.d).padStart(2,'0')+'/'+String(x.m).padStart(2,'0');
+const wd=x=>{const n=new Date(x.y,x.m-1,x.d).getDay();return n?'T'+(n+1):'CN'};
+const hm=(h,m)=>String(h).padStart(2,'0')+':'+(m||'00');
+/* Nhận diện linh hoạt: thừa/thiếu khoảng trắng, chữ thường, "Sáng thứ 3", "B4 001", nhiều phòng "B4-001, 002", giờ tuỳ chọn "7:30-11h" */
+function parsePs(line){
+  let t=plain(line).replace(/[\u2010-\u2015\u2212]/g,'-').replace(/\s+/g,' ').trim();
+  const hours=[];
+  t=t.replace(/(\d{1,2}) ?[:hg] ?(\d{2})? ?(?:-|den) ?(\d{1,2}) ?[:hg] ?(\d{2})?/,(_,a,b,c,d)=>{hours.push(hm(a,b),hm(c,d));return ' '});
+  const D=/(\d{1,2}) ?\/ ?(\d{1,2})(?: ?\/ ?(\d{4}|\d{2}))?/.exec(t);
+  if(!D)return {err:'thiếu ngày (vd: 8/12)'};
+  const head=t.slice(0,D.index).replace(/ngay/g,'').replace(/[^a-z0-9]/g,'');
+  const H=/^(sang|chieu|s|c)?(?:(?:thu|t)([2-7]))?$|^(sang|chieu|s|c)([2-7])?$/.exec(head);
+  if(!head||!H)return {err:'đầu dòng phải là ST5 (sáng), CT5 (chiều) hoặc T5 (cả ngày); chỉ từ thứ 2 đến thứ 7'};
+  const buoi=H[1]||H[3],cas=buoi?[buoi[0]==='s'?0:1]:[0,1],d=+D[1],m=+D[2];
+  let y=D[3]?(+D[3]<100?2000+ +D[3]:+D[3]):0;
+  if(!y){const now=new Date();y=tkb?+tkb.from.slice(-4):now.getFullYear();
+    const ref=tkb?+tkb.from.slice(3,5):now.getMonth()+1;if(ref-m>6)y++;else if(m-ref>6)y--}
+  const dt=new Date(y,m-1,d);if(dt.getMonth()!==m-1||dt.getDate()!==d)return {err:'ngày '+d+'/'+m+' không tồn tại'};
+  const rest=t.slice(D.index+D[0].length),found=[];let pre='';
+  const left=rest.replace(/([a-z]\d?) ?[-. ] ?(\d{3,4})(?!\d)|([a-z]\d)(\d{3})(?!\d)|(\d{3,4})(?!\d)/g,(all,a,b,c,e,f)=>{
+    if(a||c){pre=(a||c).toUpperCase();found.push(pre+'-'+(b||e))}else if(pre)found.push(pre+'-'+f);else return all;return ' '});
+  if(!found.length||/\d/.test(left))return {err:'chưa đọc được phòng (vd: B4-001)'};
+  const thu=H[2]||H[4],want=thu?'T'+thu:'',real=wd({d,m,y});
+  if(real==='CN')return {err:d+'/'+m+' là chủ nhật — lịch phát sinh chỉ từ thứ 2 đến thứ 7'};
+  const warn=want&&want!==real?`${dm({d,m})} là ${real}, không phải ${want} — đã lấy theo ngày`:'';
+  return {items:found.flatMap(room=>cas.map(ca=>({ca,d,m,y,room,s:hours[0]||'',e:hours[1]||''}))),warn};
+}
+/* Ai nhận phòng phát sinh: chọn tay → người đang phụ trách phòng → gợi ý theo toà + tầng */
+function owners(x){
+  const w=x.who&&list.find(p=>p.id===x.who);if(w)return {ps:[w],how:'chọn tay'};
+  let r=list.filter(p=>p.as.some(a=>rooms(a).includes(x.room)));if(r.length)return {ps:r,how:'đang phụ trách phòng'};
+  const g=guess(x.room);if(g){r=list.filter(p=>p.as.some(g.ok));
+    if(!r.length){const pre=x.room.split('-')[0];r=list.filter(p=>p.as.some(a=>prefix(a.b).toUpperCase()===pre&&floorsOf(a.f).includes(g.fl)))}
+    if(r.length===1)return {ps:r,how:'gợi ý theo toà + tầng'}}
+  return {ps:[],how:''};
+}
+const inWeek=x=>!!tkb&&tkb.days.some(d=>d.d===dm(x))&&(String(x.y)===tkb.from.slice(-4)||String(x.y)===tkb.to.slice(-4));
+const extraOf=p=>ps.filter(x=>inWeek(x)&&owners(x).ps.some(o=>o.id===p.id));
+const PH='ST3-8/12-B4-001\nCT5-10/12-B5-101, 102\nT6-11/12-B4-002';
+function drawPs(text){
+  const sorted=[...ps].sort((a,b)=>a.y-b.y||a.m-b.m||a.d-b.d||a.ca-b.ca||a.room.localeCompare(b.room));
+  psEl.innerHTML=`<div class="hd row"><button class="btn s" data-s="close">Đóng</button><b class="sp" style="text-align:center">Lịch phát sinh</b></div>
+  <div class="sec"><button class="btn p" data-s="paste" style="width:100%;margin-bottom:10px">📋 Dán lịch vừa chép</button><label>Hoặc gõ tay, mỗi dòng một lịch</label><textarea class="in" id="psIn" rows="4" autocapitalize="characters" autocomplete="off" placeholder="${PH}">${esc(text||'')}</textarea>
+  <div class="mut" style="margin:6px 0">ST5 = sáng thứ 5 · CT5 = chiều thứ 5 · T5 = cả ngày. Chỉ thứ 2–7. Có thể thêm giờ ở cuối: 7:30-11:00</div>
+  <div class="mut" id="psPv" style="white-space:pre-line;margin-bottom:8px"></div><button class="btn p" data-s="add" style="width:100%">＋ Thêm vào lịch</button></div>
+  ${sorted.map(x=>{const o=owners(x),who=o.ps.map(p=>p.name).join(', ');
+    return `<div class="sec"><div class="row"><b class="sp">${x.ca?'Chiều':'Sáng'} ${wd(x)} · ${dm(x)} · ${esc(x.room)}</b><button class="btn s d" data-s="del" data-id="${x.id}">Xoá</button></div>
+    <div class="mut">${x.s?x.s+' – '+x.e+' · ':''}${who?esc(who)+' ('+o.how+')':'<b style="color:var(--cn)">Chưa ai nhận — hãy chọn người bên dưới</b>'}${tkb&&!inWeek(x)?' · ngoài tuần TKB đang nạp':''}</div>
+    <select class="in" data-id="${x.id}" aria-label="Người nhận phòng ${esc(x.room)}"><option value="">Tự động chọn người</option>${list.map(p=>`<option value="${p.id}"${p.id===x.who?' selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`}).join('')}
+  <div style="height:40px"></div>`;
+  previewPs();
+}
+function readPs(){return psEl.querySelector('#psIn').value.split(/[\n;]+/).map(l=>l.trim()).filter(Boolean).map(l=>({l,...parsePs(l)}))}
+function previewPs(){
+  psEl.querySelector('#psPv').textContent=readPs().map(r=>r.err?`✗ ${r.l}: ${r.err}`:r.items.map(x=>`✓ ${x.ca?'Chiều':'Sáng'} ${wd(x)} ${dm(x)}/${x.y} · ${x.room}${x.s?' · '+x.s+'–'+x.e:''}`).join('\n')+(r.warn?'\n⚠ '+r.warn:'')).join('\n');
+}
+function openPs(){drawPs();psEl.classList.remove('out');psEl.hidden=false;psEl.scrollTop=0}
+psEl.addEventListener('input',e=>{if(e.target.id==='psIn')previewPs()});
+psEl.addEventListener('change',e=>{if(e.target.tagName!=='SELECT')return;const x=ps.find(v=>v.id===e.target.dataset.id);x.who=e.target.value;savePs();drawPs(psEl.querySelector('#psIn').value)});
+psEl.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const k=b.dataset.s;
+  if(k==='close'){psEl.hidden=true;render()}
+  else if(k==='del'){ps=ps.filter(x=>x.id!==b.dataset.id);savePs();drawPs(psEl.querySelector('#psIn').value)}
+  else if(k==='add')addPs();
+  else if(k==='paste')pastePs()});
+function addPs(){const rs=readPs();if(!rs.length)return toast('Hãy nhập lịch phát sinh');
+  let n=0;rs.forEach(r=>(r.items||[]).forEach(x=>{const old=ps.find(v=>v.room===x.room&&v.ca===x.ca&&v.d===x.d&&v.m===x.m&&v.y===x.y);
+    if(old){if(x.s){old.s=x.s;old.e=x.e}}else{ps.push({id:uid(),who:'',...x});n++}}));
+  const warn=rs.map(r=>r.warn).filter(Boolean)[0],bad=rs.filter(r=>r.err);
+  savePs();drawPs(bad.map(r=>r.l).join('\n'));
+  toast((n?'Đã thêm '+n+' buổi phát sinh':rs.some(r=>r.items)?'Lịch này đã có rồi':'Chưa đọc được dòng nào')+(bad.length&&n?`, còn ${bad.length} dòng lỗi`:'')+(warn?'. '+warn:''))}
+async function pastePs(){
+  const box=psEl.querySelector('#psIn');let t='';
+  try{t=await navigator.clipboard.readText()}catch(e){box.focus();return toast('Máy chưa cho dán tự động: nhấn giữ ô bên dưới, chọn Dán')}
+  if(!t.trim())return toast('Chưa chép nội dung nào');
+  box.value=[box.value.trim(),t.trim()].filter(Boolean).join('\n');addPs()}
 
 /* ---------- Thời khoá biểu (Excel) → ảnh theo từng nhân viên ---------- */
 const TKEY='ns-tkb';
@@ -763,17 +846,20 @@ async function parseTkb(buf,fname){
   return {v:2,name:fname||'',from:days[0].d+'/'+days[0].y,to:days[days.length-1].d+'/'+days[days.length-1].y,days:days.map(d=>({l:d.l,d:d.d})),rooms:out};
 }
 const hasRooms=p=>p.as.some(a=>rooms(a).length);
+const canImg=p=>hasRooms(p)||extraOf(p).length>0;
 /* ---- Vẽ ảnh: cùng kiểu tab "Mở cửa phòng" (chữ to, cột Sáng | Chiều); 1 nhân viên = 1 ảnh gộp mọi phòng ---- */
 const CC={bg:'#f2efe8',navy:'#1f2a44',ink:'#111827',muted:'#4b5266',line:'#ddd7c9',amT:'#fff4d6',amD:'#92400e',blT:'#e6efff',blD:'#1e40af',thiD:'#b42318',skD:'#6d28d9',white:'#fff'};
 const FNT='-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
 function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
 async function makePng(p){
-  const gs=p.as.map(a=>({a,rs:rooms(a)})).filter(x=>x.rs.length),rs=[...new Set(gs.flatMap(x=>x.rs))];
-  const days=tkb.days.map((d,i)=>({...d,i})).filter(d=>d.l!=='CN'||rs.some(r=>{const c=tkb.rooms[r];return c&&(c[d.i][0]||c[d.i][1])}));
-  const M=16,ROOMW=124,CW=126,H1=84,H2=54,RH=104,HEAD=150,FOOT=150;
+  const gs=p.as.map(a=>({a,rs:rooms(a)})).filter(x=>x.rs.length),extra=extraOf(p),rs=[...new Set([...gs.flatMap(x=>x.rs),...extra.map(x=>x.room)])];
+  if(extra.length)rs.sort((a,b)=>a.localeCompare(b,'vi',{numeric:true}));
+  const psAt=(r,d,si)=>extra.find(x=>x.room===r&&x.ca===si&&dm(x)===d.d);
+  const days=tkb.days.map((d,i)=>({...d,i})).filter(d=>d.l!=='CN'||rs.some(r=>{const c=tkb.rooms[r];return c&&(c[d.i][0]||c[d.i][1])})||extra.some(x=>dm(x)===d.d));
+  const M=16,ROOMW=124,CW=126,H1=84,H2=54,RH=104,HEAD=150,FOOT=extra.length?180:150;
   const PW=ROOMW+days.length*2*CW,W=PW+2*M,bodyH=H1+H2+rs.length*RH,H=HEAD+bodyH+FOOT;
   const same=new Set(rs.map(r=>r.split('-')[0])).size===1;
-  const heads=[...new Set(gs.map(x=>x.a.b).filter(Boolean))].join(' + ');
+  const heads=[...new Set((gs.length?gs:p.as.map(a=>({a}))).map(x=>x.a.b).filter(Boolean))].join(' + ');
   const flo=gs.length===1&&gs[0].a.f?' · '+floorText(gs[0].a.f):'';
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;
   const ctx=cv.getContext('2d');ctx.textBaseline='alphabetic';
@@ -806,8 +892,13 @@ async function makePng(p){
     days.forEach((d,k)=>{
       const cells=(tkb.rooms[r]||[])[d.i]||[null,null];
       for(let si=0;si<2;si++){
-        const cell=cells[si];if(!cell)continue;
+        const cell=cells[si],x=psAt(r,d,si);if(!cell&&!x)continue;
         const cx=xd+(k*2+si)*CW,dark=si?CC.blD:CC.amD;
+        if(x&&!cell){ /* chỉ có lịch phát sinh: ô đỏ */
+          ctx.fillStyle='#fde2e0';ctx.fillRect(cx+1,ry+1,CW-2,RH-2);ctx.textAlign='center';ctx.fillStyle=CC.thiD;
+          if(x.s){ctx.font='800 36px '+FNT;ctx.fillText(x.s,cx+CW/2,ry+42);ctx.font='700 22px '+FNT;ctx.fillText(x.e,cx+CW/2,ry+68);ctx.font='800 17px '+FNT;ctx.fillText('PHÁT SINH',cx+CW/2,ry+93)}
+          else{ctx.font='800 27px '+FNT;ctx.fillText('CÓ LỚP',cx+CW/2,ry+50);ctx.font='800 18px '+FNT;ctx.fillText('PHÁT SINH',cx+CW/2,ry+82)}
+          continue}
         ctx.fillStyle=si?CC.blT:CC.amT;ctx.fillRect(cx+1,ry+1,CW-2,RH-2);
         ctx.textAlign='left';
         ctx.font='800 36px '+FNT;ctx.fillStyle=CC.ink;ctx.fillText(cell.s,cx+12,ry+48);
@@ -818,6 +909,9 @@ async function makePng(p){
           ctx.fillStyle=cell.t==='thi'?CC.thiD:CC.skD;rr(ctx,bx,ry+66,bw,22,5);ctx.fill();
           ctx.fillStyle='#fff';ctx.fillText(lab,bx+4,ry+82);
         }
+        if(x){ /* trùng buổi đã có lớp: gắn nhãn, kèm giờ phát sinh nếu có */
+          ctx.textAlign='right';ctx.fillStyle=CC.thiD;ctx.font='800 15px '+FNT;ctx.fillText('+PS'+(x.s?' '+x.s:''),cx+CW-6,ry+19);
+          ctx.strokeStyle=CC.thiD;ctx.lineWidth=4;ctx.strokeRect(cx+4,ry+4,CW-8,RH-8)}
       }
     });
   });
@@ -834,6 +928,7 @@ async function makePng(p){
   ctx.fillText('Số nhỏ bên dưới = giờ hết tiết, khoá cửa.',M,fy+36);
   ctx.fillStyle=CC.muted;ctx.font='600 21px '+FNT;
   ctx.fillText('Ô để trống = buổi đó không có lớp (phòng không có trong file = không có lớp).',M,fy+78);
+  if(extra.length){ctx.fillStyle=CC.thiD;ctx.font='800 22px '+FNT;ctx.fillText('Màu đỏ / +PS = lịch phát sinh.',M,fy+114)}
   return await new Promise(res=>cv.toBlob(res,'image/png'));
 }
 const fileName=p=>'TKB '+p.name.replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim()+' '+tkb.from.replace(/\//g,'-')+'.png';
@@ -843,11 +938,11 @@ async function deliver(files){
   if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files});return}catch(e){if(e&&e.name==='AbortError')return}}
   for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);await new Promise(r=>setTimeout(r,350))}
 }
-async function exportImgs(ps){
+async function exportImgs(who){
   if(!tkb){toast('Hãy nạp file thời khoá biểu (Excel) trước');tkFile.click();return}
-  ps=ps.filter(hasRooms);if(!ps.length)return toast('Chưa có nhân viên nào được gán phòng học');
-  toast('Đang tạo '+ps.length+' ảnh…');
-  try{const fs=[];for(const p of ps)fs.push(new File([await makePng(p)],fileName(p),{type:'image/png'}));await deliver(fs)}
+  who=who.filter(canImg);if(!who.length)return toast('Chưa có nhân viên nào được gán phòng học');
+  toast('Đang tạo '+who.length+' ảnh…');
+  try{const fs=[];for(const p of who)fs.push(new File([await makePng(p)],fileName(p),{type:'image/png'}));await deliver(fs)}
   catch(e){toast('Không tạo được ảnh: '+(e&&e.message||e))}
 }
 async function loadTkb(f){
@@ -871,7 +966,7 @@ async function copy(t){
   toast('Đã chép '+t);
 }
 async function backup(){
-  const name='nhan-su-sao-luu.json',text=JSON.stringify({v:1,list},null,1),f=new File([text],name,{type:'application/json'});
+  const name='nhan-su-sao-luu.json',text=JSON.stringify({v:1,list,ps},null,1),f=new File([text],name,{type:'application/json'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
@@ -879,11 +974,13 @@ file.addEventListener('change',async()=>{const f=file.files[0];file.value='';if(
   try{const x=JSON.parse(await f.text());
     if(!Array.isArray(x.list)||!x.list.every(p=>p&&typeof p.name==='string'&&Array.isArray(p.as)))throw 0;
     if(!confirm(`Thay danh sách hiện tại bằng bản sao lưu (${x.list.length} người)?`))return;
-    list=x.list.map(p=>({id:uid(),name:p.name,phone:String(p.phone||''),as:p.as.map(a=>({b:String(a.b||''),f:String(a.f||''),r:String(a.r||'')}))}));
+    const ids={};
+    list=x.list.map(p=>({id:ids[p.id]=uid(),name:p.name,phone:String(p.phone||''),as:p.as.map(a=>({b:String(a.b||''),f:String(a.f||''),r:String(a.r||'')}))}));
+    if(Array.isArray(x.ps)){ps=x.ps.map(v=>({...v,id:uid(),who:ids[v.who]||''}));savePs()}
     save();q='';fb='';render();toast('Đã khôi phục')}catch(e){toast('File sao lưu không hợp lệ')}});
 root.addEventListener('input',e=>{if(e.target.id==='hrQ'){q=e.target.value;drawList()}});
 root.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const k=b.dataset.h,p=list.find(x=>x.id===b.dataset.id);
-  if(k==='add')open();else if(k==='edit')open(p);else if(k==='copy')copy(p.phone);else if(k==='backup')backup();else if(k==='tkb')tkFile.click();else if(k==='img')exportImgs([p]);else if(k==='imgall')exportImgs(list);else if(k==='restore')file.click();
+  if(k==='add')open();else if(k==='edit')open(p);else if(k==='copy')copy(p.phone);else if(k==='backup')backup();else if(k==='tkb')tkFile.click();else if(k==='ps')openPs();else if(k==='img')exportImgs([p]);else if(k==='imgall')exportImgs(list);else if(k==='restore')file.click();
   else if(k==='fb'){fb=b.dataset.b;const x=root.querySelector('.hrf').scrollLeft;render();root.querySelector('.hrf').scrollLeft=x}});
 document.getElementById('nv-hr').addEventListener('click',()=>{if(!stored())list=source();render()});
 render();
@@ -911,7 +1008,7 @@ function show(t){
     o.v.hidden=!on;o.b.setAttribute('aria-selected',String(on))}
   ld.hidden=!T[t].src||T[t].v.classList.contains('ready');
   if(t==='bc'&&!first){const a=T.bc.v;a.classList.remove('enter');void a.offsetWidth;a.classList.add('enter');setTimeout(()=>a.classList.remove('enter'),700);window.scrollTo(0,bcY)}
-  if(t!=='bc'){['ed','st','pop'].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=true});window.scrollTo(0,0)}
+  if(t!=='bc'){['ed','st','pop','hrPs'].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=true});window.scrollTo(0,0)}
   try{localStorage.setItem('bc_tab',t)}catch(e){}
 }
 for(const k in T){T[k].b.onclick=()=>show(k);T[k].b.onpointerdown=()=>prep(T[k])}
