@@ -131,6 +131,7 @@ button:disabled{opacity:.45;cursor:default}
 <div id="hr" hidden></div>
 <div id="hrEd" class="sheet" hidden></div>
 <input type="file" id="hrFile" accept=".json,application/json" hidden>
+<input type="file" id="hrTkb" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
 <input type="file" id="file" accept=".xlsx" hidden>
 <script>
 (()=>{
@@ -650,7 +651,7 @@ function search(){
 const tel=s=>String(s).replace(/[^\d+]/g,'');
 const zalo=s=>tel(s).replace(/^\+?84/,'0').replace(/\+/g,'');
 function card(p,as,hit){
-  let h=`<div class="hrc"><div class="row"><div class="nm">${esc(p.name)}</div><button class="btn s" data-h="edit" data-id="${p.id}">✏️ Sửa</button></div>`;
+  let h=`<div class="hrc"><div class="row"><div class="nm">${esc(p.name)}</div>${hasRooms(p)?`<button class="btn s" data-h="img" data-id="${p.id}">🖼 Ảnh TKB</button>`:''}<button class="btn s" data-h="edit" data-id="${p.id}">✏️ Sửa</button></div>`;
   as.forEach(a=>{const rs=rooms(a);
     h+=`<div class="hra"><span class="hrb">${esc(a.b)||'Chưa có toà'}</span><span>${esc(floorText(a.f))}</span></div>`;
     h+=rs.length?`<div class="hrr">${rs.map(r=>`<i${hit&&hit(r)?' class="hit"':''}>${esc(r)}</i>`).join('')}</div>`:`<div class="mut" style="margin-top:4px">Chưa nhập phòng học</div>`});
@@ -675,6 +676,8 @@ function render(){
   const bs=buildings();if(fb&&!bs.includes(fb))fb='';
   const np=list.filter(p=>tel(p.phone)).length;
   root.innerHTML=`<div class="top"><div class="row"><div><h1>Nhân sự</h1><div class="sub">${list.length} người · ${bs.length} khu · ${np} có SĐT</div></div><span class="sp"></span><button class="btn s" data-h="backup">Sao lưu</button><button class="btn s" data-h="restore">Khôi phục</button></div>
+   <div class="row" style="margin-top:8px"><button class="btn s p" data-h="tkb">📅 Nạp file TKB (Excel)</button><button class="btn s" data-h="imgall"${tkb?'':' disabled'}>🖼 Xuất ảnh tất cả</button></div>
+   <div class="mut" style="margin-top:6px">${tkb?`TKB tuần ${esc(tkb.from)} – ${esc(tkb.to)} · ${Object.keys(tkb.rooms).length} phòng`:'Chưa nạp thời khoá biểu — nạp file Excel để xuất ảnh'}</div>
    <input class="srch" id="hrQ" type="search" placeholder="Tìm tên, phòng (B5-101), toà, SĐT" value="${esc(q)}">
    <div class="hrf">${['',...bs].map(b=>`<button class="tab${b===fb?' on':''}" data-h="fb" data-b="${esc(b)}">${esc(b)||'Tất cả'}</button>`).join('')}</div></div>
    <div id="hrList"></div><button class="btn p fab" data-h="add">＋ Thêm nhân viên</button>`;
@@ -716,6 +719,119 @@ ed.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)retur
     const i=list.findIndex(x=>x.id===p.id);if(i<0)list.push(p);else list[i]=p;
     const ok=save();close();render();if(ok)toast('Đã lưu '+name)}});
 
+/* ---------- Thời khoá biểu (Excel) → ảnh theo từng nhân viên ---------- */
+const TKEY='ns-tkb',GAP=60; /* hai lượt học cách nhau dưới 60 phút thì coi là một đợt (không khoá cửa giữa chừng) */
+let tkb=null;try{const x=JSON.parse(ls(TKEY));if(x&&x.rooms&&Array.isArray(x.days))tkb=x}catch(e){}
+const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+let zipP=null;
+function needZip(){
+  if(typeof JSZip!=='undefined')return Promise.resolve();
+  return zipP||(zipP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+    s.onload=()=>ok();s.onerror=()=>{s.remove();zipP=null;no(new Error('Chưa tải được thư viện đọc Excel, hãy bật mạng'))};document.head.appendChild(s)}));
+}
+const colN=s=>[...s].reduce((a,c)=>a*26+c.charCodeAt(0)-64,0);
+const merge=iv=>{iv.sort((a,b)=>a[0]-b[0]);const o=[];iv.forEach(([s,e])=>{const l=o[o.length-1];if(l&&s-l[1]<GAP)l[1]=Math.max(l[1],e);else o.push([s,e])});return o};
+async function parseTkb(buf,fname){
+  await needZip();
+  const X=s=>new DOMParser().parseFromString(s,'text/xml'),zip=await JSZip.loadAsync(buf);
+  const sf=zip.file('xl/sharedStrings.xml');
+  const sst=sf?[...X(await sf.async('string')).getElementsByTagName('si')].map(si=>[...si.getElementsByTagName('t')].map(t=>t.textContent).join('')):[];
+  const wb=X(await zip.file('xl/workbook.xml').async('string')),rel=X(await zip.file('xl/_rels/workbook.xml.rels').async('string'));
+  const sh=wb.getElementsByTagName('sheet')[0],rid=[...sh.attributes].find(a=>a.localName==='id').value;
+  let tg=[...rel.getElementsByTagName('Relationship')].find(r=>r.getAttribute('Id')===rid).getAttribute('Target');
+  tg=tg.startsWith('/')?tg.slice(1):'xl/'+tg;
+  const doc=X(await zip.file(tg).async('string')),g={};
+  for(const c of doc.getElementsByTagName('c')){
+    const m=/^([A-Z]+)(\d+)$/.exec(c.getAttribute('r')),t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0];let s='';
+    if(t==='s'&&v)s=sst[+v.textContent]||'';else if(t==='inlineStr')s=[...c.getElementsByTagName('t')].map(x=>x.textContent).join('');else if(v)s=v.textContent;
+    if(s!=='')(g[+m[2]]||(g[+m[2]]={}))[colN(m[1])]=s}
+  const rows=Object.keys(g).map(Number).sort((a,b)=>a-b);
+  const hr=rows.find(r=>g[r][1]&&plain(g[r][1]).trim()==='phong');
+  if(!hr)throw new Error('Không thấy dòng tiêu đề "PHÒNG" — đây có phải file thời khoá biểu phòng?');
+  const days=[];
+  for(const c of Object.keys(g[hr]).map(Number).sort((a,b)=>a-b)){
+    const m=/(Thứ\s*(\d)|Chủ\s*nhật)[^(]*\((\d{2})\/(\d{2})\/(\d{4})\)/i.exec(g[hr][c]);
+    if(m)days.push({c,l:m[2]?'T'+m[2]:'CN',d:m[3]+'/'+m[4],y:m[5]})}
+  if(!days.length)throw new Error('Không đọc được các cột ngày trong file');
+  const out={};
+  rows.filter(r=>r>hr).forEach(r=>{
+    const m=/^\s*([A-Za-z]\d*)\s*-\s*(\d+)/.exec(String(g[r][1]||'').split('\n')[0]);if(!m)return;
+    const code=m[1].toUpperCase()+'-'+m[2];
+    out[code]=days.map(d=>{const iv=[];
+      [d.c,d.c+1].forEach(c=>String(g[r][c]||'').replace(/Thời gian:\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/g,(_,a,b,c2,d2)=>{iv.push([+a*60+ +b,+c2*60+ +d2])}));
+      return merge(iv)})});
+  if(!Object.keys(out).length)throw new Error('Không có phòng nào trong file');
+  return {name:fname||'',from:days[0].d+'/'+days[0].y,to:days[days.length-1].d+'/'+days[days.length-1].y,days:days.map(d=>({l:d.l,d:d.d})),rooms:out};
+}
+const hasRooms=p=>p.as.some(a=>rooms(a).length);
+/* ---- Vẽ ảnh: 1 nhân viên = 1 ảnh, gộp mọi phòng phụ trách ---- */
+async function makePng(p){
+  const gs=p.as.map(a=>({a,rs:rooms(a)})).filter(x=>x.rs.length),nd=tkb.days.length;
+  const PAD=18,RW=118,DW=128,W=PAD*2+RW+nd*DW,FONT='-apple-system,"Segoe UI",Roboto,Arial,sans-serif',F=(w,s)=>`${w} ${s}px ${FONT}`;
+  const rowsL=[];gs.forEach(x=>{if(gs.length>1)rowsL.push({band:x.a.b+(x.a.f?' · '+floorText(x.a.f):'')});x.rs.forEach(r=>rowsL.push({code:r,iv:tkb.rooms[r]||null}))});
+  const heads=[...new Set(gs.map(x=>x.a.b).filter(Boolean))].join(' + ')||'—';
+  const flo=gs.length===1&&gs[0].a.f?' · '+floorText(gs[0].a.f):'';
+  const HEAD=96,TH=50,BAND=30;
+  const rh=r=>r.band?BAND:Math.max(42,(r.iv?Math.max(1,...r.iv.map(x=>x.length)):1)*23+16);
+  let H=HEAD+TH+rowsL.reduce((s,r)=>s+rh(r),0)+40;
+  const sc=Math.min(2,Math.sqrt(12e6/(W*H))),cv=document.createElement('canvas');cv.width=Math.round(W*sc);cv.height=Math.round(H*sc);
+  const cx=cv.getContext('2d');cx.scale(sc,sc);
+  const T=(t,x,y,f,col,al)=>{cx.font=f;cx.fillStyle=col;cx.textAlign=al||'left';cx.textBaseline='middle';cx.fillText(t,x,y)};
+  cx.fillStyle='#fff';cx.fillRect(0,0,W,H);
+  T(p.name.replace(/\s+/g,' ').trim(),PAD,PAD+16,F('bold',26),'#12202e');
+  T(heads+flo,PAD,PAD+46,F('bold',17),'#0f766e');
+  T(`Tuần ${tkb.from} – ${tkb.to}   ·   Mỗi dòng: giờ mở cửa – giờ khoá cửa`,PAD,PAD+70,F('',14),'#5b6b7a');
+  let y=HEAD;
+  const x0=PAD,line='#cfd7e0';
+  cx.fillStyle='#0f766e';cx.fillRect(x0,y,W-2*PAD,TH);
+  T('Phòng',x0+RW/2,y+TH/2,F('bold',16),'#fff','center');
+  tkb.days.forEach((d,i)=>{const cxm=x0+RW+i*DW+DW/2,cn=d.l==='CN';
+    if(cn){cx.fillStyle='#b91c1c';cx.fillRect(x0+RW+i*DW,y,DW,TH)}
+    T(d.l,cxm,y+17,F('bold',17),'#fff','center');T(d.d,cxm,y+37,F('',13),'#e6f4f2','center')});
+  y+=TH;
+  rowsL.forEach((r,ri)=>{const h=rh(r);
+    if(r.band){cx.fillStyle='#e6f4f2';cx.fillRect(x0,y,W-2*PAD,h);T(r.band,x0+10,y+h/2,F('bold',14),'#0f766e');
+      cx.strokeStyle=line;cx.strokeRect(x0+.5,y+.5,W-2*PAD-1,h-1);y+=h;return}
+    cx.fillStyle=ri%2?'#fafbfc':'#fff';cx.fillRect(x0,y,W-2*PAD,h);
+    T(r.code,x0+RW/2,y+h/2,F('bold',17),r.iv?'#12202e':'#8a96a3','center');
+    if(!r.iv)T('không có TKB',x0+RW+12,y+h/2,F('italic',14),'#8a96a3');
+    else r.iv.forEach((iv,i)=>{const cxm=x0+RW+i*DW+DW/2;
+      if(!iv.length){T('—',cxm,y+h/2,F('',16),'#b3bcc6','center');return}
+      cx.fillStyle='#e6f4f2';cx.fillRect(x0+RW+i*DW+2,y+2,DW-4,h-4);
+      const ty=y+h/2-(iv.length-1)*23/2;
+      iv.forEach(([s,e],k)=>T(hm(s)+' – '+hm(e),cxm,ty+k*23,F('bold',15),'#0b4f49','center'))});
+    cx.strokeStyle=line;cx.lineWidth=1;cx.beginPath();cx.moveTo(x0,y+h-.5);cx.lineTo(W-PAD,y+h-.5);cx.stroke();y+=h});
+  /* kẻ dọc + khung */
+  cx.strokeStyle=line;cx.beginPath();for(let i=0;i<=nd;i++){const x=x0+RW+i*DW-.5;cx.moveTo(x,HEAD+TH);cx.lineTo(x,y)}
+  cx.moveTo(x0+.5,HEAD+TH);cx.lineTo(x0+.5,y);cx.stroke();
+  T('Nguồn: '+(tkb.name||'file thời khoá biểu'),PAD,y+22,F('',12),'#8a96a3');
+  return await new Promise(res=>cv.toBlob(res,'image/png'));
+}
+const fileName=p=>'TKB '+p.name.replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim()+' '+tkb.from.replace(/\//g,'-')+'.png';
+async function deliver(files){
+  let d=null;try{d=await claude.use('downloads')}catch(e){}
+  if(d){for(const f of files)await d.save({filename:f.name,data:new Uint8Array(await f.arrayBuffer())});return}
+  if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files});return}catch(e){if(e&&e.name==='AbortError')return}}
+  for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);await new Promise(r=>setTimeout(r,350))}
+}
+async function exportImgs(ps){
+  if(!tkb){toast('Hãy nạp file thời khoá biểu (Excel) trước');tkFile.click();return}
+  ps=ps.filter(hasRooms);if(!ps.length)return toast('Chưa có nhân viên nào được gán phòng học');
+  toast('Đang tạo '+ps.length+' ảnh…');
+  try{const fs=[];for(const p of ps)fs.push(new File([await makePng(p)],fileName(p),{type:'image/png'}));await deliver(fs)}
+  catch(e){toast('Không tạo được ảnh: '+(e&&e.message||e))}
+}
+async function loadTkb(f){
+  try{const t=await parseTkb(await f.arrayBuffer(),f.name);tkb=t;
+    try{localStorage.setItem(TKEY,JSON.stringify(t))}catch(e){}
+    const all=new Set(list.flatMap(p=>p.as.flatMap(a=>rooms(a))));const miss=[...all].filter(r=>!t.rooms[r]).length;
+    render();toast(`Đã nạp TKB ${t.from} – ${t.to}: ${Object.keys(t.rooms).length} phòng`+(miss?`; ${miss} phòng của nhân viên không có trong file`:''))}
+  catch(e){toast('Không đọc được file: '+(e&&e.message||e))}
+}
+const tkFile=document.getElementById('hrTkb');
+tkFile.addEventListener('change',async()=>{const f=tkFile.files[0];tkFile.value='';if(f)await loadTkb(f)});
+['dragover','drop'].forEach(n=>root.addEventListener(n,e=>{const f=e.dataTransfer&&e.dataTransfer.files[0];if(!f&&n==='dragover')return;e.preventDefault();if(n==='drop'&&f&&/\.xlsx$/i.test(f.name))loadTkb(f)}));
+
 /* ---------- Chép, sao lưu ---------- */
 async function copy(t){
   try{await navigator.clipboard.writeText(t)}catch(e){
@@ -736,7 +852,7 @@ file.addEventListener('change',async()=>{const f=file.files[0];file.value='';if(
     save();q='';fb='';render();toast('Đã khôi phục')}catch(e){toast('File sao lưu không hợp lệ')}});
 root.addEventListener('input',e=>{if(e.target.id==='hrQ'){q=e.target.value;drawList()}});
 root.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const k=b.dataset.h,p=list.find(x=>x.id===b.dataset.id);
-  if(k==='add')open();else if(k==='edit')open(p);else if(k==='copy')copy(p.phone);else if(k==='backup')backup();else if(k==='restore')file.click();
+  if(k==='add')open();else if(k==='edit')open(p);else if(k==='copy')copy(p.phone);else if(k==='backup')backup();else if(k==='tkb')tkFile.click();else if(k==='img')exportImgs([p]);else if(k==='imgall')exportImgs(list);else if(k==='restore')file.click();
   else if(k==='fb'){fb=b.dataset.b;const x=root.querySelector('.hrf').scrollLeft;render();root.querySelector('.hrf').scrollLeft=x}});
 document.getElementById('nv-hr').addEventListener('click',()=>{if(!stored())list=source();render()});
 render();
