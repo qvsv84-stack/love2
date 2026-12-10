@@ -689,11 +689,69 @@ function owners(x){
 }
 const inWeek=x=>!!tkb&&tkb.days.some(d=>d.d===dm(x))&&(String(x.y)===tkb.from.slice(-4)||String(x.y)===tkb.to.slice(-4));
 const extraOf=p=>ps.filter(x=>inWeek(x)&&owners(x).ps.some(o=>o.id===p.id));
+
+/* ===== Lịch phát sinh từ Google Sheet (ghi rõ từng phòng, không viết tắt) ===== */
+const GS_ID='1oCAxPegFUCRXXWEeOsRaEX6VGScy5UXfjO78bGn-Zl4';
+function csvRows(t){const R=[];let r=[],c='',q=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
+    else if(ch==='"')q=true;
+    else if(ch===','||ch==='\t'){r.push(c);c=''}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);R.push(r);r=[];c=''}
+    else c+=ch}
+  if(c!==''||r.length){r.push(c);R.push(r)}return R}
+function gsDate(txt,i){ /* ô ngày có thể là m/d/yy (kiểu Mỹ) hoặc d/m/yy: chọn cách khớp đúng thứ của cột */
+  const m=/(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{2,4})/.exec(txt||'');if(!m)return null;
+  const a=+m[1],b=+m[2];let y=+m[3];if(y<100)y+=2000;
+  const want=(i+1)%7; /* cột 0 = thứ 2 -> getDay()=1 ... cột 6 = CN -> 0 */
+  for(const [mo,d] of [[a,b],[b,a]]){const dt=new Date(y,mo-1,d);
+    if(dt.getMonth()===mo-1&&dt.getDate()===d&&dt.getDay()===want)return {d,m:mo,y}}
+  return null}
+function parseGs(text){
+  const R=csvRows(text);
+  const hi=R.findIndex(r=>plain(r[0]||'').trim()==='ngay');
+  if(hi<0)return {err:'không thấy dòng "Ngày" trong bảng'};
+  const days=[];for(let i=0;i<7;i++){const dd=gsDate(R[hi][i+1],i);days.push(dd)}
+  if(!days.some(Boolean))return {err:'không đọc được ngày ở dòng "Ngày"'};
+  const items=[];let skipCN=0,bad=[];
+  for(const r of R.slice(hi+1)){
+    const k=plain(r[0]||'').trim();const ca=k==='sang'?0:k==='chieu'?1:-1;if(ca<0)continue;
+    for(let i=0;i<7;i++){const cell=(r[i+1]||'').trim();if(!cell)continue;
+      const dd=days[i];if(!dd){bad.push(cell);continue}
+      for(const part of cell.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean)){
+        const m=/^([A-Za-z]\d?)\s*[-. ]?\s*(\d{3,4})$/.exec(part);
+        if(!m){bad.push(part);continue}
+        if(i===6){skipCN++;continue}
+        items.push({ca,d:dd.d,m:dd.m,y:dd.y,room:m[1].toUpperCase()+'-'+m[2],s:'',e:''})}}}
+  return {items,skipCN,bad}}
+function applyGs(res){
+  const key=x=>[x.room,x.ca,x.d,x.m,x.y].join('|');
+  const oldGs=new Map(ps.filter(x=>x.src==='gs').map(x=>[key(x),x]));
+  const manual=new Set(ps.filter(x=>x.src!=='gs').map(key));
+  ps=ps.filter(x=>x.src!=='gs');let n=0;const seen=new Set();
+  for(const x of res.items){const k=key(x);if(seen.has(k)||manual.has(k))continue;seen.add(k);
+    const o=oldGs.get(k);ps.push({id:o?o.id:uid(),who:o?o.who:'',src:'gs',...x});if(!o)n++}
+  savePs();return {n,total:seen.size,removed:[...oldGs.keys()].filter(k=>!seen.has(k)).length}}
+async function fetchGs(){
+  const urls=[`https://docs.google.com/spreadsheets/d/${GS_ID}/export?format=csv`,`https://docs.google.com/spreadsheets/d/${GS_ID}/gviz/tq?tqx=out:csv`];
+  let last='';
+  for(const u of urls){try{const r=await fetch(u+(u.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});
+      if(!r.ok){last='HTTP '+r.status;continue}
+      const t=await r.text();if(/^\s*<(!doctype|html)/i.test(t)){last='cần đăng nhập';continue}return t}
+    catch(e){last='không kết nối được'}}
+  throw new Error(last||'lỗi không rõ')}
+async function syncGs(silent){
+  try{const t=await fetchGs(),res=parseGs(t);
+    if(res.err)throw new Error(res.err);
+    const a=applyGs(res);
+    if(!silent||a.n||a.removed)toast(`Google Sheet: ${a.total} buổi phát sinh`+(a.n?`, mới ${a.n}`:'')+(a.removed?`, bỏ ${a.removed} buổi đã xoá`:'')+(res.skipCN?` · bỏ ${res.skipCN} phòng chủ nhật`:'')+(res.bad.length?` · ${res.bad.length} ô chưa đọc được`:''));
+    return true}
+  catch(e){toast('Không đọc được Google Sheet ('+(e&&e.message||e)+') — dùng lịch phát sinh đã lưu');return false}}
 const PH='ST3-8/12-B4-001\nCT5-10/12-B5-101, 102\nT6-11/12-B4-002';
 function drawPs(text){
   const sorted=[...ps].sort((a,b)=>a.y-b.y||a.m-b.m||a.d-b.d||a.ca-b.ca||a.room.localeCompare(b.room));
   psEl.innerHTML=`<div class="hd row"><button class="btn s" data-s="close">Đóng</button><b class="sp" style="text-align:center">Lịch phát sinh</b></div>
-  <div class="sec"><button class="btn p" data-s="paste" style="width:100%;margin-bottom:10px">📋 Dán lịch vừa chép</button><label>Hoặc gõ tay, mỗi dòng một lịch</label><textarea class="in" id="psIn" rows="4" autocapitalize="characters" autocomplete="off" placeholder="${PH}">${esc(text||'')}</textarea>
+  <div class="sec"><button class="btn p" data-s="gs" style="width:100%;margin-bottom:8px">🔄 Lấy lịch từ Google Sheet</button><button class="btn p" data-s="paste" style="width:100%;margin-bottom:10px">📋 Dán lịch vừa chép</button><label>Hoặc gõ tay, mỗi dòng một lịch</label><textarea class="in" id="psIn" rows="4" autocapitalize="characters" autocomplete="off" placeholder="${PH}">${esc(text||'')}</textarea>
   <div class="mut" style="margin:6px 0">ST5 = sáng thứ 5 · CT5 = chiều thứ 5 · T5 = cả ngày. Chỉ thứ 2–7. Có thể thêm giờ ở cuối: 7:30-11:00</div>
   <div class="mut" id="psPv" style="white-space:pre-line;margin-bottom:8px"></div><button class="btn p" data-s="add" style="width:100%">＋ Thêm vào lịch</button></div>
   ${sorted.map(x=>{const o=owners(x),who=o.ps.map(p=>p.name).join(', ');
@@ -714,7 +772,8 @@ psEl.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)ret
   if(k==='close'){psEl.hidden=true;render()}
   else if(k==='del'){ps=ps.filter(x=>x.id!==b.dataset.id);savePs();drawPs(psEl.querySelector('#psIn').value)}
   else if(k==='add')addPs();
-  else if(k==='paste')pastePs()});
+  else if(k==='paste')pastePs();
+  else if(k==='gs'){syncGs(false).then(()=>drawPs(psEl.querySelector('#psIn').value))}});
 function addPs(){const rs=readPs();if(!rs.length)return toast('Hãy nhập lịch phát sinh');
   let n=0;rs.forEach(r=>(r.items||[]).forEach(x=>{const old=ps.find(v=>v.room===x.room&&v.ca===x.ca&&v.d===x.d&&v.m===x.m&&v.y===x.y);
     if(old){if(x.s){old.s=x.s;old.e=x.e}}else{ps.push({id:uid(),who:'',...x});n++}}));
@@ -725,6 +784,7 @@ async function pastePs(){
   const box=psEl.querySelector('#psIn');let t='';
   try{t=await navigator.clipboard.readText()}catch(e){box.focus();return toast('Máy chưa cho dán tự động: nhấn giữ ô bên dưới, chọn Dán')}
   if(!t.trim())return toast('Chưa chép nội dung nào');
+  if(/\t/.test(t)&&/(^|\n)\s*ng[àa]y\s*\t/i.test(t)){const res=parseGs(t);if(!res.err){const a=applyGs(res);drawPs(box.value);return toast('Đã dán từ Google Sheet: '+a.total+' buổi phát sinh')}}
   box.value=[box.value.trim(),t.trim()].filter(Boolean).join('\n');addPs()}
 const TKEY='ns-tkb';
 let tkb=null;try{const x=JSON.parse(ls(TKEY));if(x&&x.v===2&&x.rooms&&Array.isArray(x.days))tkb=x}catch(e){}
@@ -1097,6 +1157,7 @@ async function deliver(files){
 }
 async function exportImgs(who){
   if(!tkb){toast('Hãy nạp file thời khoá biểu (Excel) trước');tkFile.click();return}
+  toast('Đang kiểm tra lịch phát sinh trên Google Sheet…');await syncGs(true);
   who=who.filter(canImg);if(!who.length)return toast('Chưa có nhân viên nào được gán phòng học');
   const cached = _wkKey===tkb.from+'|'+tkb.to && _wkMap;
   if(!cached) toast('Đang tải lịch lớp tuần…');
