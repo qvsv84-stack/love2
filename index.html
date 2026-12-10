@@ -961,10 +961,7 @@ async function makePng(p, weekMap){
   });
 
   const M=20, ROOMW=170, CW=150, H1=110, H2=72, RH=140, HEAD=200;
-  let footExtra = 0;
-  if(anyEvening) footExtra += 60;
-  if(extra.length) footExtra += 60;
-  const FOOT = 100 + footExtra;
+  const FOOT = extra.length ? 110 : 40;
 
   const PW=ROOMW+days.length*2*CW, W=PW+2*M, bodyH=H1+H2+rs.length*RH, H=HEAD+bodyH+FOOT;
   const same = new Set(rs.map(r=>r.split('-')[0])).size===1;
@@ -1022,80 +1019,38 @@ async function makePng(p, weekMap){
 
       for(let si=0;si<2;si++){
         const cell=cells[si], x=psAt(r,d,si);
-        const isAfternoon = si===1;
-        const hasCell = !!cell;
-        const bothShifts = isAfternoon && hasCell && hasEv;
-        const eveningOnly = isAfternoon && !hasCell && hasEv;
-
-        if(!hasCell && !x && !eveningOnly) continue;
-
-        const cx=xd+(k*2+si)*CW, dark=si?CC.blD:CC.amD;
-
-        /* Nền ô */
-        if(bothShifts) ctx.fillStyle='#fbcfe8';
-        else if(eveningOnly && !x) ctx.fillStyle='#ffffff';
-        else if(eveningOnly && x) ctx.fillStyle='#fde2e0';
-        else if(x && !hasCell) ctx.fillStyle='#fde2e0';
-        else ctx.fillStyle = si ? CC.blT : CC.amT;
-        ctx.fillRect(cx+1, ry+1, CW-2, RH-2);
-        /* Phát sinh chiều + có lớp tối: nửa dưới = TỐI (hồng) */
-        if(eveningOnly && x){ctx.fillStyle='#fbcfe8';ctx.fillRect(cx+1, ry+RH/2, CW-2, RH/2-1);
-          ctx.fillStyle='#ec4899';ctx.fillRect(cx+1, ry+RH/2-1, CW-2, 3)}
-
-        /* Viền hồng cho ô chiều có lớp tối */
-        if(isAfternoon && hasEv){
-          ctx.strokeStyle='#ec4899';
-          ctx.lineWidth = bothShifts ? 4 : 5;
-          ctx.strokeRect(cx+5, ry+5, CW-10, RH-10);
-        }
-
-        if(hasCell){
-          ctx.textAlign='left';
-          ctx.font='800 46px '+FNT;
-          ctx.fillStyle = bothShifts ? '#831843' : CC.ink;
-          ctx.fillText(cell.s, cx+14, ry+58);
-          ctx.font='700 30px '+FNT;
-          ctx.fillStyle = bothShifts ? '#be185d' : dark;
-          ctx.fillText(cell.e, cx+14, ry+RH-18);
-
-          if(cell.t !== 'hoc'){
-            const lab = cell.t==='thi' ? 'THI' : 'SK';
-            ctx.font='800 16px '+FNT;ctx.textAlign='left';
-            const bw = ctx.measureText(lab).width+10;
-            const bx = cx+CW-12-bw, by = ry+8;
-            ctx.fillStyle = cell.t==='thi' ? CC.thiD : CC.skD;
-            rr(ctx,bx,by,bw,24,4);ctx.fill();
-            ctx.fillStyle='#fff';ctx.textAlign='center';
-            ctx.fillText(lab, bx+bw/2, by+17);
-            ctx.textAlign='left';
-          }
-
-          if(x){
-            ctx.textAlign='right';ctx.fillStyle=CC.thiD;ctx.font='800 20px '+FNT;
-            ctx.fillText('+PS', cx+CW-10, ry+28);
-            ctx.strokeStyle=CC.thiD;ctx.lineWidth=3;
-            ctx.strokeRect(cx+9, ry+9, CW-18, RH-18);
-          }
-        } else if(eveningOnly){
-          if(x){
-            const mid=ry+RH/2;
-            ctx.textAlign='center';ctx.fillStyle=CC.thiD;
-            ctx.font='800 40px '+FNT;
-            ctx.fillText('CHIỀU', cx+CW/2, ry+RH/4+14);
-            ctx.fillStyle='#831843';ctx.font='800 40px '+FNT;
-            ctx.fillText('TỐI', cx+CW/2, mid+(RH/2)/2+14);
-          } else {
-            ctx.textAlign='center';ctx.fillStyle='#be185d';
-            ctx.font='800 28px '+FNT;
-            ctx.fillText('', cx+CW/2, ry+58);
-            ctx.font='800 34px '+FNT;
-            ctx.fillText('', cx+CW/2, ry+RH-18);
-          }
-        } else if(x){
-          const lab=si?'CHIỀU':'SÁNG';
-          ctx.textAlign='center';ctx.fillStyle=CC.thiD;
+        const hasCell=!!cell;
+        if(!hasCell && !x) continue;
+        const cx=xd+(k*2+si)*CW, lab=si?'CHIỀU':'SÁNG';
+        const split = si===1 && x && hasEv;
+        ctx.textAlign='center';
+        if(!x){
+          /* Lịch thường: nền trắng, không viền, chỉ ghi SÁNG / CHIỀU */
+          ctx.fillStyle=CC.ink;ctx.font='800 40px '+FNT;
+          ctx.fillText(lab, cx+CW/2, ry+RH/2+14);
+        } else if(split){
+          /* Phát sinh chiều + tối: trên CHIỀU, dưới TỐI (hồng) */
+          ctx.fillStyle='#fde2e0';ctx.fillRect(cx+1, ry+1, CW-2, RH-2);
+          ctx.fillStyle='#fbcfe8';ctx.fillRect(cx+1, ry+RH/2, CW-2, RH/2-1);
+          ctx.fillStyle='#ec4899';ctx.fillRect(cx+1, ry+RH/2-1, CW-2, 3);
+          ctx.strokeStyle='#ec4899';ctx.lineWidth=5;ctx.strokeRect(cx+5, ry+5, CW-10, RH-10);
           ctx.font='800 40px '+FNT;
-          ctx.fillText(lab, cx+CW/2, ry+RH/2+16);
+          ctx.fillStyle=CC.thiD;ctx.fillText('CHIỀU', cx+CW/2, ry+RH/4+14);
+          ctx.fillStyle='#831843';ctx.fillText('TỐI', cx+CW/2, ry+RH*3/4+14);
+        } else {
+          /* Phát sinh sáng hoặc chiều */
+          ctx.fillStyle='#fde2e0';ctx.fillRect(cx+1, ry+1, CW-2, RH-2);
+          ctx.fillStyle=CC.thiD;ctx.font='800 40px '+FNT;
+          ctx.fillText(lab, cx+CW/2, ry+RH/2+14);
+        }
+        if(hasCell && cell.t !== 'hoc' && !split){
+          const bl = cell.t==='thi' ? 'THI' : 'SK';
+          ctx.font='800 16px '+FNT;
+          const bw = ctx.measureText(bl).width+10;
+          const bx = cx+CW-8-bw, by = ry+6;
+          ctx.fillStyle = cell.t==='thi' ? CC.thiD : CC.skD;
+          rr(ctx,bx,by,bw,24,4);ctx.fill();
+          ctx.fillStyle='#fff';ctx.fillText(bl, bx+bw/2, by+17);
         }
       }
     });
@@ -1113,37 +1068,18 @@ async function makePng(p, weekMap){
   ctx.fillRect(x0, y0+bodyH-1, PW, 3);
   ctx.fillRect(x0, y0+H1+H2-1, PW, 3);
 
-  /* Footer gọn */
-  const fy = y0+bodyH+52;
-  ctx.fillStyle=CC.ink;ctx.font='800 32px '+FNT;ctx.textAlign='left';
-  ctx.fillText('Số lớn: giờ bắt đầu   ·   Số nhỏ: giờ tan học', M+10, fy);
-
-  let ly = fy;
-  if(anyEvening){
-    ly += 66;
-    /* Ô mẫu: cả chiều + tối (nền hồng) */
-    ctx.fillStyle='#fbcfe8';ctx.fillRect(M+10, ly-36, 60, 46);
-    ctx.strokeStyle='#ec4899';ctx.lineWidth=4;ctx.strokeRect(M+10, ly-36, 60, 46);
-    ctx.fillStyle='#831843';ctx.font='800 30px '+FNT;
-    ctx.fillText('Chiều + tối', M+84, ly);
-    /* Ô mẫu: chỉ tối (nền trắng, viền hồng) */
-    ctx.fillStyle='#ffffff';ctx.fillRect(M+410, ly-36, 60, 46);
-    ctx.strokeStyle='#ec4899';ctx.lineWidth=5;ctx.strokeRect(M+410, ly-36, 60, 46);
-    ctx.fillStyle='#be185d';ctx.font='800 30px '+FNT;
-    ctx.fillText('Chỉ tối', M+484, ly);
-  }
+  /* Chú thích */
   if(extra.length){
-    ly += 66;
+    const ly = y0+bodyH+66;
+    ctx.textAlign='left';
     ctx.fillStyle='#fde2e0';ctx.fillRect(M+10, ly-36, 60, 46);
     ctx.fillStyle=CC.thiD;ctx.font='800 30px '+FNT;
     ctx.fillText('Lịch phát sinh', M+84, ly);
-    if(anyEvening){
-      ctx.fillStyle='#fde2e0';ctx.fillRect(M+410, ly-36, 60, 23);
-      ctx.fillStyle='#fbcfe8';ctx.fillRect(M+410, ly-13, 60, 23);
-      ctx.strokeStyle='#ec4899';ctx.lineWidth=4;ctx.strokeRect(M+410, ly-36, 60, 46);
-      ctx.fillStyle='#831843';ctx.font='800 30px '+FNT;
-      ctx.fillText('Phát sinh chiều + tối', M+484, ly);
-    }
+    ctx.fillStyle='#fde2e0';ctx.fillRect(M+410, ly-36, 60, 23);
+    ctx.fillStyle='#fbcfe8';ctx.fillRect(M+410, ly-13, 60, 23);
+    ctx.strokeStyle='#ec4899';ctx.lineWidth=4;ctx.strokeRect(M+410, ly-36, 60, 46);
+    ctx.fillStyle='#831843';
+    ctx.fillText('Phát sinh chiều + tối', M+484, ly);
   }
 
   return await new Promise(res=>cv.toBlob(res,'image/png'));
