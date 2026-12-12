@@ -5,16 +5,99 @@ const CFG = {
   apis: ['/api/', '/api2/', '/api3/'],   // dòng 1/2/3 trong .api-proxy
   pageSize: 24,
   chips: [
-    { label: 'Bạch hổ',    q: { wd: '白虎' } },
-    { label: 'Không lông', q: { wd: '无毛' } },
-    { label: 'Mình dây',   q: { wd: '苗条' } },
-    { label: 'Thon gầy',   q: { wd: '纤细' } },
-    { label: 'Chân dài',   q: { wd: '美腿' } },
-    { label: 'Trung Quốc', q: { wd: '国产' } },
-    { label: 'Nhật Bản',   q: { wd: '日本' } }
+    { label: 'Bạch hổ',      q: { wd: '白虎' } },
+    { label: 'Không lông',   q: { wd: '无毛' } },
+    { label: 'Mình dây',     q: { wd: '苗条' } },
+    { label: 'Thon gầy',     q: { wd: '纤细' } },
+    { label: 'Chân dài',     q: { wd: '美腿' } },
+    { label: 'Gái xinh Việt', multi: ['越南'], tag: 'VN' },
+    { label: 'Trung Quốc',   q: { wd: '国产' } },
+    { label: 'Nhật Bản',     q: { wd: '日本' } }
   ]
 };
 window.__CFG = CFG;
+
+/* ============================================================
+   Tìm kiếm tiếng Việt → từ khoá gốc của nguồn phim
+   Nguồn phim đặt tên bằng tiếng Trung/Nhật, gõ tiếng Việt vào
+   thì trước đây không ra gì. Ở đây dịch ý sang các từ tương ứng
+   rồi tìm song song nhiều từ, gộp và xếp hạng lại.
+   ============================================================ */
+const norm = s => String(s || '').toLowerCase()
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/đ/g, 'd')
+  .replace(/[^a-z0-9\s]/g, ' ')
+  .replace(/\s+/g, ' ').trim();
+
+/* k: cách nói tiếng Việt (đã bỏ dấu) · t: từ tương đương bên nguồn
+   pri: 2 = từ hẹp, chỉ lấy kết quả của nó khi đã đủ nhiều (vd: Việt Nam) */
+const VI_DICT = [
+  { k: ['viet nam', 'viet', 'vn', 'gai viet', 'gai viet nam', 'vietnamese'],
+    t: ['越南'], pri: 3, tag: 'Việt Nam' },
+  { k: ['gai xinh', 'xinh', 'xinh dep', 'gai dep', 'hot girl', 'girl xinh', 'my nu', 'nguoi dep', 'chanh sua'],
+    t: ['正妹', '美女', '颜值'], pri: 1, tag: 'gái xinh' },
+  { k: ['khong long', 'sach se', 'nhan minh', 'bach ho', 'khong co long'],
+    t: ['无毛', '白虎'], pri: 1, tag: 'không lông' },
+  { k: ['minh day', 'om', 'gay', 'mong', 'thon gay', 'eo thon'],
+    t: ['苗条', '纤细'], pri: 1, tag: 'mình dây' },
+  { k: ['chan dai', 'dai chan', 'chan thon'],
+    t: ['美腿', '长腿'], pri: 1, tag: 'chân dài' },
+  { k: ['vu to', 'nguc to', 'bup be', 'khung'],
+    t: ['巨乳', '大奶'], pri: 1, tag: 'vú to' },
+  { k: ['mong to', 'dit to', 'to tron'],
+    t: ['肥臀', '大屁股'], pri: 1, tag: 'mông to' },
+  { k: ['trung quoc', 'tau', 'china', 'noi dia'],
+    t: ['国产', '中国'], pri: 1, tag: 'Trung Quốc' },
+  { k: ['nhat ban', 'nhat', 'japan', 'jp'],
+    t: ['日本'], pri: 1, tag: 'Nhật Bản' },
+  { k: ['han quoc', 'han', 'korea'],
+    t: ['韩国'], pri: 1, tag: 'Hàn Quốc' },
+  { k: ['dai loan', 'dai loan妹', 'taiwan'],
+    t: ['台湾'], pri: 1, tag: 'Đài Loan' },
+  { k: ['thai lan', 'thai'],
+    t: ['泰国', '东南亚'], pri: 1, tag: 'Thái Lan' },
+  { k: ['sinh vien', 'nu sinh', 'hoc sinh', 'hoc duong', 'schoolgirl'],
+    t: ['学生', '校园'], pri: 1, tag: 'nữ sinh' },
+  { k: ['y ta', 'co y ta', 'nurse'],
+    t: ['护士'], pri: 1, tag: 'y tá' },
+  { k: ['co giao', 'giao vien', 'teacher'],
+    t: ['老师', '教师'], pri: 1, tag: 'cô giáo' },
+  { k: ['thu ky', 'van phong', 'ol', 'cong so'],
+    t: ['秘书', '职业装'], pri: 1, tag: 'thư ký' },
+  { k: ['vo', 'me', 'phu nu', 'nhan tinh'],
+    t: ['人妻', '熟女'], pri: 1, tag: 'vợ / phụ nữ' },
+  { k: ['loan luan', 'anh em'],
+    t: ['乱伦'], pri: 1, tag: 'loạn luân' },
+  { k: ['cuong hiep', 'hiep dam', 'hiep'],
+    t: ['强奸'], pri: 1, tag: 'cưỡng hiếp' },
+  { k: ['thu dam', 'dam dang', 'cuong'],
+    t: ['痴女', '淫荡'], pri: 1, tag: 'dâm' },
+  { k: ['les', 'dong tinh nu', 'bong'],
+    t: ['女同性恋', '女同'], pri: 1, tag: 'les' },
+  { k: ['dong tinh nam', 'gay sex', 'gay nam'],
+    t: ['男同性恋'], pri: 1, tag: 'gay' },
+  { k: ['cosplay', 'hoa trang'],
+    t: ['Cosplay'], pri: 1, tag: 'cosplay' },
+  { k: ['mac ao', 'sexy', 'goi cam', 'noi y', 'do lot'],
+    t: ['内衣', '丝袜', '制服'], pri: 1, tag: 'nội y' },
+  { k: ['di nhau', 'quay len', 'quay lau', 'trom'],
+    t: ['偷拍', '自拍'], pri: 1, tag: 'quay lén' },
+  { k: ['livestream', 'stream', 'hot streamer', 'idol'],
+    t: ['主播', '直播'], pri: 1, tag: 'livestream' },
+  { k: ['tham hoa', '91', 'hai phong'],
+    t: ['探花', '91'], pri: 1, tag: '探花' },
+  { k: ['khong che', 'che'],
+    t: ['无码'], pri: 1, tag: 'không che' },
+  { k: ['co che', 'che mo'],
+    t: ['有码', '中文字幕'], pri: 1, tag: 'có che' },
+  { k: ['phu de', 'sub', 'viet sub'],
+    t: ['中文字幕'], pri: 1, tag: 'phụ đề' },
+  { k: ['dien vien', 'idol jav', 'jav'],
+    t: ['女优'], pri: 1, tag: 'diễn viên' },
+  { k: ['2d', 'anime', 'hoat hinh'],
+    t: ['卡通', '动画'], pri: 1, tag: 'hoạt hình' }
+];
+
 
 const $ = (s, p = document) => p.querySelector(s);
 const $$ = (s, p = document) => [...p.querySelectorAll(s)];
@@ -22,12 +105,21 @@ const esc = t => String(t ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* ── gọi API, tự chuyển đường khi đường chính chết ── */
+const buildUrl = (base, params) => {
+  const u = new URL(base, location.origin);
+  Object.entries(params).forEach(([k, v]) => v != null && u.searchParams.set(k, v));
+  return u;
+};
+
+/* gọi đúng một đường chỉ định (dùng khi cần gộp nhiều đường) */
+async function apiAt(i, params) {
+  const r = await fetch(buildUrl(CFG.apis[i], params), { headers: { Accept: 'application/json' } });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return await r.json();
+}
+
 async function api(params, allowFailover = true) {
-  const build = base => {
-    const u = new URL(base, location.origin);
-    Object.entries(params).forEach(([k, v]) => v != null && u.searchParams.set(k, v));
-    return u;
-  };
+  const build = base => buildUrl(base, params);
   try {
     const r = await fetch(build(CFG.apis[S.line]), { headers: { Accept: 'application/json' } });
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -51,9 +143,35 @@ async function api(params, allowFailover = true) {
   }
 }
 
+/* ── dịch câu tìm tiếng Việt sang từ khoá của nguồn ── */
+function expand(qRaw) {
+  const raw = String(qRaw || '').trim();
+  const nq = ' ' + norm(raw) + ' ';
+  const hits = VI_DICT
+    .filter(e => e.k.some(k => nq.includes(' ' + k + ' ')))
+    .sort((a, b) => Math.max(...b.k.map(k => k.length)) - Math.max(...a.k.map(k => k.length)));
+
+  const terms = [], focus = [], tags = [];
+  if (raw && !/^[\s]*$/.test(raw)) { terms.push(raw); focus.push(false); }
+  for (const e of hits) {
+    for (const t of e.t) {
+      if (terms.includes(t)) continue;
+      terms.push(t); focus.push(e.pri >= 2);
+    }
+    tags.push(e.tag);
+  }
+  return {
+    terms: terms.slice(0, 4),
+    focus: focus.slice(0, 4),
+    note: [...new Set(tags)].join(' · '),
+    hits: hits.length
+  };
+}
+
 const S = {
   chip: 0, kw: '', page: 1, pages: 1, total: 0, list: [],
-  loading: false, line: 0, dead: new Set()
+  loading: false, line: 0, dead: new Set(),
+  terms: [], note: ''
 };
 window.__S = S;
 
@@ -111,17 +229,110 @@ function query() {
   return CFG.chips[S.chip]?.q || {};
 }
 
+const dedupeKey = v => norm(v.vod_name) || ('id' + String(v.vod_id || ''));
+
+/* tìm tiếng Việt: dịch sang nhiều từ tương đương, tìm song song rồi gộp */
+async function loadSearch() {
+  const ex = expand(S.kw);
+  S.note = ex.note;
+  S.terms = ex.terms.slice();
+  const terms = ex.terms.length ? ex.terms : [S.kw];
+  const per = Math.max(10, Math.ceil(CFG.pageSize / terms.length) + 6);
+
+  const res = await Promise.allSettled(terms.map(t =>
+    api({ ac: 'videolist', pg: S.page, pagesize: per, wd: t })));
+
+  const map = new Map();
+  let maxPage = 1, focusPage = 1, total = 0, focusTotal = 0, alive = 0;
+
+  res.forEach((r, ti) => {
+    if (r.status !== 'fulfilled' || !r.value) return;
+    const d = r.value;
+    alive++;
+    maxPage = Math.max(maxPage, d.pagecount || 1);
+    if (ex.focus[ti]) {
+      focusPage = Math.max(focusPage, d.pagecount || 1);
+      focusTotal = Math.max(focusTotal, d.total || 0);
+    }
+    total += d.total || 0;
+    (d.list || []).forEach((v, ri) => {
+      if (!v || !v.vod_id) return;
+      const k = dedupeKey(v);
+      let it = map.get(k);
+      if (!it) { it = { v, hits: 0, score: 0, focusHit: false }; map.set(k, it); }
+      it.hits++;
+      it.score += (terms.length - ti) * 12 - ri;
+      if (ex.focus[ti]) it.focusHit = true;
+    });
+  });
+
+  if (!alive) throw new Error('không đường nào trả dữ liệu');
+
+  let arr = [...map.values()];
+  // từ hẹp (vd "Việt Nam") đủ nhiều thì chỉ lấy kết quả của nó, khỏi lẫn phim nước khác
+  const focusItems = arr.filter(x => x.focusHit);
+  const useFocus = focusItems.length >= Math.min(8, CFG.pageSize / 2);
+  if (useFocus) arr = focusItems;
+
+  arr.sort((a, b) => b.hits - a.hits || b.score - a.score);
+
+  S.pages = Math.max(1, useFocus ? focusPage : maxPage);
+  S.total = useFocus ? Math.max(focusTotal, focusItems.length) : Math.max(total, arr.length);
+  S.list.push(...arr.map(x => x.v));
+}
+
+/* mục gộp nhiều từ khoá + nhiều đường nguồn: Gái xinh Việt */
+async function loadMulti(chip) {
+  const lines = CFG.apis.map((_, i) => i).filter(i => !S.dead.has(i));
+  const jobs = [];
+  for (const t of chip.multi) for (const li of lines) jobs.push({ t, li });
+
+  const res = await Promise.allSettled(jobs.map(j =>
+    apiAt(j.li, { ac: 'videolist', pg: S.page, pagesize: CFG.pageSize, wd: j.t })));
+
+  const map = new Map();
+  let maxPage = 1, total = 0, alive = 0;
+
+  res.forEach(r => {
+    if (r.status !== 'fulfilled' || !r.value) return;
+    const d = r.value;
+    alive++;
+    maxPage = Math.max(maxPage, d.pagecount || 1);
+    total = Math.max(total, d.total || 0);
+    (d.list || []).forEach(v => {
+      if (!v || !v.vod_id) return;
+      const k = dedupeKey(v);
+      if (!map.has(k)) map.set(k, v);
+    });
+  });
+
+  if (!alive) throw new Error('không đường nào trả dữ liệu');
+
+  const arr = [...map.values()].sort((a, b) =>
+    String(b.vod_time || '').localeCompare(String(a.vod_time || '')));
+
+  S.pages = Math.max(1, maxPage);
+  S.total = Math.max(total, arr.length);
+  S.list.push(...arr.slice(0, CFG.pageSize));
+}
+
 async function load(reset = false) {
   if (S.loading) return;
   S.loading = true;
   const app = $('#app');
-  if (reset) { S.page = 1; S.list = []; app.innerHTML = skeleton(); }
+  if (reset) { S.page = 1; S.list = []; S.note = ''; S.terms = []; app.innerHTML = skeleton(); }
 
   try {
-    const d = await api({ ac: 'videolist', pg: S.page, pagesize: CFG.pageSize, ...query() });
-    S.pages = d.pagecount || 1;
-    S.total = d.total || 0;
-    S.list.push(...(d.list || []));
+    if (S.kw) {
+      await loadSearch();
+    } else if (CFG.chips[S.chip]?.multi) {
+      await loadMulti(CFG.chips[S.chip]);
+    } else {
+      const d = await api({ ac: 'videolist', pg: S.page, pagesize: CFG.pageSize, ...query() });
+      S.pages = d.pagecount || 1;
+      S.total = d.total || 0;
+      S.list.push(...(d.list || []));
+    }
     render();
   } catch (e) {
     window.__dbg && __dbg('ERR', 'Tải danh sách thất bại: ' + (e && e.message || e), 'trang ' + S.page + ' · ' + JSON.stringify(query()));
@@ -151,7 +362,7 @@ function hero(v) {
       <span class="eyebrow">Đang chọn lọc · 18+</span>
       <h1>${esc(v.vod_name)}</h1>
       <p class="hero-meta">${[v.type_name, (v.vod_time || '').slice(0, 4), v.vod_remarks].filter(Boolean).map(esc).join(' · ')}</p>
-      <p class="hero-note">Tuyển tập Trung Quốc và Nhật Bản — dáng mình dây, không lông. Bấm để xem ngay.</p>
+      <p class="hero-note">Trung Quốc · Nhật Bản · Việt Nam — dáng mình dây, không lông. Bấm để xem ngay.</p>
       <button class="hero-btn" data-id="${v.vod_id}">Xem ngay</button>
       <p class="hero-count">${S.total ? S.total.toLocaleString('vi-VN') + ' phim trong mục này' : ''}</p>
     </div>
@@ -161,7 +372,7 @@ function hero(v) {
 function render() {
   const app = $('#app');
   if (!S.list.length) {
-    app.innerHTML = state('empty', S.kw ? `Không tìm thấy «${S.kw}»` : 'Mục này chưa có nội dung', 'Thử từ khoá hoặc mục khác');
+    app.innerHTML = emptyBox();
     return;
   }
   const isHome = !S.kw && S.chip === 0;
@@ -170,9 +381,12 @@ function render() {
   const head = S.kw
     ? `Kết quả: ${S.kw}`
     : (FEED_TITLE()[S.chip] || CFG.chips[S.chip].label);
+  const note = S.kw && S.note
+    ? `<p class="snote">Đã tìm theo từ tương đương ở nguồn: <b>${esc(S.note)}</b></p>` : '';
 
   app.innerHTML = `
     ${feat ? hero(feat) : `<div class="sec-hd"><h1>${esc(head)}</h1></div>`}
+    ${note}
     <div class="sec-bar">
       <h2>${esc(feat ? 'Mới cập nhật' : head)}</h2>
       <span class="meta">${S.total.toLocaleString('vi-VN')} phim · trang ${S.page}/${S.pages}</span>
@@ -183,6 +397,18 @@ function render() {
   window.scrollTo({ top: 0, behavior: S.page > 1 ? 'auto' : 'auto' });
 }
 
+/* gợi ý khi không có kết quả — bấm là tìm luôn */
+const SUGGEST = ['gái xinh việt nam', 'gái xinh', 'mình dây', 'không lông', 'chân dài',
+  'nữ sinh', 'y tá', 'cô giáo', 'vú to', 'cosplay', 'livestream', 'nhật bản'];
+
+function emptyBox() {
+  const t = S.kw ? `Không tìm thấy «${S.kw}»` : 'Mục này chưa có nội dung';
+  const sub = S.kw ? 'Thử một trong các từ khoá bên dưới:' : 'Thử từ khoá hoặc mục khác';
+  return `${state('empty', t, sub)}
+    <div class="sugg">${SUGGEST.map(s =>
+      `<button class="sugg-b" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div>`;
+}
+
 // tiêu đề riêng cho vài mục đầu
 function FEED_TITLE() {
   return {
@@ -191,8 +417,9 @@ function FEED_TITLE() {
     2: 'Mình dây',
     3: 'Thon gầy',
     4: 'Chân dài',
-    5: 'Phim Trung Quốc',
-    6: 'Phim Nhật Bản'
+    5: 'Gái xinh Việt Nam',
+    6: 'Phim Trung Quốc',
+    7: 'Phim Nhật Bản'
   };
 }
 
@@ -333,9 +560,19 @@ async function switchLine() {
 
 /* ── sự kiện ── */
 document.addEventListener('click', e => {
+  const sugg = e.target.closest('.sugg-b');
+  if (sugg) {
+    const q = sugg.dataset.q || '';
+    if ($('#q')) { $('#q').value = q; $('#clr').hidden = false; }
+    S.kw = q; S.page = 1; S.list = []; S.note = '';
+    renderCats(); $('#app').innerHTML = skeleton(); load(true);
+    return;
+  }
+
   const chip = e.target.closest('.cat');
   if (chip) {
-    S.chip = +chip.dataset.i; S.kw = ''; S.page = 1; S.list = [];
+    S.chip = +chip.dataset.i; S.kw = ''; S.page = 1; S.list = []; S.note = '';
+    const cc = $('#cats'); if (cc && getComputedStyle($('#menuBtn')).display !== 'none') cc.style.display = 'none';
     if ($('#q')) { $('#q').value = ''; $('#clr').hidden = true; }
     renderCats();
     $('#app').innerHTML = skeleton();
@@ -360,8 +597,10 @@ document.addEventListener('click', e => {
   if (e.target.closest('#clr')) { $('#q').value = ''; $('#clr').hidden = true; S.kw = ''; S.page = 1; load(true); return; }
 
   if (e.target.closest('#menuBtn')) {
-    const c = $('#cats');
-    c.style.display = c.style.display === 'none' ? '' : 'none';
+    const c = $('#cats'), btn = $('#menuBtn');
+    const open = c.style.display !== 'flex';
+    c.style.display = open ? 'flex' : 'none';
+    if (btn) btn.setAttribute('aria-expanded', String(open));
   }
 });
 
