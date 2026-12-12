@@ -1,267 +1,304 @@
-// debug.js — Panel debug: log, test imports, check auth, network
-import { $, toast } from './core.js';
+/* ============================================================
+   Bạch Hổ — bảng debug
+   Gom toàn bộ lỗi (JS / mạng / API / trình phát) vào 1 chỗ,
+   bấm "Sao chép" là dán được vào chat để báo thợ sửa.
+   Không ảnh hưởng gì tới tốc độ hay giao diện khi không mở.
+   ============================================================ */
+(function () {
+  'use strict';
+  if (window.__dbgReady) return;
+  window.__dbgReady = true;
 
-let _logLines = [];
-let _panelEl = null;
-let _logEl = null;
-let _isOpen = false;
+  const MAX = 150;
+  const logs = [];
+  let seq = 0;
+  let badgeEl = null, panelEl = null, listEl = null, toastEl = null, tipEl = null;
 
-/* ============ LOG ============ */
-export function dbg(level, msg, extra) {
-  const t = new Date();
-  const time = `${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}:${String(t.getSeconds()).padStart(2,'0')}`;
-  const line = { time, level, msg, extra };
-  _logLines.push(line);
-  if (_logLines.length > 500) _logLines.shift();
+  const pad = (n, w = 2) => String(n).padStart(w, '0');
+  const clock = () => {
+    const d = new Date();
+    return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()) + '.' + pad(d.getMilliseconds(), 3);
+  };
 
-  console[level === 'error' ? 'error' : level === 'warn' ? 'warn' : 'log']('[DBG]', msg, extra || '');
-
-  if (_logEl) _appendLogLine(line);
-}
-
-function _appendLogLine(line) {
-  const div = document.createElement('div');
-  div.className = 'dbg-line dbg-' + line.level;
-  div.innerHTML = `<span class="dbg-time">${line.time}</span><span class="dbg-msg">${_esc(line.msg)}</span>`;
-  _logEl.appendChild(div);
-  _logEl.scrollTop = _logEl.scrollHeight;
-}
-
-function _esc(s) {
-  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-
-/* ============ BUILD PANEL ============ */
-function _buildPanel() {
-  if (_panelEl) return;
-  _panelEl = document.createElement('div');
-  _panelEl.id = 'debugPanel';
-  _panelEl.style.cssText = `
-    position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:99999;
-    display:none; flex-direction:column; font-family:SF Mono,Menlo,monospace;
-    color:#e5e5ea; font-size:12px; backdrop-filter:blur(4px);
-  `;
-  _panelEl.innerHTML = `
-    <div style="padding:10px 14px;background:#1c1c1e;border-bottom:1px solid #333;display:flex;justify-content:space-between;align-items:center;flex-shrink:0">
-      <span style="font-weight:700;color:#64d2ff">🔍 DEBUG PANEL</span>
-      <button id="dbgClose" style="background:#48484a;color:#fff;border:none;padding:5px 12px;border-radius:6px;cursor:pointer;font-family:inherit;font-size:12px">Đóng</button>
-    </div>
-    <div style="padding:8px 12px;background:#2c2c2e;display:grid;grid-template-columns:1fr 1fr;gap:6px;flex-shrink:0">
-      <button data-dbg="imports" style="padding:8px;background:#007aff;color:#fff;border:none;border-radius:6px;cursor:pointer;font-family:inherit;font-size:11px;font-weight:600">📦 Test imports</button>
-      <button data-dbg="auth" style="padding:8px;background:#ff9500;color:#fff;border:none;border-radius:6px;cursor:pointer;font-family:inherit;font-size:11px;font-weight:600">🔑 Test auth</button>
-      <button data-dbg="network" style="padding:8px;background:#ff9500;color:#fff;border:none;border-radius:6px;cursor:pointer;font-family:inherit;font-size:11px;font-weight:600">🌐 Test network</button>
-      <button data-dbg="env" style="padding:8px;background:#48484a;color:#fff;border:none;border-radius:6px;cursor:pointer;font-family:inherit;font-size:11px;font-weight:600">🌍 Env info</button>
-      <button data-dbg="state" style="padding:8px;background:#48484a;color:#fff;border:none;border-radius:6px;cursor:pointer;font-family:inherit;font-size:11px;font-weight:600">📋 State</button>
-      <button data-dbg="run-all" style="padding:8px;background:#bf5af2;color:#fff;border:none;border-radius:6px;cursor:pointer;font-family:inherit;font-size:11px;font-weight:600">▶️ Chạy tất cả</button>
-      <button data-dbg="clear" style="padding:8px;background:#48484a;color:#fff;border:none;border-radius:6px;cursor:pointer;font-family:inherit;font-size:11px;font-weight:600">🧹 Xoá log</button>
-      <button data-dbg="copy" style="padding:8px;background:#ff3b30;color:#fff;border:none;border-radius:6px;cursor:pointer;font-family:inherit;font-size:11px;font-weight:600">📋 Copy log</button>
-      <button data-dbg="reload" style="padding:8px;background:#16a34a;color:#fff;border:none;border-radius:6px;cursor:pointer;font-family:inherit;font-size:11px;font-weight:600;grid-column:1/-1">🔄 Tải lại trang</button>
-    </div>
-    <div id="dbgLog" style="flex:1;overflow-y:auto;padding:8px 12px;background:#000"></div>
-  `;
-  document.body.appendChild(_panelEl);
-  _logEl = _panelEl.querySelector('#dbgLog');
-
-  // Bind
-  _panelEl.querySelector('#dbgClose').addEventListener('click', closeDebug);
-  _panelEl.querySelectorAll('[data-dbg]').forEach(btn => {
-    btn.addEventListener('click', () => _runAction(btn.dataset.dbg));
-  });
-
-  // Replay log đã có
-  _logLines.forEach(line => _appendLogLine(line));
-}
-
-/* ============ SHOW/HIDE ============ */
-export function openDebug() {
-  _buildPanel();
-  _panelEl.style.display = 'flex';
-  _isOpen = true;
-}
-
-export function closeDebug() {
-  if (_panelEl) _panelEl.style.display = 'none';
-  _isOpen = false;
-}
-
-export function toggleDebug() {
-  if (_isOpen) closeDebug(); else openDebug();
-}
-
-/* ============ ACTIONS ============ */
-async function _runAction(action) {
-  switch (action) {
-    case 'imports': return testImports();
-    case 'auth': return testAuth();
-    case 'network': return testNetwork();
-    case 'env': return envInfo();
-    case 'state': return stateInfo();
-    case 'run-all': return runAll();
-    case 'clear': _logLines = []; if (_logEl) _logEl.innerHTML = ''; return;
-    case 'copy': return copyLog();
-    case 'reload': return location.reload();
+  /* ── ghi log ── */
+  function push(level, msg, detail) {
+    seq++;
+    logs.push({
+      n: seq,
+      t: clock(),
+      level: String(level || 'INFO').toUpperCase(),
+      msg: String(msg == null ? '' : msg),
+      detail: detail == null ? '' : String(detail)
+    });
+    if (logs.length > MAX) logs.splice(0, logs.length - MAX);
+    if (panelEl && !panelEl.hidden) paint();
+    updateBadge();
   }
-}
+  window.__dbg = push;
 
-export async function testImports() {
-  dbg('info', '=== TEST IMPORTS ===');
-  const modules = [
-    './supabase.js',
-    './core.js',
-    './phone.js',
-    './employees.js',
-    './buildings.js',
-    './attendance.js',
-    './excel.js',
-    './export.js',
-    './salary.js',
-  ];
-
-  for (const path of modules) {
-    try {
-      const mod = await import(path);
-      const exports = Object.keys(mod).length;
-      dbg('ok', `✅ ${path} — ${exports} exports`);
-    } catch (err) {
-      dbg('error', `❌ ${path} — ${err.message}`);
+  /* ── bắt lỗi toàn cục ── */
+  window.addEventListener('error', e => {
+    const el = e.target;
+    if (el && el !== window && el.tagName) {
+      const tag = el.tagName.toLowerCase();
+      // ảnh bìa chết là chuyện thường, không ghi cho rác
+      if (tag === 'img') return;
+      push('ERR', 'Không tải được <' + tag + '>', el.currentSrc || el.src || '');
+      return;
     }
-  }
+    const stack = e.error && e.error.stack ? '\n' + e.error.stack : '';
+    push('ERR', (e.message || 'Lỗi không rõ') + stack,
+      [e.filename, e.lineno ? e.lineno + ':' + e.colno : ''].filter(Boolean).join(':'));
+  }, true);
 
-  // Test app.js riêng (không import lại — chỉ check tồn tại)
-  try {
-    const res = await fetch('./app.js', { method: 'HEAD' });
-    dbg(res.ok ? 'ok' : 'error', `${res.ok ? '✅' : '❌'} ./app.js — HTTP ${res.status}`);
-  } catch (err) {
-    dbg('error', `❌ ./app.js — ${err.message}`);
-  }
-}
-
-export async function testAuth() {
-  dbg('info', '=== TEST AUTH ===');
-  try {
-    const { supabase } = await import('./supabase.js');
-    dbg('ok', `✅ supabase client: ${supabase ? 'ready' : 'null'}`);
-    dbg('info', `URL: ${supabase?.supabaseUrl || '?'}`);
-    dbg('info', `Key: ${supabase?.supabaseKey ? supabase.supabaseKey.slice(0,20)+'...' : '?'}`);
-
-    const t0 = performance.now();
-    const { data, error } = await supabase.auth.getSession();
-    const ms = Math.round(performance.now() - t0);
-    if (error) {
-      dbg('error', `❌ getSession: ${error.message} (${ms}ms)`);
-    } else {
-      dbg('ok', `✅ getSession OK (${ms}ms) — session: ${data?.session ? 'có' : 'không'}`);
-    }
-  } catch (err) {
-    dbg('error', `❌ auth test crash: ${err.message}`);
-  }
-}
-
-export async function testNetwork() {
-  dbg('info', '=== TEST NETWORK ===');
-  const endpoints = [
-    ['Supabase REST', 'https://cjswxglxyyqrcfbyyjer.supabase.co/rest/v1/', { method: 'HEAD' }],
-    ['Google Fonts', 'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro', { method: 'HEAD' }],
-    ['jsDelivr', 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm', { method: 'HEAD' }],
-    ['html2canvas CDN', 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', { method: 'HEAD' }],
-  ];
-
-  for (const [name, url, opts] of endpoints) {
-    const t0 = performance.now();
-    try {
-      const ctrl = new AbortController();
-      const tid = setTimeout(() => ctrl.abort(), 5000);
-      const res = await fetch(url, { ...opts, signal: ctrl.signal });
-      clearTimeout(tid);
-      const ms = Math.round(performance.now() - t0);
-      dbg(res.ok || res.status === 401 ? 'ok' : 'warn',
-        `${res.ok ? '✅' : '⚠️'} ${name} — HTTP ${res.status} (${ms}ms)`);
-    } catch (err) {
-      const ms = Math.round(performance.now() - t0);
-      dbg('error', `❌ ${name} — ${err.message} (${ms}ms)`);
-    }
-  }
-}
-
-export async function envInfo() {
-  dbg('info', '=== ENV ===');
-  dbg('info', `protocol: ${location.protocol}`);
-  dbg('info', `hostname: ${location.hostname || '(empty)'}`);
-  dbg('info', `href: ${location.href.slice(0, 100)}`);
-  dbg('info', `UA: ${navigator.userAgent.slice(0, 100)}`);
-  dbg('info', `window.supabase SDK: ${window.__supabaseCreateClient ? '✅' : '❌'}`);
-  dbg('info', `SUPABASE_URL: ${window.__supabaseUrl || '(chưa set)'}`);
-  dbg('info', `fetch: ${typeof fetch}`);
-  dbg('info', `TextDecoder: ${typeof TextDecoder}`);
-  dbg('info', `ReadableStream: ${typeof ReadableStream}`);
-}
-
-export async function stateInfo() {
-  dbg('info', '=== STATE ===');
-  try {
-    const { state } = await import('./core.js');
-    dbg('info', `user: ${state.user?.id || 'null'}`);
-    dbg('info', `isAdmin: ${state.isAdmin}`);
-    dbg('info', `employees: ${state.employees.length}`);
-    dbg('info', `selectedEmployeeId: ${state.selectedEmployeeId || 'null'}`);
-    dbg('info', `attendance: ${state.attendance.length}`);
-    dbg('info', `buildings: ${state.buildings.length}`);
-    dbg('info', `floors: ${state.floors.length}`);
-    dbg('info', `currentMonth: ${state.currentMonth.toISOString().slice(0, 7)}`);
-  } catch (err) {
-    dbg('error', `❌ state read fail: ${err.message}`);
-  }
-}
-
-export async function runAll() {
-  _logLines = [];
-  if (_logEl) _logEl.innerHTML = '';
-  await envInfo();
-  await testImports();
-  await testAuth();
-  await testNetwork();
-  await stateInfo();
-  dbg('ok', '🏁 DONE');
-}
-
-async function copyLog() {
-  const txt = _logLines.map(l => `[${l.time}] ${l.msg}`).join('\n');
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(txt);
-    } else {
-      const ta = document.createElement('textarea');
-      ta.value = txt;
-      ta.style.cssText = 'position:fixed;left:-9999px;';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-    }
-    toast('📋 Đã copy ' + _logLines.length + ' dòng');
-  } catch {
-    toast('Không copy được');
-  }
-}
-
-/* ============ AUTO INIT ============ */
-export function initDebugModule() {
-  // Bắt global errors
-  window.addEventListener('error', (e) => {
-    dbg('error', `💥 ${e.message || 'unknown'} @ ${e.filename || '?'}:${e.lineno || '?'}`);
-  });
-  window.addEventListener('unhandledrejection', (e) => {
+  window.addEventListener('unhandledrejection', e => {
     const r = e.reason;
-    dbg('error', `💥 unhandled: ${r?.message || r || 'unknown'}`);
+    push('ERR', 'Promise bị từ chối: ' + ((r && (r.message || r)) || 'không rõ'), (r && r.stack) || '');
   });
 
-  // Phím tắt Ctrl+Shift+D
-  window.addEventListener('keydown', (e) => {
-    if (e.ctrlKey && e.shiftKey && e.key === 'D') {
-      e.preventDefault();
-      toggleDebug();
+  /* ── bắt console.error / warn ── */
+  ['error', 'warn'].forEach(k => {
+    const orig = console[k] ? console[k].bind(console) : function () {};
+    console[k] = function () {
+      try {
+        push(k === 'error' ? 'ERR' : 'WARN', [...arguments].map(a => {
+          if (a instanceof Error) return a.message + (a.stack ? '\n' + a.stack : '');
+          if (a && typeof a === 'object') { try { return JSON.stringify(a); } catch (_) { return String(a); } }
+          return String(a);
+        }).join(' '));
+      } catch (_) {}
+      orig.apply(console, arguments);
+    };
+  });
+
+  /* ── bắt fetch lỗi / status xấu ── */
+  const origFetch = window.fetch;
+  if (origFetch) {
+    window.fetch = function (input, init) {
+      const url = typeof input === 'string' ? input : (input && input.url) || '';
+      const t0 = (window.performance || Date).now();
+      let p;
+      try { p = origFetch.apply(this, arguments); } catch (err) {
+        push('NET', 'Không gọi được: ' + ((err && err.message) || err), url);
+        throw err;
+      }
+      return p.then(r => {
+        const ms = Math.round(((window.performance || Date).now()) - t0);
+        if (!r.ok) push('NET', 'HTTP ' + r.status + (r.statusText ? ' ' + r.statusText : ''), url + ' · ' + ms + 'ms');
+        return r;
+      }, err => {
+        const ms = Math.round(((window.performance || Date).now()) - t0);
+        push('NET', 'Kết nối thất bại: ' + ((err && err.message) || err), url + ' · ' + ms + 'ms');
+        throw err;
+      });
+    };
+  }
+
+  /* ── thông tin máy ── */
+  function lines(list) { return list.filter(Boolean).join('\n'); }
+
+  function deviceInfo() {
+    const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection || {};
+    const s = window.__S, cfg = window.__CFG;
+    let api = '—';
+    if (s && cfg) {
+      api = (cfg.apis[s.line] || '?') + '  (đường ' + (s.line + 1) + '/' + cfg.apis.length + ')';
+      if (s.dead && s.dead.size) api += ' · chết: ' + [...s.dead].map(i => i + 1).join(',');
     }
+    return lines([
+      'Thời điểm : ' + new Date().toLocaleString('vi-VN'),
+      'Trang     : ' + location.href,
+      'Màn hình  : ' + innerWidth + '×' + innerHeight + ' @' + (window.devicePixelRatio || 1) + 'x' +
+        ' · cửa sổ ' + document.documentElement.clientWidth + '×' + document.documentElement.clientHeight,
+      'Thiết bị  : ' + (navigator.userAgent || '—'),
+      'Ngôn ngữ  : ' + (navigator.language || '—') + ' · nền tảng ' + (navigator.platform || '—'),
+      'Mạng      : ' + (c.effectiveType || '?') + (c.downlink ? ' · ' + c.downlink + 'Mb/s' : '') +
+        (c.rtt ? ' · ' + c.rtt + 'ms' : '') + (navigator.onLine === false ? ' · OFFLINE' : ''),
+      'Đường API : ' + api,
+      'hls.js    : ' + (window.Hls ? 'có ' + (Hls.version || '') : 'KHÔNG có'),
+      'Cuộn trang: ' + Math.round(scrollY) + 'px · tài liệu ' + document.body.scrollHeight + 'px'
+    ]);
+  }
+
+  function buildText() {
+    const head = '===== BẠCH HỔ · DEBUG =====\n' + deviceInfo();
+    if (!logs.length) return head + '\n----------------------------\n(chưa có lỗi nào được ghi)\n============================';
+    const body = logs.map(l => '[' + l.t + '] ' + l.level + ' ' + l.msg + (l.detail ? '\n            ↳ ' + l.detail : '')).join('\n');
+    return head + '\n----------------------------\n' + body + '\n============================\nTổng: ' + logs.length + ' dòng';
+  }
+
+  /* ── copy / chia sẻ ── */
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (_) {}
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (_) {}
+    ta.remove();
+    return ok;
+  }
+
+  function toast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => toastEl.classList.remove('on'), 2600);
+  }
+
+  function download() {
+    const blob = new Blob([buildText()], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'bachho-loi-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.txt';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    toast('Đã tải file lỗi về máy');
+  }
+
+  /* ── vẽ bảng ── */
+  function paint() {
+    if (!listEl) return;
+    tipEl.textContent = logs.length ? logs.length + ' dòng · mới nhất ở dưới' : 'Chưa có lỗi nào được ghi';
+    listEl.textContent = logs.length
+      ? logs.map(l => '[' + l.t + '] ' + l.level + ' ' + l.msg + (l.detail ? '\n    ↳ ' + l.detail : '')).join('\n')
+      : 'Chưa có lỗi nào.\n\nNếu trang bị lỗi, bấm "Sao chép" rồi dán vào chat nhé.';
+    listEl.scrollTop = listEl.scrollHeight;
+  }
+
+  function updateBadge() {
+    if (!badgeEl) return;
+    const errs = logs.filter(l => l.level === 'ERR' || l.level === 'NET').length;
+    badgeEl.dataset.n = errs;
+    badgeEl.classList.toggle('has-err', errs > 0);
+    const n = badgeEl.querySelector('.dbg-n');
+    if (n) n.textContent = errs > 99 ? '99+' : (errs || '');
+  }
+
+  function build() {
+    if (document.getElementById('dbgBtn')) return;
+
+    /* nút tròn góc trái dưới */
+    const btn = document.createElement('button');
+    btn.id = 'dbgBtn';
+    btn.type = 'button';
+    btn.title = 'Bảng lỗi (bấm để xem / copy gửi thợ sửa)';
+    btn.setAttribute('aria-label', btn.title);
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M8 6.5a4 4 0 0 1 8 0v1h-8z"/><path d="M6 12h12M7 17h10"/>' +
+      '<path d="M9 10.5v2M15 10.5v2"/><circle cx="12" cy="3.6" r=".9" fill="currentColor" stroke="none"/>' +
+      '<path d="M5 8.5 3 7M19 8.5 21 7M5 16l-2 1.5M19 16l2 1.5"/></svg>' +
+      '<span class="dbg-n"></span>';
+    btn.addEventListener('click', openPanel);
+    document.body.appendChild(btn);
+    badgeEl = btn;
+
+    /* đang mở trình phát thì ẩn nút, không đè lên điều khiển video */
+    const mask = document.getElementById('pmask');
+    if (mask && window.MutationObserver) {
+      const sync = () => { btn.style.display = mask.hidden ? '' : 'none'; };
+      new MutationObserver(sync).observe(mask, { attributes: true, attributeFilter: ['hidden'] });
+      sync();
+    }
+
+    /* bảng */
+    const p = document.createElement('div');
+    p.id = 'dbgPanel';
+    p.hidden = true;
+    p.innerHTML =
+      '<div class="dbg-box" role="dialog" aria-modal="true" aria-label="Bảng lỗi">' +
+        '<div class="dbg-hd">' +
+          '<b>Bảng lỗi</b>' +
+          '<span class="dbg-tip" id="dbgTip">—</span>' +
+          '<button type="button" class="dbg-x" id="dbgClose" aria-label="Đóng">✕</button>' +
+        '</div>' +
+        '<div class="dbg-acts">' +
+          '<button type="button" class="dbg-b main" id="dbgCopy">Sao chép</button>' +
+          '<button type="button" class="dbg-b" id="dbgShare">Chia sẻ</button>' +
+          '<button type="button" class="dbg-b" id="dbgSave">Tải .txt</button>' +
+          '<button type="button" class="dbg-b ghost" id="dbgClear">Xoá log</button>' +
+        '</div>' +
+        '<pre class="dbg-log" id="dbgLog"></pre>' +
+        '<div class="dbg-ft">Bấm <b>Sao chép</b> rồi dán vào chat để báo lỗi. Thông tin chỉ gồm lỗi &amp; cấu hình máy, không có gì riêng tư.</div>' +
+        '<div class="dbg-toast" id="dbgToast"></div>' +
+      '</div>';
+    document.body.appendChild(p);
+    panelEl = p;
+    listEl = p.querySelector('#dbgLog');
+    toastEl = p.querySelector('#dbgToast');
+    tipEl = p.querySelector('#dbgTip');
+
+    p.querySelector('#dbgClose').addEventListener('click', closePanel);
+    p.addEventListener('click', e => { if (e.target === p) closePanel(); });
+    p.querySelector('#dbgCopy').addEventListener('click', async () => {
+      const text = buildText();
+      const ok = await copyText(text);
+      if (ok) toast('Đã sao chép ✓ dán vào chat gửi nhé');
+      else {
+        // máy chặn clipboard → chọn sẵn để bấm giữ copy
+        const r = document.createRange();
+        r.selectNodeContents(listEl);
+        const sel = window.getSelection();
+        sel.removeAllRanges(); sel.addRange(r);
+        toast('Máy chặn copy tự động — bấm giữ vào khung chữ rồi Copy');
+      }
+    });
+    p.querySelector('#dbgShare').addEventListener('click', async () => {
+      const text = buildText();
+      if (navigator.share) {
+        try { await navigator.share({ title: 'Bạch Hổ · báo lỗi', text }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      const ok = await copyText(text);
+      toast(ok ? 'Đã sao chép ✓' : 'Máy không hỗ trợ chia sẻ — bấm giữ để copy');
+    });
+    p.querySelector('#dbgSave').addEventListener('click', download);
+    p.querySelector('#dbgClear').addEventListener('click', () => {
+      logs.length = 0; seq = 0;
+      paint(); updateBadge();
+      toast('Đã xoá log');
+    });
+  }
+
+  function openPanel() {
+    build();
+    panelEl.hidden = false;
+    document.body.style.overflow = 'hidden';
+    paint();
+  }
+
+  function closePanel() {
+    if (!panelEl) return;
+    panelEl.hidden = true;
+    document.body.style.overflow = '';
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && panelEl && !panelEl.hidden) closePanel();
   });
 
-  dbg('ok', '🔍 Debug module ready (Ctrl+Shift+D để mở)');
-}
+  /* nút hiện sau khi trang tải xong, tránh nháy */
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(build, 600));
+  } else {
+    setTimeout(build, 600);
+  }
+
+  /* lỗi đầu tiên trước khi bảng được dựng → dựng sớm */
+  const _p = push;
+  window.__dbg = function (level, msg, detail) {
+    _p(level, msg, detail);
+    if (!document.getElementById('dbgBtn') && document.body) build();
+  };
+})();
