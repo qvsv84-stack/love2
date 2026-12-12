@@ -14,6 +14,7 @@ const CFG = {
     { label: 'Nhật Bản',   q: { wd: '日本' } }
   ]
 };
+window.__CFG = CFG;
 
 const $ = (s, p = document) => p.querySelector(s);
 const $$ = (s, p = document) => [...p.querySelectorAll(s)];
@@ -32,6 +33,8 @@ async function api(params, allowFailover = true) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return await r.json();
   } catch (e) {
+    const u = build(CFG.apis[S.line]);
+    window.__dbg && __dbg('API', 'Đường ' + (S.line + 1) + ' lỗi: ' + (e && e.message || e), u.href);
     if (allowFailover) {
       for (let i = S.line + 1; i < CFG.apis.length; i++) {
         if (S.dead.has(i)) continue;
@@ -39,6 +42,7 @@ async function api(params, allowFailover = true) {
           const r2 = await fetch(build(CFG.apis[i]), { headers: { Accept: 'application/json' } });
           if (!r2.ok) { S.dead.add(i); continue; }
           S.line = i;
+          window.__dbg && __dbg('API', 'Đã chuyển sang đường ' + (i + 1), build(CFG.apis[i]).href);
           return await r2.json();
         } catch (_) { S.dead.add(i); }
       }
@@ -51,6 +55,7 @@ const S = {
   chip: 0, kw: '', page: 1, pages: 1, total: 0, list: [],
   loading: false, line: 0, dead: new Set()
 };
+window.__S = S;
 
 const skeleton = (n = 18) => `<div class="grid">${'<div class="sk"></div>'.repeat(n)}</div>`;
 
@@ -119,6 +124,7 @@ async function load(reset = false) {
     S.list.push(...(d.list || []));
     render();
   } catch (e) {
+    window.__dbg && __dbg('ERR', 'Tải danh sách thất bại: ' + (e && e.message || e), 'trang ' + S.page + ' · ' + JSON.stringify(query()));
     app.innerHTML = state('fail', 'Không tải được nội dung', 'Kiểm tra kết nối rồi thử lại');
   } finally {
     S.loading = false;
@@ -202,6 +208,7 @@ const hideFallback = () => {
 const hasOtherLine = () => CFG.apis.some((_, i) => i !== S.line && !S.dead.has(i));
 
 function showFallback(url, why, tip) {
+  window.__dbg && __dbg('PLAYER', why || 'Không mở được video', (url || 'không có URL') + ' · đường ' + (S.line + 1));
   $('#pfWhy').textContent = why || 'Đường này tạm thời không mở được';
   $('#pfTip').textContent = tip || 'Máy chủ nguồn phim đang lỗi, thử tập khác hoặc phim khác';
   const a = $('#pfLink');
@@ -231,6 +238,8 @@ function src(url) {
     hls.attachMedia(video);
     hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
     hls.on(Hls.Events.ERROR, (_, d) => {
+      window.__dbg && __dbg(d.fatal ? 'HLS' : 'HLS-warn', 'HLS ' + d.type + ' / ' + (d.details || '?'),
+        (d.fatal ? 'fatal · ' : '') + (d.response && d.response.url || url));
       if (!d.fatal) return;
       if (d.type === Hls.ErrorTypes.NETWORK_ERROR && !hls._retried) { hls._retried = true; hls.startLoad(); return; }
       if (d.type === Hls.ErrorTypes.MEDIA_ERROR && !hls._recovered) { hls._recovered = true; hls.recoverMediaError(); return; }
@@ -239,7 +248,11 @@ function src(url) {
     });
   } else {
     video.src = url;
-    video.onerror = () => showFallback(url, 'Đường này tạm thời không mở được');
+    video.onerror = () => {
+      const v = $('#video');
+      window.__dbg && __dbg('VIDEO', 'Video lỗi (mã ' + (v.error && v.error.code) + ')', url + ' · readyState ' + v.readyState);
+      showFallback(url, 'Đường này tạm thời không mở được');
+    };
   }
   video.play().catch(() => {});
 }
@@ -290,6 +303,7 @@ async function play(id) {
     }
     src(eps[0].url);
   } catch (e) {
+    window.__dbg && __dbg('ERR', 'Mở phim thất bại (id ' + id + '): ' + (e && e.message || e), (e && e.stack) || '');
     $('#pTitle').textContent = 'Đang xem';
     showFallback('', 'Phim này chưa có địa chỉ phát', 'Chọn phim khác, các phim còn lại không bị ảnh hưởng');
   }
@@ -367,4 +381,5 @@ $('#searchForm').addEventListener('submit', e => e.preventDefault());
 /* ── khởi động ── */
 renderCats();
 $('#app').innerHTML = skeleton();
+window.__dbg && __dbg('INFO', 'Trang khởi động', location.href + ' · màn hình ' + innerWidth + '×' + innerHeight);
 load(true);
