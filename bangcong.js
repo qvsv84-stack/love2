@@ -69,6 +69,7 @@ async function parse(buf,fn){
     b64:btoa(Array.from(new Uint8Array(buf),b=>String.fromCharCode(b)).join('')),
     meta:{name:str(val(c.B2)),code:str(val(c.B3)),m:num(val(c.V1))||1,y:num(val(c.Z1))||new Date().getFullYear()}};
   save();render();enter();
+  dispatchEvent(new Event('bangcong'));
 }
 function rowXml(r,o,stt,N){
   const s=c=>o.st[c]!=null&&o.st[c]!==''?` s="${o.st[c]}"`:'';
@@ -391,6 +392,6 @@ $('#st').addEventListener('input',e=>{const f=e.target.dataset.m;if(!f)return;co
   if(f==='m'||f==='y'){const v=+e.target.value;if(!v||(f==='y'&&v<2000))return;m[f]=v;const n=dm();
     let cut=false;S.rows.forEach(r=>{for(let i=n;i<31;i++)if(r.d[i]!=null){r.d[i]=null;cut=true}});if(cut)toast('Đã xóa số liệu ngày ngoài tháng')}
   else m[f]=e.target.value;save()});
-window.BangCong={get:()=>({rows:S.rows,meta:S.meta})};
+window.BangCong={get:()=>({rows:S.rows,meta:S.meta,fn:S.fn})};
 render();enter();
 })();
