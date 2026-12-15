@@ -391,5 +391,6 @@ $('#st').addEventListener('input',e=>{const f=e.target.dataset.m;if(!f)return;co
   if(f==='m'||f==='y'){const v=+e.target.value;if(!v||(f==='y'&&v<2000))return;m[f]=v;const n=dm();
     let cut=false;S.rows.forEach(r=>{for(let i=n;i<31;i++)if(r.d[i]!=null){r.d[i]=null;cut=true}});if(cut)toast('Đã xóa số liệu ngày ngoài tháng')}
   else m[f]=e.target.value;save()});
+window.BangCong={get:()=>({rows:S.rows,meta:S.meta})};
 render();enter();
 })();
