@@ -31,17 +31,23 @@ async function build(s){
     let ns=night.filter(n=>n.p&&api.covers(n.p,room));if(!ns.length)ns=night;
     return {room,day,ns}
   }).filter(x=>!(x.day.length&&x.ns.length&&x.ns.every(n=>n.p&&x.day.some(d=>d.id===n.p.id))));
-  const sh=shorts([...new Set(items.flatMap(x=>[...x.day.map(p=>p.name),...x.ns.map(n=>n.name)]))]);
+  const sh=shorts([...new Set([...items.flatMap(x=>[...x.day.map(p=>p.name),...x.ns.map(n=>n.name)]),...night.map(n=>n.name)])]);
   const co=a=>a.map(n=>'cô '+sh[n]).join(' & ');
-  const head='LỊCH HỌC TỐI '+lab(s)+':';
-  const lines=items.map(x=>{
-    const dn=x.day.map(p=>p.name),nn=x.ns.map(n=>n.name);
-    if(!dn.length)return x.room+': chưa có cô trực ngày'+(nn.length?' — '+co(nn)+' tự mở cửa':'');
-    return x.room+': '+co(dn)+' nhớ để cửa hỗ trợ '+(nn.length?'cho '+co(nn):'ca tối')});
+  const allN=[...new Set(night.map(n=>n.name))],grp=new Map();
+  items.forEach(x=>{const dn=x.day.map(p=>p.name),nn=x.ns.map(n=>n.name),k=dn.join('|')+'#'+nn.join('|');
+    if(!grp.has(k))grp.set(k,{dn,nn,rs:[]});grp.get(k).rs.push(x.room)});
+  const head='LỊCH HỌC TỐI '+lab(s);
+  const lines=[...grp.values()].map(g=>{
+    const rs=g.rs.join(', '),sub=g.nn.length&&g.nn.length<allN.length?' (cho '+co(g.nn)+')':'';
+    return g.dn.length?co(g.dn)+': '+rs+sub:'Chưa rõ cô trực ngày: '+rs});
+  const out=[head];
+  if(lines.length){if(allN.length)out.push('Ca tối: '+co(allN));out.push('Các cô ca ngày nhớ để cửa lớp sẵn:','',...lines)}
+  else out.push('Không có phòng nào cần hỗ trợ mở cửa.');
+  const text=out.join('\n');
   const info=[ev.rooms.length+' phòng học tối'];
   if(!ev.apiOk)info.push('⚠ không tải được lịch lớp (API), chỉ dùng lịch phát sinh');
   if(!night.length)info.push('⚠ ngày này chưa chọn người ca đêm');
-  return {text:lines.length?head+'\n'+lines.join('\n'):head+'\nKhông có phòng nào cần hỗ trợ mở cửa.',info:info.join(' · ')};
+  return {text,info:info.join(' · ')};
 }
 async function gen(){
   const my=++genId,tx=root.querySelector('#cdTx'),inf=root.querySelector('#cdInf');if(!tx)return;
