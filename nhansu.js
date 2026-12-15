@@ -294,7 +294,7 @@ psImg.addEventListener('change',async()=>{const f=psImg.files[0];psImg.value='';
     const raw=await r.text();let data=null;try{data=JSON.parse(raw)}catch(_){}
     if(!r.ok)throw new Error((data&&data.error)||'máy chủ báo lỗi HTTP '+r.status+(data?'':' — chưa có api/doc-lich-anh.js trên Vercel?'));
     if(!data)throw new Error('/api/doc-lich-anh không trả về JSON — chưa thêm api/doc-lich-anh.js hoặc chưa deploy lại');
-    if(!Array.isArray(data.rows))throw new Error('/api/doc-lich-anh trả về sai dạng (khoá: '+Object.keys(data).slice(0,4).join(',')+') — file api/doc-lich-anh.js trên Vercel không phải bản mới nhất');
+    if(!Array.isArray(data.rows))throw new Error('chưa có hàm api/doc-lich-anh.js trên Vercel (máy chủ trả về nội dung khác, khoá: '+Object.keys(data).slice(0,4).join(',')+'). Thêm file vào thư mục api/ rồi deploy lại');
     if(!data.rows.length)throw new Error('AI không thấy dòng nào trong ảnh, hãy chụp rõ và cắt sát bảng');
     const s=importImgRows(data.rows);savePs();
     if(!psEl.hidden){const b=psEl.querySelector('#psIn');drawPs(b?b.value:'')}
