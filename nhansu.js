@@ -222,7 +222,7 @@ const PH='ST3-8/12-B4-001\nCT5-10/12-B5-101, 102\nT6-11/12-B4-002';
 function drawPs(text){
   const sorted=[...ps].sort((a,b)=>a.y-b.y||a.m-b.m||a.d-b.d||a.ca-b.ca||a.room.localeCompare(b.room));
   psEl.innerHTML=`<div class="hd row"><button class="btn s" data-s="close">Đóng</button><b class="sp" style="text-align:center">Lịch phát sinh</b></div>
-  <div class="sec"><button class="btn p" data-s="gs" style="width:100%;margin-bottom:8px">🔄 Lấy lịch từ Google Sheet</button><button class="btn p" data-s="paste" style="width:100%;margin-bottom:10px">📋 Dán lịch vừa chép</button><label>Hoặc gõ tay, mỗi dòng một lịch</label><textarea class="in" id="psIn" rows="4" autocapitalize="characters" autocomplete="off" placeholder="${PH}">${esc(text||'')}</textarea>
+  <div class="sec"><button class="btn p" data-s="gs" style="width:100%;margin-bottom:8px">🔄 Lấy lịch từ Google Sheet</button><button class="btn p" data-s="paste" style="width:100%;margin-bottom:8px">📋 Dán lịch vừa chép</button><button class="btn p" data-s="img" style="width:100%;margin-bottom:10px">📷 Đọc lịch học tối từ ảnh</button><label>Hoặc gõ tay, mỗi dòng một lịch</label><textarea class="in" id="psIn" rows="4" autocapitalize="characters" autocomplete="off" placeholder="${PH}">${esc(text||'')}</textarea>
   <div class="mut" style="margin:6px 0">ST5 = sáng thứ 5 · CT5 = chiều thứ 5 · TOI5 = tối thứ 5 · T5 = cả ngày. Chỉ thứ 2–7. Có thể thêm giờ ở cuối: 7:30-11:00</div>
   <div class="mut" id="psPv" style="white-space:pre-line;margin-bottom:8px"></div><button class="btn p" data-s="add" style="width:100%">＋ Thêm vào lịch</button></div>
   ${sorted.map(x=>{const o=owners(x),who=o.ps.map(p=>p.name).join(', ');
@@ -244,6 +244,7 @@ psEl.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)ret
   else if(k==='del'){ps=ps.filter(x=>x.id!==b.dataset.id);savePs();drawPs(psEl.querySelector('#psIn').value)}
   else if(k==='add')addPs();
   else if(k==='paste')pastePs();
+  else if(k==='img')psImg.click();
   else if(k==='gs'){syncGs(false).then(()=>drawPs(psEl.querySelector('#psIn').value))}});
 function addPs(){const rs=readPs();if(!rs.length)return toast('Hãy nhập lịch phát sinh');
   let n=0;rs.forEach(r=>(r.items||[]).forEach(x=>{const old=ps.find(v=>v.room===x.room&&v.ca===x.ca&&v.d===x.d&&v.m===x.m&&v.y===x.y);
@@ -257,6 +258,46 @@ async function pastePs(){
   if(!t.trim())return toast('Chưa chép nội dung nào');
   if(/\t/.test(t)&&/(^|\n)\s*ng[àa]y\s*\t/i.test(t)){const res=parseGs(t);if(!res.err){const a=applyGs(res);drawPs(box.value);return toast('Đã dán từ Google Sheet: '+a.total+' buổi phát sinh')}}
   box.value=[box.value.trim(),t.trim()].filter(Boolean).join('\n');addPs()}
+/* ===== Đọc lịch học tối từ ảnh (cần mạng, gọi /api/doc-lich) ===== */
+const psImg=document.createElement('input');psImg.type='file';psImg.accept='image/*';psImg.hidden=true;document.body.appendChild(psImg);
+async function shrink(f){
+  const url=URL.createObjectURL(f);
+  try{const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('không mở được ảnh'));i.src=url});
+    const k=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+    return c.toDataURL('image/jpeg',.9).split(',')[1]}
+  finally{URL.revokeObjectURL(url)}}
+function isEvening(t){ /* "11 - 14" = tiết 11–14 (tối); "17:30-21:00" = giờ; không rõ thì coi là tối */
+  t=String(t||'');let m=/(\d{1,2})\s*[:h]\s*\d{0,2}\s*[-–]\s*(\d{1,2})\s*[:h]/i.exec(t);
+  if(m)return +m[2]>17;
+  m=/^\s*(\d{1,2})\s*[-–]\s*(\d{1,2})\s*$/.exec(t);
+  return m?+m[1]>=11:true}
+function importImgRows(rows){
+  const s={n:0,dup:0,onl:0,cn:0,nt:0,bad:0,warn:0},seen=new Set();
+  rows.forEach(r=>{
+    const D=/(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})/.exec(String((r&&r.date)||''));if(!D){s.bad++;return}
+    const d=+D[1],m=+D[2],y=+D[3],dt=new Date(y,m-1,d);if(dt.getMonth()!==m-1||dt.getDate()!==d){s.bad++;return}
+    const R=/([A-Za-z]\d?)\s*[-. ]?\s*(\d{3,4})(?!\d)/.exec(String(r.room||'').replace(/\(.*?\)/g,' '));
+    if(!R){s.onl++;return}
+    if(dt.getDay()===0){s.cn++;return}
+    if(!isEvening(r.time)){s.nt++;return}
+    const th=String(r.thu||'').replace(/\D/g,'');if(th&&+th!==dt.getDay()+1)s.warn++;
+    const room=R[1].toUpperCase()+'-'+R[2],k=[room,d,m,y].join('|');
+    if(seen.has(k)||ps.some(v=>v.ca===2&&v.room===room&&v.d===d&&v.m===m&&v.y===y)){s.dup++;return}
+    seen.add(k);ps.push({id:uid(),who:'',src:'img',ca:2,d,m,y,room,s:'',e:''});s.n++});
+  return s}
+psImg.addEventListener('change',async()=>{const f=psImg.files[0];psImg.value='';if(!f)return;
+  toast('Đang đọc ảnh…');
+  try{const b64=await shrink(f);
+    const r=await fetch('/api/doc-lich',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:b64,media_type:'image/jpeg'})});
+    if(!r.ok){let e='';try{e=(await r.json()).error}catch(_){}throw new Error(e||'HTTP '+r.status)}
+    const data=await r.json();if(!Array.isArray(data.rows))throw new Error('không thấy bảng lịch trong ảnh');
+    const s=importImgRows(data.rows);savePs();
+    if(!psEl.hidden){const b=psEl.querySelector('#psIn');drawPs(b?b.value:'')}
+    const skip=[s.dup&&s.dup+' đã có',s.onl&&s.onl+' online/không phòng',s.cn&&s.cn+' chủ nhật',s.nt&&s.nt+' không phải tối',s.bad&&s.bad+' lỗi ngày'].filter(Boolean).join(', ');
+    toast(`Đọc ảnh: thêm ${s.n} buổi tối`+(skip?'; bỏ '+skip:'')+(s.warn?`; ${s.warn} dòng lệch thứ`:''))}
+  catch(e){toast('Không đọc được ảnh: '+(e&&e.message||e)+(navigator.onLine===false?' (cần có mạng)':''))}});
 const TKEY='ns-tkb';
 let tkb=null;try{const x=JSON.parse(ls(TKEY));if(x&&x.v===2&&x.rooms&&Array.isArray(x.days))tkb=x}catch(e){}
 let zipP=null;
