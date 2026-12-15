@@ -290,11 +290,11 @@ function importImgRows(rows){
 psImg.addEventListener('change',async()=>{const f=psImg.files[0];psImg.value='';if(!f)return;
   toast('Đang đọc ảnh…');
   try{const b64=await shrink(f);
-    const r=await fetch('/api/doc-lich',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:b64,media_type:'image/jpeg'})});
+    const r=await fetch('/api/doc-lich-anh',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:b64,media_type:'image/jpeg'})});
     const raw=await r.text();let data=null;try{data=JSON.parse(raw)}catch(_){}
-    if(!r.ok)throw new Error((data&&data.error)||'máy chủ báo lỗi HTTP '+r.status+(data?'':' — chưa có api/doc-lich.js trên Vercel?'));
-    if(!data)throw new Error('/api/doc-lich không trả về JSON — chưa thêm api/doc-lich.js hoặc chưa deploy lại');
-    if(!Array.isArray(data.rows))throw new Error('/api/doc-lich trả về sai dạng (khoá: '+Object.keys(data).slice(0,4).join(',')+') — file api/doc-lich.js trên Vercel không phải bản mới nhất');
+    if(!r.ok)throw new Error((data&&data.error)||'máy chủ báo lỗi HTTP '+r.status+(data?'':' — chưa có api/doc-lich-anh.js trên Vercel?'));
+    if(!data)throw new Error('/api/doc-lich-anh không trả về JSON — chưa thêm api/doc-lich-anh.js hoặc chưa deploy lại');
+    if(!Array.isArray(data.rows))throw new Error('/api/doc-lich-anh trả về sai dạng (khoá: '+Object.keys(data).slice(0,4).join(',')+') — file api/doc-lich-anh.js trên Vercel không phải bản mới nhất');
     if(!data.rows.length)throw new Error('AI không thấy dòng nào trong ảnh, hãy chụp rõ và cắt sát bảng');
     const s=importImgRows(data.rows);savePs();
     if(!psEl.hidden){const b=psEl.querySelector('#psIn');drawPs(b?b.value:'')}
