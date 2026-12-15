@@ -20,26 +20,27 @@ let vy=T0.getFullYear(),vm=T0.getMonth()+1,nd=today,sel=new Set(),genId=0;
 function staffOf(s){return (data[s]||[]).map(e=>{const l=people(),p=l.find(x=>x.id===e.id)||l.find(x=>x.name===e.name)||null;return {name:p?p.name:e.name,p}})}
 const wordsOf=n=>String(n).replace(/[()]/g,' ').replace(/\s+/g,' ').trim().split(' ');
 function shorts(names){
-  const cnt={};names.forEach(n=>{const k=wordsOf(n).slice(-1)[0];cnt[k]=(cnt[k]||0)+1});
+  const cnt={};names.forEach(n=>{const w=wordsOf(n);if(w.length>1){const k=w[w.length-1];cnt[k]=(cnt[k]||0)+1}});
   const out={};names.forEach(n=>{const w=wordsOf(n);out[n]=cnt[w[w.length-1]]>1?w.slice(-2).join(' '):w[w.length-1]});return out}
 
 async function build(s){
   const api=NS();if(!api)throw new Error('chưa nạp được tab Nhân sự');
   const ev=await api.eveningRooms(s),night=staffOf(s);
+  /* tên có thể là "Hiếu_Ý", "Cô Hiếu + Cô Ý (choàng)", "Hiếu (choàng)": tách thành từng người, bỏ "cô" và ghi chú trong ngoặc */
+  const kk=n=>n.normalize('NFC').toLowerCase(),uniq=a=>{const m=new Map();a.forEach(n=>{if(!m.has(kk(n)))m.set(kk(n),n)});return [...m.values()]};
+  const pn=n=>uniq(String(n).replace(/\([^)]*\)/g,' ').split(/[+&,\/_;]|\s+và\s+/i).map(x=>x.replace(/^\s*(?:cô|chị)\s+/i,'').replace(/\s+/g,' ').trim()).filter(Boolean));
   const items=ev.rooms.map(room=>{
     const day=api.dayOwners(room);
     let ns=night.filter(n=>n.p&&api.covers(n.p,room));if(!ns.length)ns=night;
-    return {room,day,ns}
-  }).filter(x=>!(x.day.length&&x.ns.length&&x.ns.every(n=>n.p&&x.day.some(d=>d.id===n.p.id))));
-  const sh=shorts([...new Set([...items.flatMap(x=>[...x.day.map(p=>p.name),...x.ns.map(n=>n.name)]),...night.map(n=>n.name)])]);
+    return {room,dn:uniq(day.flatMap(p=>pn(p.name))),nn:uniq(ns.flatMap(n=>pn(n.name)))}
+  }).filter(x=>!(x.dn.length&&x.nn.length&&x.nn.every(n=>x.dn.some(d=>kk(d)===kk(n)))));
+  const allN=uniq(night.flatMap(n=>pn(n.name)));
+  const sh=shorts(uniq([...items.flatMap(x=>x.dn),...allN]));
   const co=a=>a.map(n=>'cô '+sh[n]).join(' & ');
-  const allN=[...new Set(night.map(n=>n.name))],grp=new Map();
-  items.forEach(x=>{const dn=x.day.map(p=>p.name),nn=x.ns.map(n=>n.name),k=dn.join('|')+'#'+nn.join('|');
-    if(!grp.has(k))grp.set(k,{dn,nn,rs:[]});grp.get(k).rs.push(x.room)});
+  const grp=new Map();
+  items.forEach(x=>{const k=x.dn.map(kk).join('|');if(!grp.has(k))grp.set(k,{dn:x.dn,rs:[]});grp.get(k).rs.push(x.room)});
   const head='LỊCH HỌC TỐI '+lab(s);
-  const lines=[...grp.values()].map(g=>{
-    const rs=g.rs.join(', '),sub=g.nn.length&&g.nn.length<allN.length?' (cho '+co(g.nn)+')':'';
-    return g.dn.length?co(g.dn)+': '+rs+sub:'Chưa rõ cô trực ngày: '+rs});
+  const lines=[...grp.values()].map(g=>g.dn.length?co(g.dn)+': '+g.rs.join(', '):'Chưa rõ cô trực ngày: '+g.rs.join(', '));
   const out=[head];
   if(lines.length){if(allN.length)out.push('Ca tối: '+co(allN));out.push('Các cô ca ngày nhớ để cửa lớp sẵn:','',...lines)}
   else out.push('Không có phòng nào cần hỗ trợ mở cửa.');
