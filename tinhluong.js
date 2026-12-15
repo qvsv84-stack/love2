@@ -42,7 +42,7 @@ function gom(rows,days){
 }
 
 function build(){
-  const {rows,meta}=window.BangCong.get();
+  const {rows,meta,fn}=window.BangCong.get();
   const ym=meta.y+'-'+String(meta.m).padStart(2,'0'),days=new Date(meta.y,meta.m,0).getDate();
   const emps=gom(rows,days).map((a,i)=>{
     const s=seed.get(a.key),luu=hoso[a.key];
@@ -58,7 +58,7 @@ function build(){
     if(!e.coCong)e.kpi=e.pcBHYT=e.cd=0;
     return e;
   });
-  return {meta:{thang:meta.m,nam:meta.y,congTrinh:meta.name||'',ym,days},emps};
+  return {meta:{thang:meta.m,nam:meta.y,congTrinh:meta.name||'',ym,days,fn:fn||''},emps};
 }
 
 function calc(e){
