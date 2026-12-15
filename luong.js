@@ -110,6 +110,7 @@ const BODY=`
 </div>
 
 <section id="tab-bang">
+  <div id="warn"></div>
   <div class="stats" id="stats"></div>
   <div class="tools">
     <input type="search" id="q" placeholder="Tìm tên hoặc mã nhân viên">
@@ -121,7 +122,7 @@ const BODY=`
     </select>
   </div>
   <div class="wrap"><table id="tbl"></table></div>
-  <div class="hint">Bấm vào một dòng để xem hoặc sửa số liệu. Đơn vị: đồng. Mọi thay đổi được lưu tự động trên máy này.</div>
+  <div class="hint">Bấm vào một dòng để xem hoặc sửa số liệu. Đơn vị: đồng. Công và giờ lấy từ tab Bảng công; muốn sửa thì sửa bên đó.</div>
 </section>
 
 <section id="tab-phieu" class="hidden">
@@ -151,8 +152,6 @@ const BODY=`
 
 `;
 function app(){
-const RAW = {"meta":{"thang":11,"nam":2026,"congTrinh":"Đại học Nhân văn CS2"},"emps":[{"stt":3,"mnv":"SKO1849","ten":"Nguyễn Thị Thùy","cv":"Vệ sinh","tt":"CT","donvi":25,"luongChuan":5980,"dgTC":23,"dgCN":0,"dgLe":23,"pcBHYT":105,"pcKhac":0,"congThuong":24,"congLe":1,"gioTC":209,"gioCN":0,"gioLe":0,"luongThuong":5741,"luongLe":239,"luongTC":4807,"pcKhacT":0,"tongPC":105,"kpi":500,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":11392,"bhxh":0,"cd":30,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":11362,"daTT":0,"giu":0,"conChi":11362,"ngay":{"Thường":[0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,0,1,1,1,1,0,1],"Tăng ca thường":[0,12,12,12,12,12,12,0,4,4,4,4,4,9,0,9,9,9,9,9,9,0,9,0,9,9,9,9,0,9]}},{"stt":5,"mnv":"SKO1847","ten":"Lê Thị Thủy","cv":"Vệ sinh","tt":"CT","donvi":25,"luongChuan":5980,"dgTC":23,"dgCN":0,"dgLe":23,"pcBHYT":105,"pcKhac":0,"congThuong":24,"congLe":1,"gioTC":224,"gioCN":0,"gioLe":0,"luongThuong":5741,"luongLe":239,"luongTC":5152,"pcKhacT":0,"tongPC":105,"kpi":500,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":11737,"bhxh":0,"cd":30,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":11707,"daTT":0,"giu":0,"conChi":11707,"ngay":{"Thường":[0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,0,1,1,1,1,0,1],"Tăng ca thường":[8,20,13,13,13,13,13,8,13,13,1,1,1,1,8,2,6,2,6,2,2,8,3,0,11,8,13,11,0,11]}},{"stt":7,"mnv":"SKO1848","ten":"Trần Thị Hiên","cv":"Vệ sinh","tt":"CT","donvi":25,"luongChuan":5980,"dgTC":23,"dgCN":0,"dgLe":23,"pcBHYT":105,"pcKhac":0,"congThuong":23,"congLe":1,"gioTC":123,"gioCN":0,"gioLe":0,"luongThuong":5502,"luongLe":239,"luongTC":2829,"pcKhacT":0,"tongPC":105,"kpi":500,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":9175,"bhxh":0,"cd":30,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":9145,"daTT":0,"giu":0,"conChi":9145,"ngay":{"Thường":[0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,0,1,1,1,1,0,0],"Tăng ca thường":[0,13,8,8,8,8,8,0,8,5,8,8,8,0,0,0,0,5,5,5,5,8,5,0,0,0,0,0,0,0]}},{"stt":9,"mnv":"SKO1850","ten":"Trần Thị Hạnh Nguyên","cv":"Vệ sinh","tt":"CT","donvi":25,"luongChuan":5980,"dgTC":23,"dgCN":0,"dgLe":23,"pcBHYT":105,"pcKhac":0,"congThuong":24,"congLe":1,"gioTC":310,"gioCN":0,"gioLe":0,"luongThuong":5741,"luongLe":239,"luongTC":7130,"pcKhacT":0,"tongPC":105,"kpi":500,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":13715,"bhxh":0,"cd":30,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":13685,"daTT":0,"giu":0,"conChi":13685,"ngay":{"Thường":[0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,0,1,1,1,1,0,1],"Tăng ca thường":[8,16,16,8,8,8,8,8,8,14,19,19,19,19,8,15,15,0,0,0,2,0,17,0,17,17,17,17,0,7]}},{"stt":11,"mnv":"SKO2165","ten":"Châu Thị Ngọc Tuyến","cv":"Vệ sinh","tt":"CT","donvi":25,"luongChuan":5980,"dgTC":23,"dgCN":0,"dgLe":23,"pcBHYT":105,"pcKhac":0,"congThuong":24,"congLe":1,"gioTC":10,"gioCN":0,"gioLe":0,"luongThuong":5741,"luongLe":239,"luongTC":230,"pcKhacT":0,"tongPC":105,"kpi":500,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":6815,"bhxh":0,"cd":30,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":6785,"daTT":0,"giu":0,"conChi":6785,"ngay":{"Thường":[0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,0,1,1,1,1,0,1],"Tăng ca thường":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,5]}},{"stt":13,"mnv":"SKO1853","ten":"Lưu Thị Nụ","cv":"Vệ sinh","tt":"CT","donvi":25,"luongChuan":5980,"dgTC":23,"dgCN":0,"dgLe":23,"pcBHYT":105,"pcKhac":0,"congThuong":24,"congLe":1,"gioTC":44,"gioCN":0,"gioLe":0,"luongThuong":5741,"luongLe":239,"luongTC":1012,"pcKhacT":0,"tongPC":105,"kpi":500,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":7597,"bhxh":0,"cd":30,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":7567,"daTT":0,"giu":0,"conChi":7567,"ngay":{"Thường":[0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,0,1,1,1,1,0,1],"Tăng ca thường":[0,1,1,1,1,11,11,0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,0,1,1,1,1,0,1]}},{"stt":15,"mnv":"SKO1854","ten":"Trần Thị Huệ","cv":"Vệ sinh","tt":"CT","donvi":25,"luongChuan":5980,"dgTC":23,"dgCN":0,"dgLe":23,"pcBHYT":105,"pcKhac":0,"congThuong":24,"congLe":1,"gioTC":104,"gioCN":0,"gioLe":0,"luongThuong":5741,"luongLe":239,"luongTC":2392,"pcKhacT":0,"tongPC":105,"kpi":500,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":8977,"bhxh":0,"cd":30,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":8947,"daTT":0,"giu":0,"conChi":8947,"ngay":{"Thường":[0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,0,1,1,1,1,0,1],"Tăng ca thường":[0,4,4,4,4,4,4,0,4,4,4,4,4,4,0,4,4,4,4,4,4,0,4,0,4,4,4,4,8,4]}},{"stt":17,"mnv":"SKO1855","ten":"Dương Thị Thu Hà","cv":"Vệ sinh","tt":"CT","donvi":25,"luongChuan":5980,"dgTC":23,"dgCN":0,"dgLe":23,"pcBHYT":105,"pcKhac":0,"congThuong":24,"congLe":1,"gioTC":0,"gioCN":0,"gioLe":0,"luongThuong":5741,"luongLe":239,"luongTC":0,"pcKhacT":0,"tongPC":105,"kpi":500,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":6585,"bhxh":0,"cd":30,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":6555,"daTT":0,"giu":0,"conChi":6555,"ngay":{"Thường":[0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,0,1,1,1,1,0,1],"Tăng ca thường":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}},{"stt":19,"mnv":"SKO1856","ten":"Trần Thị Thu Mai","cv":"Vệ sinh","tt":"CT","donvi":25,"luongChuan":5980,"dgTC":23,"dgCN":0,"dgLe":23,"pcBHYT":105,"pcKhac":0,"congThuong":21,"congLe":1,"gioTC":10,"gioCN":0,"gioLe":0,"luongThuong":5023,"luongLe":239,"luongTC":230,"pcKhacT":0,"tongPC":105,"kpi":500,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":6097,"bhxh":0,"cd":30,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":6067,"daTT":0,"giu":0,"conChi":6067,"ngay":{"Thường":[0,1,1,1,1,1,1,0,0,0,0,1,1,1,0,1,1,1,1,1,1,0,1,0,1,1,1,1,0,1],"Tăng ca thường":[0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}},{"stt":21,"mnv":"SKO1857","ten":"Đinh Thị Tuyết Lan","cv":"Vệ sinh","tt":"CT","donvi":25,"luongChuan":5980,"dgTC":23,"dgCN":0,"dgLe":23,"pcBHYT":105,"pcKhac":0,"congThuong":24,"congLe":1,"gioTC":48,"gioCN":0,"gioLe":0,"luongThuong":5741,"luongLe":239,"luongTC":1104,"pcKhacT":0,"tongPC":105,"kpi":500,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":7689,"bhxh":0,"cd":30,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":7659,"daTT":0,"giu":0,"conChi":7659,"ngay":{"Thường":[0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,0,1,1,1,1,0,1],"Tăng ca thường":[0,2,2,2,2,2,2,0,2,2,2,2,2,2,0,2,2,2,2,2,2,0,2,0,2,2,2,2,0,2]}},{"stt":23,"mnv":"SKO2309","ten":"Đặng Thị Thu","cv":"Vệ sinh","tt":"CT","donvi":25,"luongChuan":5980,"dgTC":23,"dgCN":0,"dgLe":23,"pcBHYT":105,"pcKhac":0,"congThuong":22,"congLe":1,"gioTC":54,"gioCN":0,"gioLe":0,"luongThuong":5262,"luongLe":239,"luongTC":1242,"pcKhacT":0,"tongPC":105,"kpi":500,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":7349,"bhxh":0,"cd":30,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":7319,"daTT":0,"giu":0,"conChi":7319,"ngay":{"Thường":[0,1,1,1,1,1,1,0,1,1,1,1,1,0,0,0,1,1,1,1,1,0,1,0,1,1,1,1,0,1],"Tăng ca thường":[0,2,2,2,2,2,2,0,2,7,7,2,2,0,0,0,2,2,2,2,2,0,2,0,2,2,2,2,0,2]}},{"stt":25,"mnv":"SKO1711","ten":"Lâm Ngọc Huệ","cv":"Vệ sinh","tt":"CT","donvi":25,"luongChuan":5980,"dgTC":23,"dgCN":0,"dgLe":23,"pcBHYT":105,"pcKhac":0,"congThuong":24,"congLe":1,"gioTC":16,"gioCN":0,"gioLe":0,"luongThuong":5741,"luongLe":239,"luongTC":368,"pcKhacT":0,"tongPC":105,"kpi":500,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":6953,"bhxh":0,"cd":30,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":6923,"daTT":0,"giu":0,"conChi":6923,"ngay":{"Thường":[0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,0,1,1,1,1,0,1],"Tăng ca thường":[0,0,0,0,0,0,0,0,0,0,0,0,4,4,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}},{"stt":27,"mnv":"SKO1860","ten":"Nguyễn Thị Ngọc Thu","cv":"Vệ sinh","tt":"CT","donvi":25,"luongChuan":5980,"dgTC":23,"dgCN":0,"dgLe":23,"pcBHYT":105,"pcKhac":0,"congThuong":24,"congLe":1,"gioTC":20,"gioCN":0,"gioLe":0,"luongThuong":5741,"luongLe":239,"luongTC":460,"pcKhacT":0,"tongPC":105,"kpi":500,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":7045,"bhxh":0,"cd":30,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":7015,"daTT":0,"giu":0,"conChi":7015,"ngay":{"Thường":[0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,0,1,1,1,1,0,1],"Tăng ca thường":[0,0,0,0,0,0,0,0,10,0,0,0,0,5,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}},{"stt":29,"mnv":"SKO2163","ten":"Phạm Thị Vân","cv":"Vệ sinh","tt":"CT","donvi":25,"luongChuan":5980,"dgTC":23,"dgCN":0,"dgLe":23,"pcBHYT":105,"pcKhac":0,"congThuong":24,"congLe":1,"gioTC":0,"gioCN":0,"gioLe":0,"luongThuong":5741,"luongLe":239,"luongTC":0,"pcKhacT":0,"tongPC":105,"kpi":500,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":6585,"bhxh":0,"cd":30,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":6555,"daTT":0,"giu":0,"conChi":6555,"ngay":{"Thường":[0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,0,1,1,1,1,0,1],"Tăng ca thường":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}},{"stt":31,"mnv":"SKO1863","ten":"Nguyễn Thị Kim Huấn","cv":"Vệ sinh","tt":"CT","donvi":25,"luongChuan":5980,"dgTC":23,"dgCN":0,"dgLe":23,"pcBHYT":105,"pcKhac":0,"congThuong":24,"congLe":1,"gioTC":216,"gioCN":0,"gioLe":0,"luongThuong":5741,"luongLe":239,"luongTC":4968,"pcKhacT":0,"tongPC":105,"kpi":500,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":11553,"bhxh":0,"cd":30,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":11523,"daTT":0,"giu":0,"conChi":11523,"ngay":{"Thường":[0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,0,1,1,1,1,0,1],"Tăng ca thường":[0,12,12,12,12,12,12,0,8,8,8,8,8,8,0,8,8,8,8,8,8,0,8,0,8,8,8,8,0,8]}},{"stt":33,"mnv":"SKO1866","ten":"Hồ Thị Yến","cv":"Vệ sinh","tt":"CT","donvi":25,"luongChuan":5980,"dgTC":23,"dgCN":0,"dgLe":23,"pcBHYT":105,"pcKhac":0,"congThuong":24,"congLe":1,"gioTC":301,"gioCN":0,"gioLe":0,"luongThuong":5741,"luongLe":239,"luongTC":6923,"pcKhacT":0,"tongPC":105,"kpi":500,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":13508,"bhxh":0,"cd":30,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":13478,"daTT":0,"giu":0,"conChi":13478,"ngay":{"Thường":[0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,0,1,1,1,1,0,1],"Tăng ca thường":[0,15,15,15,15,15,15,0,15,20,20,20,20,20,0,20,20,5,5,5,5,0,5,0,5,5,5,8,0,8]}},{"stt":35,"mnv":"SKO2160","ten":"Trần Thị Định","cv":"Vệ sinh","tt":"CT","donvi":25,"luongChuan":5980,"dgTC":23,"dgCN":0,"dgLe":23,"pcBHYT":105,"pcKhac":0,"congThuong":24,"congLe":1,"gioTC":48,"gioCN":0,"gioLe":0,"luongThuong":5741,"luongLe":239,"luongTC":1104,"pcKhacT":0,"tongPC":105,"kpi":500,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":7689,"bhxh":0,"cd":30,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":7659,"daTT":0,"giu":0,"conChi":7659,"ngay":{"Thường":[0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,0,1,1,1,1,0,1],"Tăng ca thường":[0,2,2,2,2,2,2,0,2,2,2,2,2,2,0,2,2,2,2,2,2,0,2,0,2,2,2,2,0,2]}},{"stt":37,"mnv":"SKO2045","ten":"Đàm Thị Nga","cv":"Vệ sinh","tt":"CT","donvi":25,"luongChuan":5980,"dgTC":23,"dgCN":0,"dgLe":23,"pcBHYT":105,"pcKhac":0,"congThuong":16,"congLe":1,"gioTC":10,"gioCN":0,"gioLe":0,"luongThuong":3827,"luongLe":239,"luongTC":230,"pcKhacT":0,"tongPC":105,"kpi":500,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":4901,"bhxh":0,"cd":30,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":4871,"daTT":0,"giu":0,"conChi":4871,"ngay":{"Thường":[0,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,1,0,1,1,1,1,0,1],"Tăng ca thường":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,5]}},{"stt":39,"mnv":"SKO2264","ten":"Đinh Thị Duyên","cv":"Vệ sinh","tt":"CT","donvi":25,"luongChuan":5980,"dgTC":23,"dgCN":0,"dgLe":23,"pcBHYT":105,"pcKhac":0,"congThuong":24,"congLe":1,"gioTC":0,"gioCN":0,"gioLe":0,"luongThuong":5741,"luongLe":239,"luongTC":0,"pcKhacT":0,"tongPC":105,"kpi":500,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":6585,"bhxh":0,"cd":30,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":6555,"daTT":0,"giu":0,"conChi":6555,"ngay":{"Thường":[0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,0,1,1,1,1,0,1],"Tăng ca thường":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}},{"stt":41,"mnv":"SKO2485","ten":"Trần Thị Cúc","cv":"Vệ sinh","tt":"CT","donvi":25,"luongChuan":5980,"dgTC":23,"dgCN":0,"dgLe":23,"pcBHYT":105,"pcKhac":0,"congThuong":24,"congLe":1,"gioTC":130,"gioCN":0,"gioLe":0,"luongThuong":5741,"luongLe":239,"luongTC":2990,"pcKhacT":0,"tongPC":105,"kpi":500,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":9575,"bhxh":0,"cd":30,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":9545,"daTT":0,"giu":0,"conChi":9545,"ngay":{"Thường":[0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,0,1,1,1,1,0,1],"Tăng ca thường":[0,0,0,0,0,0,0,0,0,0,0,0,0,10,0,20,20,20,20,5,5,0,5,0,5,5,5,5,0,5]}},{"stt":43,"mnv":"SKO2469","ten":"Đặng Thị Tuyết","cv":"Vệ sinh","tt":"CT","donvi":25,"luongChuan":5980,"dgTC":23,"dgCN":0,"dgLe":23,"pcBHYT":105,"pcKhac":0,"congThuong":19,"congLe":1,"gioTC":0,"gioCN":0,"gioLe":0,"luongThuong":4545,"luongLe":239,"luongTC":0,"pcKhacT":0,"tongPC":105,"kpi":500,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":5389,"bhxh":0,"cd":30,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":5359,"daTT":0,"giu":0,"conChi":5359,"ngay":{"Thường":[0,1,1,1,1,0,0,0,1,1,1,1,1,1,0,0,1,1,1,1,1,0,1,0,1,1,1,0,0,0],"Tăng ca thường":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}},{"stt":45,"mnv":"SKO2589","ten":"Nguyễn Thành Luận","cv":"Vệ sinh","tt":"CT","donvi":25,"luongChuan":5980,"dgTC":23,"dgCN":0,"dgLe":23,"pcBHYT":0,"pcKhac":0,"congThuong":11,"congLe":0,"gioTC":27,"gioCN":0,"gioLe":0,"luongThuong":2631,"luongLe":0,"luongTC":621,"pcKhacT":0,"tongPC":0,"kpi":500,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":3752,"bhxh":0,"cd":30,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":3722,"daTT":0,"giu":0,"conChi":3722,"ngay":{"Thường":[0,1,1,1,1,1,1,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Tăng ca thường":[0,2,2,2,2,2,2,0,2,2,2,2,2,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}},{"stt":47,"mnv":"SKO2795","ten":"Lê Nguyễn Tiến Lợi","cv":"Giám sát tập sự","tt":"CT","donvi":25,"luongChuan":10000,"dgTC":0,"dgCN":0,"dgLe":50,"pcBHYT":0,"pcKhac":500,"congThuong":17,"congLe":1,"gioTC":0,"gioCN":0,"gioLe":0,"luongThuong":6800,"luongLe":400,"luongTC":0,"pcKhacT":360,"tongPC":360,"kpi":3363.35,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":10923,"bhxh":0,"cd":50,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":10873,"daTT":0,"giu":0,"conChi":10873,"ngay":{"Thường":[0,1,1,1,1,1,1,0,1,1,1,0,1,1,0,0,0,0,0,0,0,0,1,0,1,1,1,1,0,1],"Tăng ca thường":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}},{"stt":49,"mnv":"SKO2926","ten":"La Thị Kiều Duyên","cv":"Vệ sinh","tt":"CT","donvi":25,"luongChuan":5980,"dgTC":23,"dgCN":0,"dgLe":23,"pcBHYT":0,"pcKhac":0,"congThuong":12,"congLe":0,"gioTC":24,"gioCN":0,"gioLe":0,"luongThuong":2870,"luongLe":0,"luongTC":552,"pcKhacT":0,"tongPC":0,"kpi":500,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":3922,"bhxh":0,"cd":30,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":3892,"daTT":0,"giu":0,"conChi":3892,"ngay":{"Thường":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,0,1,0,1,1,1,1,0,1],"Tăng ca thường":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,2,2,0,2,0,2,2,2,2,0,2]}},{"stt":null,"mnv":null,"ten":"Huỳnh Thanh Tuấn","cv":"Vệ sinh","tt":"Thời vụ","donvi":1,"luongChuan":350,"dgTC":0,"dgCN":0,"dgLe":0,"pcBHYT":0,"pcKhac":0,"congThuong":3,"congLe":0,"gioTC":0,"gioCN":0,"gioLe":0,"luongThuong":1050,"luongLe":0,"luongTC":0,"pcKhacT":0,"tongPC":0,"kpi":0,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":1050,"bhxh":0,"cd":0,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":1050,"daTT":1050,"giu":0,"conChi":0,"ngay":{"Thường":[0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}},{"stt":null,"mnv":null,"ten":"Nguyễn Thị Thanh Phụng","cv":"Vệ sinh","tt":"Thời vụ","donvi":1,"luongChuan":440,"dgTC":0,"dgCN":0,"dgLe":0,"pcBHYT":0,"pcKhac":0,"congThuong":20,"congLe":0,"gioTC":0,"gioCN":0,"gioLe":0,"luongThuong":11700,"luongLe":0,"luongTC":0,"pcKhacT":0,"tongPC":0,"kpi":0,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":11700,"bhxh":0,"cd":0,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":11700,"daTT":11700,"giu":0,"conChi":0,"ngay":{"Thường":[0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1]}},{"stt":null,"mnv":null,"ten":"La Quang Hải","cv":"Vệ sinh","tt":"Thời vụ","donvi":1,"luongChuan":440,"dgTC":0,"dgCN":0,"dgLe":0,"pcBHYT":0,"pcKhac":0,"congThuong":20,"congLe":0,"gioTC":0,"gioCN":0,"gioLe":0,"luongThuong":12700,"luongLe":0,"luongTC":0,"pcKhacT":0,"tongPC":0,"kpi":0,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":12700,"bhxh":0,"cd":0,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":12700,"daTT":12700,"giu":0,"conChi":0,"ngay":{"Thường":[0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1]}},{"stt":null,"mnv":null,"ten":"Nguyễn Thị Thu Trang","cv":"Vệ sinh","tt":"Thời vụ","donvi":1,"luongChuan":350,"dgTC":0,"dgCN":0,"dgLe":0,"pcBHYT":0,"pcKhac":0,"congThuong":7,"congLe":0,"gioTC":0,"gioCN":0,"gioLe":0,"luongThuong":2450,"luongLe":0,"luongTC":0,"pcKhacT":0,"tongPC":0,"kpi":0,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":2450,"bhxh":0,"cd":0,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":2450,"daTT":2450,"giu":0,"conChi":0,"ngay":{"Thường":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,1,1,1,1,0,1]}},{"stt":null,"mnv":null,"ten":"Vũ Thị Thảo","cv":"Vệ sinh","tt":"Thời vụ","donvi":1,"luongChuan":350,"dgTC":0,"dgCN":0,"dgLe":0,"pcBHYT":0,"pcKhac":0,"congThuong":2,"congLe":0,"gioTC":0,"gioCN":0,"gioLe":0,"luongThuong":700,"luongLe":0,"luongTC":0,"pcKhacT":0,"tongPC":0,"kpi":0,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":700,"bhxh":0,"cd":0,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":700,"daTT":700,"giu":0,"conChi":0,"ngay":{"Thường":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0]}},{"stt":null,"mnv":null,"ten":"Phan Thị Chi","cv":"Vệ sinh","tt":"Thời vụ","donvi":1,"luongChuan":350,"dgTC":0,"dgCN":0,"dgLe":0,"pcBHYT":0,"pcKhac":0,"congThuong":8,"congLe":0,"gioTC":0,"gioCN":0,"gioLe":0,"luongThuong":2800,"luongLe":0,"luongTC":0,"pcKhacT":0,"tongPC":0,"kpi":0,"kd":0,"thuongKhac":0,"cltv":0,"tongLuong":2800,"bhxh":0,"cd":0,"thue":0,"dongphuc":0,"ktKhac":0,"phat":0,"thucLinh":2800,"daTT":2800,"giu":0,"conChi":0,"ngay":{"Thường":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,1,0,1,1,1,1,0,1]}}]};
-
 /* ---------- tiện ích ---------- */
 const $ = s => document.querySelector(s);
 const FF = '"Helvetica Neue", Helvetica, Arial, "Segoe UI", Roboto, sans-serif';
@@ -188,46 +187,11 @@ function docSo(n){
 
 function arm(btn,fn){if(btn.dataset.armed){delete btn.dataset.armed;return fn()}const o=btn.textContent;btn.dataset.armed='1';btn.textContent='Chạm lại để xác nhận';setTimeout(()=>{delete btn.dataset.armed;btn.textContent=o},3000)}
 
-/* ---------- dữ liệu ---------- */
-const MONEY=['luongChuan','dgTC','dgCN','dgLe','pcBHYT','pcKhac','luongTay','kpi','kd','thuongKhac','cltv','bhxh','cd','thue','dongphuc','ktKhac','phat','daTT','giu'];
-const META0={thang:RAW.meta.thang,nam:RAW.meta.nam,congTrinh:RAW.meta.congTrinh};
-let uid=1;
-function fromRaw(r){
-  const e={id:uid++,mnv:r.mnv||'',ten:r.ten,cv:r.cv,tt:r.tt,donvi:r.donvi||25,
-    congThuong:r.congThuong,congLe:r.congLe,gioTC:r.gioTC,gioCN:r.gioCN,gioLe:r.gioLe,
-    luongChuan:r.luongChuan*1000,dgTC:r.dgTC*1000,dgCN:r.dgCN*1000,dgLe:r.dgLe*1000,
-    pcBHYT:r.pcBHYT*1000,pcKhac:r.pcKhac*1000,luongTay:r.luongThuong*1000,
-    kpi:Math.round(r.kpi*1000),kd:r.kd*1000,thuongKhac:r.thuongKhac*1000,cltv:r.cltv*1000,
-    bhxh:r.bhxh*1000,cd:r.cd*1000,thue:r.thue*1000,dongphuc:r.dongphuc*1000,ktKhac:r.ktKhac*1000,phat:r.phat*1000,
-    daTT:r.daTT*1000,giu:r.giu*1000,
-    ngay:r.ngay||{}};
-  return e;
-}
-function freshState(){return {meta:{...META0},emps:RAW.emps.map(fromRaw)}}
-const KEY='luong-nhanvan-cs2-2026-11';
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.emps&&s.meta){uid=Math.max(0,...s.emps.map(e=>e.id))+1;return s}}catch(_){}return null}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(_){}}
-let state=load()||freshState();
+/* ---------- dữ liệu: dựng từ tab Bảng công ---------- */
+const TL=parent.TinhLuong;
+let state=TL.build();
 
-/* ---------- công thức tính lương (khớp file Excel) ---------- */
-function calc(e){
-  const rate=e.luongChuan/(e.donvi||1);
-  const tv=e.tt==='Thời vụ';
-  // giá trị chính xác (giống cách Excel cộng rồi mới làm tròn đến nghìn đồng)
-  const xCong=tv?e.luongTay:e.congThuong*rate, xLe=e.congLe*rate;
-  const xTC=e.gioTC*e.dgTC+e.gioCN*e.dgCN+e.gioLe*e.dgLe;
-  const xPC=e.pcKhac*(e.congThuong+e.congLe)/(e.donvi||1);
-  const luongCong=r1000(xCong), luongLe=r1000(xLe), luongTC=r1000(xTC), pcTyLe=r1000(xPC);
-  const tongPC=e.pcBHYT+pcTyLe;
-  const thuong=e.kpi+e.kd+e.thuongKhac+e.cltv;
-  const tongLuong=r1000(xCong+xLe+xTC+e.pcBHYT+xPC+thuong);
-  // chênh lệch làm tròn (tối đa vài nghìn đồng) dồn vào dòng lương ngày công trên phiếu để các dòng cộng đúng tổng
-  const adj=tongLuong-(luongCong+luongLe+luongTC+tongPC+r1000(thuong));
-  const khauTru=e.bhxh+e.cd+e.thue+e.dongphuc+e.ktKhac+e.phat;
-  const thucLinh=tongLuong-khauTru;
-  const conChi=thucLinh-e.daTT-e.giu;
-  return {rate,luongCong,luongLe,luongTC,pcTyLe,tongPC,thuong,tongLuong,khauTru,thucLinh,conChi,adj};
-}
+const calc=e=>TL.calc(e);
 function totals(list){
   const t={n:list.length,cong:0,le:0,gio:0,luongCong:0,luongLe:0,luongTC:0,tongPC:0,thuong:0,tongLuong:0,khauTru:0,thucLinh:0,daTT:0,giu:0,conChi:0};
   list.forEach(e=>{const c=calc(e);t.cong+=e.congThuong;t.le+=e.congLe;t.gio+=e.gioTC+e.gioCN+e.gioLe;
@@ -253,6 +217,12 @@ function filtered(){
     if(f==='owe'&&calc(e).conChi<=0)return false;
     return true;
   });
+}
+function renderWarn(){
+  const w=TL.canhBao(state);
+  $('#warn').innerHTML=!state.emps.length
+    ?'<div class="sec">Chưa có dữ liệu. Sang tab <b>Bảng công</b> và bấm <b>Mở file</b> để nhập Excel.</div>'
+    :w.length?`<details class="sec"><summary><b>Cần kiểm tra (${w.length})</b></summary>${w.map(x=>`<p class="hint"><b>${x.t}</b>: ${x.l.map(esc).join(', ')}</p>`).join('')}</details>`:'';
 }
 function renderStats(){
   const t=totals(state.emps);
@@ -280,12 +250,10 @@ function renderTable(){
 
 /* ---------- sửa nhân viên ---------- */
 const GROUPS=[
- ['Chấm công',[['congThuong','Công thường (ngày)','n'],['congLe','Công lễ (ngày)','n'],['gioTC','Giờ tăng ca thường','n'],['gioCN','Giờ tăng ca Chủ nhật','n'],['gioLe','Giờ tăng ca lễ','n']]],
- ['Mức lương',[['luongChuan','Lương chuẩn (đ)','m'],['donvi','Công chuẩn trong tháng','n'],['dgTC','Đơn giá tăng ca thường (đ/giờ)','m'],['dgCN','Đơn giá tăng ca CN (đ/giờ)','m'],['dgLe','Đơn giá tăng ca lễ (đ/giờ)','m'],['luongTay','Lương công nhập tay (chỉ Thời vụ)','m','tv']]],
- ['Phụ cấp',[['pcBHYT','Phụ cấp BHYT (đ)','m'],['pcKhac','Phụ cấp khác theo tỷ lệ công (đ)','m']]],
- ['Thưởng',[['kpi','Thưởng KPI (đ)','m'],['kd','Thưởng KD (đ)','m'],['thuongKhac','Thưởng khác (đ)','m'],['cltv','Chênh lệch tăng vùng (đ)','m']]],
- ['Khấu trừ',[['bhxh','BHXH 10,5% (đ)','m'],['cd','Công đoàn (đ)','m'],['thue','Thuế TNCN (đ)','m'],['dongphuc','Đồng phục (đ)','m'],['ktKhac','Khấu trừ khác (đ)','m'],['phat','Phạt vi phạm (đ)','m']]],
- ['Thanh toán',[['daTT','Đã thanh toán (đ)','m'],['giu','Giữ lương (đ)','m']]]
+ ['Mức lương (dùng cho mọi tháng)',[['luongChuan','Lương chuẩn (đ); thời vụ: tiền 1 ngày'],['donvi','Công chuẩn trong tháng'],['dgTC','Tăng ca thường (đ/giờ)'],['dgCN','Tăng ca CN (đ/giờ)'],['dgLe','Tăng ca lễ (đ/giờ)'],['pcBHYT','Phụ cấp BHYT (đ)'],['pcKhac','Phụ cấp khác theo tỷ lệ công (đ)'],['bhxh','BHXH (đ)'],['cd','Công đoàn (đ)']]],
+ ['Thưởng tháng này',[['kpi','Thưởng KPI (đ)'],['kd','Thưởng KD (đ)'],['thuongKhac','Thưởng khác (đ)'],['cltv','Chênh lệch tăng vùng (đ)'],['luongTay','Lương khoán, 0 = tính theo công (đ)','tv']]],
+ ['Khấu trừ tháng này',[['thue','Thuế TNCN (đ)'],['dongphuc','Đồng phục (đ)'],['ktKhac','Khấu trừ khác (đ)'],['phat','Phạt vi phạm (đ)']]],
+ ['Thanh toán',[['daTT','Đã thanh toán (đ)'],['giu','Giữ lương (đ)']]]
 ];
 let draft=null;
 function openEdit(id,keepDraft){
@@ -293,60 +261,48 @@ function openEdit(id,keepDraft){
   curId=id; draft=keepDraft||JSON.parse(JSON.stringify(orig));
   const e=draft;
   let h=`<div class="top"><div><h2>${esc(e.ten)}</h2><div class="sub">${esc(e.mnv||'Chưa có mã')} · ${esc(e.cv)} · ${esc(e.tt)}</div></div><button class="btn sm" id="eClose">Đóng</button></div>
-  <div class="sec"><h3>Thông tin</h3><div class="fields">
-    <div class="field full"><label>Họ tên</label><input data-k="ten" value="${esc(e.ten)}"></div>
-    <div class="field"><label>Mã nhân viên</label><input data-k="mnv" value="${esc(e.mnv)}"></div>
-    <div class="field"><label>Chức vụ</label><input data-k="cv" value="${esc(e.cv)}"></div>
-    <div class="field"><label>Tình trạng</label><select data-k="tt">${['CT','TV','Tăng cường','Thời vụ'].map(x=>`<option ${x===e.tt?'selected':''}>${x}</option>`).join('')}</select></div>
-  </div></div>`;
+  <div class="sec"><h3>Chấm công (từ Bảng công)</h3><div class="res">${[['Công thường',e.congThuong],['trong đó phép năm',e.phep],['Công lễ',e.congLe],['Giờ tăng ca thường',e.gioTC],['Giờ tăng ca CN',e.gioCN],['Giờ tăng ca lễ',e.gioLe]].map(([l,v])=>`<span>${l}</span><b>${+v.toFixed(2)}</b>`).join('')}</div></div>
+  <div class="sec"><div class="fields"><div class="field full"><label>Loại tính lương</label><select data-k="loai">${[['','Tự động theo bảng công'],['CT','Theo tháng'],['Thời vụ','Thời vụ (theo ngày)']].map(([v,l])=>`<option value="${v}" ${v===e.loai?'selected':''}>${l}</option>`).join('')}</select></div></div></div>`;
   GROUPS.forEach(([name,fs])=>{
-    h+=`<div class="sec"><h3>${name}</h3><div class="fields">`+fs.map(([k,l,t,only])=>{
+    h+=`<div class="sec"><h3>${name}</h3><div class="fields">`+fs.map(([k,l,only])=>{
       if(only==='tv'&&e.tt!=='Thời vụ')return '';
-      return `<div class="field"><label>${l}</label><input data-k="${k}" data-t="${t}" type="number" inputmode="decimal" step="any" value="${e[k]}"></div>`}).join('')+`</div></div>`;
+      const bc=k in e.bang;
+      return `<div class="field"><label>${l}${bc?' · từ bảng công':''}</label><input data-k="${k}" data-t="n" type="number" inputmode="decimal" step="any" value="${e[k]}" ${bc?'disabled':''}></div>`}).join('')+`</div></div>`;
   });
   h+=`<div class="sec"><h3>Kết quả tính</h3><div class="res" id="eRes"></div></div>`;
   const d=e.ngay||{}; if(d['Thường']){
     const tc=d['Tăng ca thường']||[];
-    h+=`<div class="sec"><h3>Chấm công gốc tháng ${state.meta.thang} (tham khảo)</h3><div class="cal">`+d['Thường'].map((v,i)=>{
+    h+=`<div class="sec"><h3>Chi tiết ngày · tháng ${state.meta.thang}</h3><div class="cal">`+d['Thường'].map((v,i)=>{
       const wd=new Date(state.meta.nam,state.meta.thang-1,i+1).getDay(), cn=wd===0;
       return `<div class="${v?'w':''} ${cn?'cn':''}"><span class="d">${i+1}${cn?' CN':''}</span><br>${v?v:'·'}${tc[i]?`<br><span class="d">+${tc[i]}g</span>`:''}</div>`}).join('')+`</div></div>`;
   }
-  h+=`<div class="sheetbtns"><button class="btn primary" id="eSave">Lưu</button><button class="btn" id="ePaid">Đã trả đủ</button><button class="btn" id="ePng">Xuất PNG</button><button class="btn danger" id="eDel">Xoá</button></div>`;
+  h+=`<div class="sheetbtns"><button class="btn primary" id="eSave">Lưu</button><button class="btn" id="ePaid">Đã trả đủ</button><button class="btn" id="ePng">Xuất PNG</button></div>`;
   $('#editSheet').innerHTML=h; $('#editMask').classList.add('show');
   const upd=()=>{
     const c=calc(draft);
     $('#eRes').innerHTML=`<span>Lương công</span><b>${fmt(c.luongCong)}</b><span>Lương lễ</span><b>${fmt(c.luongLe)}</b><span>Tăng ca</span><b>${fmt(c.luongTC)}</b><span>Phụ cấp</span><b>${fmt(c.tongPC)}</b><span>Thưởng</span><b>${fmt(c.thuong)}</b><span>Tổng lương</span><b>${fmt(c.tongLuong)}</b><span>Khấu trừ</span><b>${fmt(c.khauTru)}</b><span class="big">Thực lĩnh</span><b class="big">${fmt(c.thucLinh)}</b><span>Còn phải chi</span><b class="${c.conChi>0?'owe':'ok'}">${fmt(c.conChi)}</b>`;
   };
-  $('#editSheet').oninput=ev=>{const k=ev.target.dataset.k;if(!k)return;draft[k]=ev.target.dataset.t?num(ev.target.value):ev.target.value;if(k==='tt')return;upd()};
-  $('#editSheet').onchange=ev=>{if(ev.target.dataset.k==='tt'){draft.tt=ev.target.value;openEdit(id,draft)}};
+  $('#editSheet').oninput=ev=>{const k=ev.target.dataset.k;if(!k)return;draft[k]=ev.target.dataset.t?num(ev.target.value):ev.target.value;if(k==='loai')return;upd()};
+  $('#editSheet').onchange=ev=>{if(ev.target.dataset.k==='loai'){const v=ev.target.value;draft.loai=v;draft.tt=(v?v==='Thời vụ':draft.tvAuto)?'Thời vụ':'CT';openEdit(id,draft)}};
   upd();
   $('#eClose').onclick=closeEdit;
-  $('#eSave').onclick=()=>{const i=state.emps.findIndex(x=>x.id===id);state.emps[i]=draft;save();closeEdit();refresh();toast('Đã lưu')};
-  $('#ePaid').onclick=()=>{draft.daTT=calc(draft).thucLinh-draft.giu;const i=state.emps.findIndex(x=>x.id===id);state.emps[i]=draft;save();closeEdit();refresh();toast('Đã đánh dấu trả đủ')};
-  $('#ePng').onclick=()=>{const i=state.emps.findIndex(x=>x.id===id);state.emps[i]=draft;save();closeEdit();refresh();exportOne(id)};
-  $('#eDel').onclick=ev=>arm(ev.currentTarget,()=>{state.emps=state.emps.filter(x=>x.id!==id);save();closeEdit();refresh();toast('Đã xoá')});
+  const commit=()=>{const ok=TL.saveEmp(state.meta.ym,draft);closeEdit();refresh();return ok};
+  const done=m=>toast(commit()?m:'Không lưu được trên máy này');
+  $('#eSave').onclick=()=>done('Đã lưu');
+  $('#ePaid').onclick=()=>{draft.daTT=calc(draft).thucLinh-draft.giu;done('Đã đánh dấu trả đủ')};
+  $('#ePng').onclick=()=>{commit();exportOne(id)};
 }
 function closeEdit(){$('#editMask').classList.remove('show');draft=null}
 $('#editMask').addEventListener('click',ev=>{if(ev.target.id==='editMask')closeEdit()});
 
 /* ---------- cài đặt ---------- */
 $('#btnSet').onclick=()=>{
-  const m=state.meta;
   $('#setSheet').innerHTML=`<div class="top"><div><h2>Cài đặt</h2></div><button class="btn sm" id="sClose">Đóng</button></div>
-  <div class="sec"><div class="fields">
-   <div class="field"><label>Tháng</label><input id="sM" type="number" value="${m.thang}"></div>
-   <div class="field"><label>Năm</label><input id="sY" type="number" value="${m.nam}"></div>
-   <div class="field full"><label>Tên công trình</label><input id="sC" value="${esc(m.congTrinh)}"></div></div></div>
-  <div class="sheetbtns"><button class="btn primary" id="sSave">Lưu</button></div>
-  <div class="sec" style="margin-top:12px"><h3>Nhân viên</h3><button class="btn" id="sAdd" style="width:100%">Thêm nhân viên mới</button></div>
-  <div class="sec"><h3>Dữ liệu</h3><button class="btn danger" id="sReset" style="width:100%">Khôi phục số liệu gốc từ file Excel</button><div class="hint">Xoá mọi chỉnh sửa và trở về đúng số liệu trong file Excel ban đầu.</div></div>`;
+  <div class="sec">Tháng, năm, tên công trình và danh sách nhân viên lấy theo tab <b>Bảng công</b>.</div>
+  <div class="sec"><button class="btn danger" id="sReset" style="width:100%">Xoá điều chỉnh của tháng ${state.meta.thang}/${state.meta.nam}</button><div class="hint">Xoá thưởng, khấu trừ, đã chi đã nhập cho tháng này. Mức lương vẫn giữ.</div></div>`;
   $('#setMask').classList.add('show');
   $('#sClose').onclick=()=>$('#setMask').classList.remove('show');
-  $('#sSave').onclick=()=>{state.meta={thang:num($('#sM').value)||m.thang,nam:num($('#sY').value)||m.nam,congTrinh:$('#sC').value.trim()||m.congTrinh};save();$('#setMask').classList.remove('show');refresh();toast('Đã lưu')};
-  $('#sAdd').onclick=()=>{
-    const e=fromRaw({mnv:'',ten:'Nhân viên mới',cv:'Vệ sinh',tt:'CT',donvi:25,luongChuan:5980,dgTC:23,dgCN:0,dgLe:23,pcBHYT:105,pcKhac:0,congThuong:0,congLe:0,gioTC:0,gioCN:0,gioLe:0,luongThuong:0,kpi:500,kd:0,thuongKhac:0,cltv:0,bhxh:0,cd:30,thue:0,dongphuc:0,ktKhac:0,phat:0,daTT:0,giu:0});
-    state.emps.push(e);save();$('#setMask').classList.remove('show');refresh();openEdit(e.id)};
-  $('#sReset').onclick=ev=>arm(ev.currentTarget,()=>{state=freshState();save();curId=state.emps[0].id;$('#setMask').classList.remove('show');refresh();toast('Đã khôi phục số liệu gốc')});
+  $('#sReset').onclick=ev=>arm(ev.currentTarget,()=>{TL.resetThang(state.meta.ym);$('#setMask').classList.remove('show');refresh();toast('Đã xoá')});
 };
 $('#setMask').addEventListener('click',ev=>{if(ev.target.id==='setMask')$('#setMask').classList.remove('show')});
 
@@ -487,8 +443,9 @@ async function showImage(cv,name,title){
 }
 function exportOne(id){const e=state.emps.find(x=>x.id===id);if(!e)return;showImage(payCanvas(e),fileName(e),'Phiếu lương - '+e.ten)}
 $('#expOne').onclick=()=>exportOne(curId);
-$('#expSum').onclick=()=>showImage(sumCanvas(),`Bang luong tong hop T${state.meta.thang}-${state.meta.nam}.png`,'Bảng tổng hợp tháng '+state.meta.thang);
+$('#expSum').onclick=()=>state.emps.length&&showImage(sumCanvas(),`Bang luong tong hop T${state.meta.thang}-${state.meta.nam}.png`,'Bảng tổng hợp tháng '+state.meta.thang);
 $('#expAll').onclick=async()=>{
+  if(!state.emps.length)return;
   const items=[];
   for(const e of state.emps){const cv=payCanvas(e);const blob=await toBlob(cv);items.push({e,blob,url:URL.createObjectURL(blob),name:fileName(e)})}
   $('#viewSheet').innerHTML=`<div class="top"><div><h2>${items.length} phiếu lương</h2><div class="sub">Bấm “Lưu” dưới từng phiếu, hoặc tải tất cả cùng lúc (máy tính)</div></div><button class="btn sm" id="vClose">Đóng</button></div>
@@ -507,13 +464,13 @@ function renderPsTab(){
   sel.innerHTML=state.emps.map((e,i)=>`<option value="${e.id}">${i+1}. ${esc(e.ten)}</option>`).join('');
   if(!state.emps.find(e=>e.id===curId))curId=state.emps[0]?.id;
   sel.value=curId;
-  const e=state.emps.find(x=>x.id===curId);if(!e)return;
+  const e=state.emps.find(x=>x.id===curId);if(!e){document.querySelector('.preview').innerHTML='';return}
   const cv=payCanvas(e);const box=document.querySelector('.preview');
   cv.id='psCanvas';cv.style.cssText='width:100%;height:auto;display:block;border-radius:8px;border:1px solid var(--line)';
   box.innerHTML='';box.appendChild(cv);
 }
 $('#psSel').onchange=()=>{curId=+$('#psSel').value;renderPsTab()};
-function step(d){const i=state.emps.findIndex(e=>e.id===curId);const j=(i+d+state.emps.length)%state.emps.length;curId=state.emps[j].id;renderPsTab()}
+function step(d){if(!state.emps.length)return;const i=state.emps.findIndex(e=>e.id===curId);const j=(i+d+state.emps.length)%state.emps.length;curId=state.emps[j].id;renderPsTab()}
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
 $('#editThis').onclick=()=>openEdit(curId);
 
@@ -525,8 +482,9 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
   if(b.dataset.tab==='phieu')renderPsTab();
 });
 $('#q').oninput=renderTable;$('#flt').onchange=renderTable;
-function refresh(){renderHead();renderStats();renderTable();if(!$('#tab-phieu').classList.contains('hidden'))renderPsTab()}
+function refresh(){state=TL.build();if(!state.emps.some(e=>e.id===curId))curId=state.emps[0]?.id;renderWarn();renderHead();renderStats();renderTable();if(!$('#tab-phieu').classList.contains('hidden'))renderPsTab()}
 refresh();
+window.reload=refresh;
 }
 const page=()=>'<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>'+CSS+'</style></head><body>'+BODY+'<script>('+app+')()<\/script></body></html>';
 const btn=document.getElementById('nv-luong'),fr=document.getElementById('luong'),nav=document.getElementById('nav');
@@ -537,7 +495,7 @@ new MutationObserver(theme).observe(document.documentElement,{attributes:true,at
 // bắt ở pha capture để tabs.js không xử lý nút Lương
 document.addEventListener('click',e=>{
   const b=e.target.closest('#nav [role=tab]');if(!b)return;
-  if(b===btn){e.stopPropagation();if(!fr.srcdoc)fr.srcdoc=page();fr.hidden=false;select(btn)}
+  if(b===btn){e.stopPropagation();if(!fr.srcdoc)fr.srcdoc=page();else fr.contentWindow.reload?.();fr.hidden=false;select(btn)}
   else if(!fr.hidden){fr.hidden=true;setTimeout(()=>select(b),0)}
 },true);
 })();
