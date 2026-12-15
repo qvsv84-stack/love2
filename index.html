@@ -89,7 +89,9 @@ button:disabled{opacity:.45;cursor:default}
 .busy{pointer-events:none;opacity:.6}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 #nav button{white-space:nowrap;padding:7px 2px;font-size:13px;min-width:0}
-#nav{gap:5px;padding-left:10px;padding-right:10px}
+#nav{gap:4px;padding-left:8px;padding-right:8px}
+#nav button{flex:1 1 auto}
+#luong{z-index:5}
 .hrbar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.hrbar .btn{padding:9px 2px}
 #hr{max-width:720px;margin:auto;padding-bottom:100px}
 #hr .srch{margin:8px 0 0;width:100%;font-size:16px}
@@ -116,11 +118,12 @@ button:disabled{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
-<nav id="nav" role="tablist"><button type="button" role="tab" id="nv-bc" aria-selected="true">Bảng công</button><button type="button" role="tab" id="nv-lich" aria-selected="false">Lịch phòng</button><button type="button" role="tab" id="nv-ns" aria-selected="false">Nhân viên</button><button type="button" role="tab" id="nv-hr" aria-selected="false">Nhân sự</button></nav>
+<nav id="nav" role="tablist"><button type="button" role="tab" id="nv-bc" aria-selected="true">Bảng công</button><button type="button" role="tab" id="nv-lich" aria-selected="false">Lịch phòng</button><button type="button" role="tab" id="nv-ns" aria-selected="false">Nhân viên</button><button type="button" role="tab" id="nv-hr" aria-selected="false">Nhân sự</button><button type="button" role="tab" id="nv-luong" aria-selected="false">Lương</button></nav>
 <div id="app"></div>
 <div id="ld" hidden></div>
 <iframe id="lich" class="fr" title="Lịch phòng" allow="web-share" hidden></iframe>
 <iframe id="ns" class="fr" title="Nhân viên các toà" allow="web-share" hidden></iframe>
+<iframe id="luong" class="fr" title="Tính lương" allow="web-share" hidden></iframe>
 <div id="ed" class="sheet" hidden></div>
 <div id="st" class="sheet" hidden></div>
 <div id="pop" class="modal" hidden></div>
@@ -134,5 +137,6 @@ button:disabled{opacity:.45;cursor:default}
 <script src="nhanvien.js"></script>
 <script src="nhansu.js"></script>
 <script src="tabs.js"></script>
+<script src="luong.js"></script>
 </body>
 </html>
