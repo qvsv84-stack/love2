@@ -291,8 +291,11 @@ psImg.addEventListener('change',async()=>{const f=psImg.files[0];psImg.value='';
   toast('Đang đọc ảnh…');
   try{const b64=await shrink(f);
     const r=await fetch('/api/doc-lich',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:b64,media_type:'image/jpeg'})});
-    if(!r.ok){let e='';try{e=(await r.json()).error}catch(_){}throw new Error(e||'HTTP '+r.status)}
-    const data=await r.json();if(!Array.isArray(data.rows))throw new Error('không thấy bảng lịch trong ảnh');
+    const raw=await r.text();let data=null;try{data=JSON.parse(raw)}catch(_){}
+    if(!r.ok)throw new Error((data&&data.error)||'máy chủ báo lỗi HTTP '+r.status+(data?'':' — chưa có api/doc-lich.js trên Vercel?'));
+    if(!data)throw new Error('/api/doc-lich không trả về JSON — chưa thêm api/doc-lich.js hoặc chưa deploy lại');
+    if(!Array.isArray(data.rows))throw new Error('/api/doc-lich trả về sai dạng (khoá: '+Object.keys(data).slice(0,4).join(',')+') — file api/doc-lich.js trên Vercel không phải bản mới nhất');
+    if(!data.rows.length)throw new Error('AI không thấy dòng nào trong ảnh, hãy chụp rõ và cắt sát bảng');
     const s=importImgRows(data.rows);savePs();
     if(!psEl.hidden){const b=psEl.querySelector('#psIn');drawPs(b?b.value:'')}
     const skip=[s.dup&&s.dup+' đã có',s.onl&&s.onl+' online/không phòng',s.cn&&s.cn+' chủ nhật',s.nt&&s.nt+' không phải tối',s.bad&&s.bad+' lỗi ngày'].filter(Boolean).join(', ');
