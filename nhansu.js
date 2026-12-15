@@ -123,6 +123,7 @@ ed.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)retur
 const PKEY='ns-ps',psEl=document.getElementById('hrPs');
 let ps=[];try{const x=JSON.parse(ls(PKEY));if(Array.isArray(x))ps=x}catch(e){}
 function savePs(){try{localStorage.setItem(PKEY,JSON.stringify(ps))}catch(e){toast('Máy không cho lưu lịch phát sinh')}}
+const CA=['Sáng','Chiều','Tối'];
 const dm=x=>String(x.d).padStart(2,'0')+'/'+String(x.m).padStart(2,'0');
 const wd=x=>{const n=new Date(x.y,x.m-1,x.d).getDay();return n?'T'+(n+1):'CN'};
 const hm=(h,m)=>String(h).padStart(2,'0')+':'+(m||'00');
@@ -133,9 +134,9 @@ function parsePs(line){
   const D=/(\d{1,2}) ?\/ ?(\d{1,2})(?: ?\/ ?(\d{4}|\d{2}))?/.exec(t);
   if(!D)return {err:'thiếu ngày (vd: 8/12)'};
   const head=t.slice(0,D.index).replace(/ngay/g,'').replace(/[^a-z0-9]/g,'');
-  const H=/^(sang|chieu|s|c)?(?:(?:thu|t)([2-7]))?$|^(sang|chieu|s|c)([2-7])?$/.exec(head);
-  if(!head||!H)return {err:'đầu dòng phải là ST5 (sáng), CT5 (chiều) hoặc T5 (cả ngày); chỉ từ thứ 2 đến thứ 7'};
-  const buoi=H[1]||H[3],cas=buoi?[buoi[0]==='s'?0:1]:[0,1],d=+D[1],m=+D[2];
+  const H=/^(sang|chieu|toi|s|c)?(?:(?:thu|t)([2-7]))?$|^(sang|chieu|toi|s|c)([2-7])?$/.exec(head);
+  if(!head||!H)return {err:'đầu dòng phải là ST5 (sáng), CT5 (chiều), TOI5 (tối) hoặc T5 (cả ngày); chỉ từ thứ 2 đến thứ 7'};
+  const buoi=H[1]||H[3],cas=buoi?[buoi[0]==='s'?0:buoi[0]==='c'?1:2]:[0,1],d=+D[1],m=+D[2];
   let y=D[3]?(+D[3]<100?2000+ +D[3]:+D[3]):0;
   if(!y){const now=new Date();y=tkb?+tkb.from.slice(-4):now.getFullYear();
     const ref=tkb?+tkb.from.slice(3,5):now.getMonth()+1;if(ref-m>6)y++;else if(m-ref>6)y--}
@@ -158,7 +159,7 @@ function owners(x){
   return {ps:[],how:''};
 }
 const inWeek=x=>!!tkb&&tkb.days.some(d=>d.d===dm(x))&&(String(x.y)===tkb.from.slice(-4)||String(x.y)===tkb.to.slice(-4));
-const extraOf=p=>ps.filter(x=>inWeek(x)&&owners(x).ps.some(o=>o.id===p.id));
+const extraOf=p=>ps.filter(x=>x.ca<2&&inWeek(x)&&owners(x).ps.some(o=>o.id===p.id));
 
 /* ===== Lịch phát sinh từ Google Sheet (ghi rõ từng phòng, không viết tắt) ===== */
 const GS_ID='1oCAxPegFUCRXXWEeOsRaEX6VGScy5UXfjO78bGn-Zl4';
@@ -185,7 +186,7 @@ function parseGs(text){
   if(!days.some(Boolean))return {err:'không đọc được ngày ở dòng "Ngày"'};
   const items=[];let skipCN=0,bad=[];
   for(const r of R.slice(hi+1)){
-    const k=plain(r[0]||'').trim();const ca=k==='sang'?0:k==='chieu'?1:-1;if(ca<0)continue;
+    const k=plain(r[0]||'').trim();const ca=k==='sang'?0:k==='chieu'?1:k==='toi'?2:-1;if(ca<0)continue;
     for(let i=0;i<7;i++){const cell=(r[i+1]||'').trim();if(!cell)continue;
       const dd=days[i];if(!dd){bad.push(cell);continue}
       for(const part of cell.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean)){
@@ -222,10 +223,10 @@ function drawPs(text){
   const sorted=[...ps].sort((a,b)=>a.y-b.y||a.m-b.m||a.d-b.d||a.ca-b.ca||a.room.localeCompare(b.room));
   psEl.innerHTML=`<div class="hd row"><button class="btn s" data-s="close">Đóng</button><b class="sp" style="text-align:center">Lịch phát sinh</b></div>
   <div class="sec"><button class="btn p" data-s="gs" style="width:100%;margin-bottom:8px">🔄 Lấy lịch từ Google Sheet</button><button class="btn p" data-s="paste" style="width:100%;margin-bottom:10px">📋 Dán lịch vừa chép</button><label>Hoặc gõ tay, mỗi dòng một lịch</label><textarea class="in" id="psIn" rows="4" autocapitalize="characters" autocomplete="off" placeholder="${PH}">${esc(text||'')}</textarea>
-  <div class="mut" style="margin:6px 0">ST5 = sáng thứ 5 · CT5 = chiều thứ 5 · T5 = cả ngày. Chỉ thứ 2–7. Có thể thêm giờ ở cuối: 7:30-11:00</div>
+  <div class="mut" style="margin:6px 0">ST5 = sáng thứ 5 · CT5 = chiều thứ 5 · TOI5 = tối thứ 5 · T5 = cả ngày. Chỉ thứ 2–7. Có thể thêm giờ ở cuối: 7:30-11:00</div>
   <div class="mut" id="psPv" style="white-space:pre-line;margin-bottom:8px"></div><button class="btn p" data-s="add" style="width:100%">＋ Thêm vào lịch</button></div>
   ${sorted.map(x=>{const o=owners(x),who=o.ps.map(p=>p.name).join(', ');
-    return `<div class="sec"><div class="row"><b class="sp">${x.ca?'Chiều':'Sáng'} ${wd(x)} · ${dm(x)} · ${esc(x.room)}</b><button class="btn s d" data-s="del" data-id="${x.id}">Xoá</button></div>
+    return `<div class="sec"><div class="row"><b class="sp">${CA[x.ca]||'Chiều'} ${wd(x)} · ${dm(x)} · ${esc(x.room)}</b><button class="btn s d" data-s="del" data-id="${x.id}">Xoá</button></div>
     <div class="mut">${x.s?x.s+' – '+x.e+' · ':''}${who?esc(who)+' ('+o.how+')':'<b style="color:var(--cn)">Chưa ai nhận — hãy chọn người bên dưới</b>'}${tkb&&!inWeek(x)?' · ngoài tuần TKB đang nạp':''}</div>
     <select class="in" data-id="${x.id}" aria-label="Người nhận phòng ${esc(x.room)}"><option value="">Tự động chọn người</option>${list.map(p=>`<option value="${p.id}"${p.id===x.who?' selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`}).join('')}
   <div style="height:40px"></div>`;
@@ -233,7 +234,7 @@ function drawPs(text){
 }
 function readPs(){return psEl.querySelector('#psIn').value.split(/[\n;]+/).map(l=>l.trim()).filter(Boolean).map(l=>({l,...parsePs(l)}))}
 function previewPs(){const pv=psEl.querySelector('#psPv');if(!pv)return;
-  pv.textContent=readPs().map(r=>r.err?`✗ ${r.l}: ${r.err}`:r.items.map(x=>`✓ ${x.ca?'Chiều':'Sáng'} ${wd(x)} ${dm(x)}/${x.y} · ${x.room}${x.s?' · '+x.s+'–'+x.e:''}`).join('\n')+(r.warn?'\n⚠ '+r.warn:'')).join('\n');
+  pv.textContent=readPs().map(r=>r.err?`✗ ${r.l}: ${r.err}`:r.items.map(x=>`✓ ${CA[x.ca]||'Chiều'} ${wd(x)} ${dm(x)}/${x.y} · ${x.room}${x.s?' · '+x.s+'–'+x.e:''}`).join('\n')+(r.warn?'\n⚠ '+r.warn:'')).join('\n');
 }
 function openPs(){drawPs();psEl.classList.remove('out');psEl.hidden=false;psEl.scrollTop=0}
 psEl.addEventListener('input',e=>{if(e.target.id==='psIn')previewPs()});
@@ -597,6 +598,18 @@ root.addEventListener('input',e=>{if(e.target.id==='hrQ'){q=e.target.value;drawL
 root.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const k=b.dataset.h,p=list.find(x=>x.id===b.dataset.id);
   if(k==='add')open();else if(k==='edit')open(p);else if(k==='copy')copy(p.phone);else if(k==='backup')backup();else if(k==='tkb')tkFile.click();else if(k==='ps')openPs();else if(k==='img')exportImgs([p]);else if(k==='imgall')exportImgs(list);else if(k==='restore')file.click();
   else if(k==='fb'){fb=b.dataset.b;const x=root.querySelector('.hrf').scrollLeft;render();root.querySelector('.hrf').scrollLeft=x}});
+/* ===== Cung cấp dữ liệu cho tab Ca đêm ===== */
+const _evC={};
+async function eveningRooms(iso){
+  const [y,m,d]=iso.split('-').map(Number),set=new Set();let apiOk=true;
+  ps.filter(x=>x.y===y&&x.m===m&&x.d===d&&(x.ca===2||(x.ca===1&&x.e&&x.e>'17:00'))).forEach(x=>set.add(x.room));
+  if(!_evC[iso]){try{const r=await fetch(`/api/classes?from=${iso}&days=1&t=${Date.now()}`,{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);_evC[iso]=buildClassMap(await r.json())}catch(e){apiOk=false}}
+  const mp=_evC[iso]||{};for(const r in mp)if(mp[r][iso]&&mp[r][iso].e>0)set.add(r);
+  return {rooms:[...set].sort((a,b)=>a.localeCompare(b,'vi',{numeric:true})),apiOk};
+}
+const covers=(p,room)=>{if(p.as.some(a=>rooms(a).includes(room)))return true;const g=guess(room);return !!g&&p.as.some(g.ok)};
+window.NhanSu={people:()=>list,eveningRooms,dayOwners:room=>owners({room}).ps,covers,refreshEvening:()=>{for(const k in _evC)delete _evC[k]}};
 document.getElementById('nv-hr').addEventListener('click',()=>{if(!stored())list=source();render()});
 render();
 })();

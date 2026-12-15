@@ -115,10 +115,22 @@ button:disabled{opacity:.45;cursor:default}
 #hrPs textarea{width:100%;font:inherit;font-size:16px;resize:vertical}
 #hrPs select{width:100%;font:inherit;font-size:16px;margin-top:6px}
 #hrEd textarea{width:100%;font:inherit;font-size:16px;resize:vertical}
+#nav button{font-size:12px;padding:7px 1px}
+#nav{gap:3px;padding-left:6px;padding-right:6px;overflow-x:auto}
+#cd{max-width:720px;margin:auto;padding-bottom:100px}
+#cd .dy{height:64px;padding:2px 0;min-width:0}
+#cd .dy em{font-style:normal;font-size:10.5px;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--pri);font-weight:700}
+#cd .dy.sel{background:var(--pri);border-color:var(--pri);color:var(--prit)}
+#cd .dy.sel em,#cd .dy.sel i{color:inherit}
+#cd .dy.today b{text-decoration:underline}
+#cdTx{width:100%;font:inherit;font-size:16px;line-height:1.5;resize:vertical}
+#cd input[type=date]{font-size:16px;flex:1;min-width:0}
+#cdM input{font-size:16px}
+#cdM .btn.pk{width:100%;text-align:left;min-height:46px;font-size:16px;margin-bottom:6px}
 </style>
 </head>
 <body>
-<nav id="nav" role="tablist"><button type="button" role="tab" id="nv-bc" aria-selected="true">Bảng công</button><button type="button" role="tab" id="nv-lich" aria-selected="false">Lịch phòng</button><button type="button" role="tab" id="nv-ns" aria-selected="false">Nhân viên</button><button type="button" role="tab" id="nv-hr" aria-selected="false">Nhân sự</button><button type="button" role="tab" id="nv-luong" aria-selected="false">Lương</button></nav>
+<nav id="nav" role="tablist"><button type="button" role="tab" id="nv-bc" aria-selected="true">Bảng công</button><button type="button" role="tab" id="nv-lich" aria-selected="false">Lịch phòng</button><button type="button" role="tab" id="nv-ns" aria-selected="false">Nhân viên</button><button type="button" role="tab" id="nv-hr" aria-selected="false">Nhân sự</button><button type="button" role="tab" id="nv-luong" aria-selected="false">Lương</button><button type="button" role="tab" id="nv-cd" aria-selected="false">Ca đêm</button></nav>
 <div id="app"></div>
 <div id="ld" hidden></div>
 <iframe id="lich" class="fr" title="Lịch phòng" allow="web-share" hidden></iframe>
@@ -128,6 +140,7 @@ button:disabled{opacity:.45;cursor:default}
 <div id="st" class="sheet" hidden></div>
 <div id="pop" class="modal" hidden></div>
 <div id="hr" hidden></div>
+<div id="cd" hidden></div>
 <div id="hrEd" class="sheet" hidden></div>
 <div id="hrPs" class="sheet" hidden></div>
 <input type="file" id="hrFile" accept=".json,application/json" hidden>
@@ -135,8 +148,9 @@ button:disabled{opacity:.45;cursor:default}
 <input type="file" id="file" accept=".xlsx" hidden>
 <script src="bangcong.js?v=3"></script>
 <script src="nhanvien.js?v=3"></script>
-<script src="nhansu.js?v=3"></script>
-<script src="tabs.js?v=3"></script>
+<script src="nhansu.js?v=4"></script>
+<script src="catoi.js?v=4"></script>
+<script src="tabs.js?v=4"></script>
 <script src="tinhluong.js?v=3"></script>
 <script src="luong.js?v=3"></script>
 </body>

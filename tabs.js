@@ -3,7 +3,8 @@
 const T={bc:{b:document.getElementById('nv-bc'),v:document.getElementById('app')},
   lich:{b:document.getElementById('nv-lich'),v:document.getElementById('lich'),src:'lich.html'},
   ns:{b:document.getElementById('nv-ns'),v:document.getElementById('ns'),src:'ns.html'},
-  hr:{b:document.getElementById('nv-hr'),v:document.getElementById('hr')}};
+  hr:{b:document.getElementById('nv-hr'),v:document.getElementById('hr')},
+  cd:{b:document.getElementById('nv-cd'),v:document.getElementById('cd')}};
 const ld=document.getElementById('ld');let cur='',bcY=0;
 function prep(o){if(!o.src||o.v.dataset.ok)return;o.v.dataset.ok='1';o.v.onload=()=>{o.v.classList.add('ready');if(!o.v.hidden)ld.hidden=true};o.v.src=o.src}
 function show(t){
