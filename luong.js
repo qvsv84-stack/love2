@@ -205,7 +205,7 @@ let curId=state.emps[0]?.id;
 function renderHead(){
   const m=state.meta;
   $('#ttl').textContent=`Bảng lương tháng ${m.thang}/${m.nam}`;
-  $('#sub').textContent=m.congTrinh;
+  $('#sub').textContent=[m.congTrinh,m.fn?'Nguồn: '+m.fn:''].filter(Boolean).join(' · ');
   document.title=`Bảng lương T${m.thang}/${m.nam} - ${m.congTrinh}`;
 }
 function filtered(){
@@ -493,6 +493,7 @@ const theme=()=>{try{const t=document.documentElement.dataset.theme,r=fr.content
 fr.addEventListener('load',()=>{theme();fr.classList.add('ready')});
 new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 // bắt ở pha capture để tabs.js không xử lý nút Lương
+addEventListener('bangcong',()=>fr.contentWindow?.reload?.());
 document.addEventListener('click',e=>{
   const b=e.target.closest('#nav [role=tab]');if(!b)return;
   if(b===btn){e.stopPropagation();if(!fr.srcdoc)fr.srcdoc=page();else fr.contentWindow.reload?.();fr.hidden=false;select(btn)}
