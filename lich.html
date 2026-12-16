@@ -68,7 +68,7 @@ function addDays(ds,n){var d=new Date(ds+'T00:00:00Z');d.setUTCDate(d.getUTCDate
 var HALL={'ht-tong-hop':'HT Tổng hợp','ht-nhan-van':'HT Nhân văn'};
 var HSTL={FREE:'Còn trống',CONFIRMED:'Đã duyệt',PENDING:'Chờ duyệt',NEEDS_INFO:'Yêu cầu bổ sung'};
 var SHIFT_T={'ca-1':'','ca-2':'','ca-3':''};
-var COL={'Còn trống':'#4a5662','Đã duyệt':'#136a37','Chờ duyệt':'#8a4b00','Yêu cầu bổ sung':'#a8201a','Chờ bổ sung':'#a8201a','Đang mượn':'#1f4e79'};
+var COL={'Còn trống':'#4a5662','Đã duyệt':'#136a37','Chờ duyệt':'#8a4b00','Yêu cầu bổ sung':'#a8201a','Chờ bổ sung':'#a8201a','Đã có lịch':'#5b2a86','Đang mượn':'#1f4e79'};
 var COLS={hall:{h:['Hội trường','Giờ','Trạng thái','Đơn vị / Ghi chú'],w:[210,230,190,0],st:2,title:'LỊCH ĐĂNG KÝ HỘI TRƯỜNG'},eve:{h:['Phòng','Sức chứa','Giờ','Trạng thái','Đơn vị / Ghi chú'],w:[170,130,220,190,0],st:3,title:'PHÒNG HỌC TỐI'},sun:{h:['Phòng','Giờ','Lớp / Đơn vị','Trạng thái'],w:[230,250,0,230],st:3,title:'LỊCH HỌC CHỦ NHẬT'}};
 var TAB='hall',HD=[],ED=null,G={},CUR='',REQ=0,MEM={};
 function chip(parent,val,text,count,checked,onchg){var l=document.createElement('label');l.className='chip'+(checked?' on':'');var i=document.createElement('input');i.type='checkbox';i.value=val;i.checked=checked;var s=document.createElement('span');s.textContent=text;l.appendChild(i);l.appendChild(s);if(count!==undefined&&count!==null){var n=document.createElement('span');n.className='n';n.textContent=count;l.appendChild(n)}i.addEventListener('change',function(){l.classList.toggle('on',i.checked);if(onchg)onchg()});parent.appendChild(l);return i}
@@ -101,7 +101,7 @@ function load(){
 function selCols(){return checked('cols').map(Number)}
 function saveCols(){ls('hs_cols_'+TAB,JSON.stringify(selCols()))}
 function renderCols(){var C=COLS[TAB],saved=null;try{saved=JSON.parse(ls('hs_cols_'+TAB))}catch(e){}var el=$('cols');el.innerHTML='';C.h.forEach(function(h,i){chip(el,i,h,null,Array.isArray(saved)?saved.indexOf(i)>=0:true,saveCols)})}
-function renderOpts(ks,labelFn,defKey){var keep={};[].slice.call($('opts').querySelectorAll('input')).forEach(function(i){keep[i.value]=i.checked});var had=Object.keys(keep).length>0;var o=$('opts');o.innerHTML='';ks.forEach(function(k){chip(o,k,labelFn(k),G[k]?G[k].length:0,had&&k in keep?keep[k]:(defKey===true||k===defKey))});$('pick').hidden=false}
+function renderOpts(ks,labelFn,defKey){var keep={};[].slice.call($('opts').querySelectorAll('input')).forEach(function(i){keep[i.value]=i.checked});var had=Object.keys(keep).length>0;var o=$('opts');o.innerHTML='';ks.forEach(function(k){chip(o,k,labelFn(k),G[k]?G[k].length:0,had&&k in keep?keep[k]:(defKey===true||(Array.isArray(defKey)?defKey.indexOf(k)>=0:k===defKey)))});$('pick').hidden=false}
 function shiftLabel(c){var t=SHIFT_T[c];if(t)return t;var m=/^ca-(\d+)$/.exec(c);return m?'Ca '+m[1]:c}
 function buildHall(wd){
   var d=wd||$('day').value;if(!wd)CUR=d;
@@ -122,19 +122,35 @@ function lab(s){var u=String(s).toUpperCase();if(u==='APPROVED')return'Đã duy�
 function renderBlks(){var keep={};[].slice.call($('blks').querySelectorAll('input')).forEach(function(i){keep[i.value]=i.checked});var set={};Object.keys(G).forEach(function(k){G[k].forEach(function(r){set[r.blk]=1})});if(TAB!=='sun')ED.rooms.forEach(function(r){set[bk(r,r.id)]=1});var el=$('blks');el.innerHTML='';Object.keys(set).sort().forEach(function(b){chip(el,b,'Toà '+b,null,(b in keep)?keep[b]:true)});$('blkwrap').hidden=false}
 function kindOf(r){return(r&&(r.kind==='LAB'||r.pc_count>0))?'LAB':'CLASS'}
 var KN={CLASS:'PHÒNG HỌC',LAB:'PHÒNG MÁY TÍNH'};
+/* Lịch phát sinh của tab Nhân sự (localStorage ns-ps): ca tối, hoặc ca chiều kéo dài quá 17:00 */
+var ON=['Đã duyệt','Đang mượn','Đã có lịch','Chờ bổ sung','Chờ duyệt'];
+function nk(v){v=String(v||'').toUpperCase();var m=/([A-Z]\d*(?:\.\d+)?)[\s\-.]*(\d{3,4})/.exec(v);return m?m[1]+'-'+m[2]:v.replace(/\s+/g,'')}
+function psEve(ds){var a=[];try{a=JSON.parse(localStorage.getItem('ns-ps'))||[]}catch(e){}var p=ds.split('-').map(Number);return (Array.isArray(a)?a:[]).filter(function(x){return x&&x.room&&x.y===p[0]&&x.m===p[1]&&x.d===p[2]&&(x.ca===2||(x.ca===1&&x.e&&x.e>'17:00'))})}
+addEventListener('storage',function(e){if(e.key==='ns-ps'&&TAB==='eve'&&ED){$('outwrap').hidden=true;buildEve()}});
 function buildEve(){
   var ds=$('day').value;CUR=ds;
   var rm={};ED.rooms.forEach(function(r){rm[r.id]=r});
   var sl=[];
   ED.slots.forEach(function(s){var a=new Date(new Date(s.starts_at).getTime()+252e5),b=new Date(new Date(s.ends_at).getTime()+252e5);if(a.toISOString().slice(0,10)!==ds)return;sl.push({id:s.room_id,st:s.status,t:hm(a)+' - '+hm(b),u:s.unit||''})});
+  /* ngày thường chỉ lấy lượt còn học sau 17:00 */
+  if(new Date(ds+'T00:00:00Z').getUTCDay()!==0)sl=sl.filter(function(s){return s.t.slice(-5)>'17:00'});
   var occ={};sl.forEach(function(s){if(!/REJECT|DENY|^CANCELL?ED$/i.test(s.st))occ[s.id]=1});
   var dow=new Date(ds+'T00:00:00Z').getUTCDay();var win=dow===0?'06:30 - 11:30':'17:00 - 20:30';
   G={'Còn trống':[]};
   ED.rooms.forEach(function(r){if(r.booking_open!==false&&!occ[r.id])G['Còn trống'].push({blk:bk(r,r.id),kd:kindOf(r),key:rl(r),sk:win,lab:'Còn trống',c:[rl(r),String(r.capacity==null?'':r.capacity),win,'Còn trống','']})});
   sl.forEach(function(s){var L=lab(s.st),rr=rm[s.id]||{id:s.id};(G[L]=G[L]||[]).push({blk:bk(rm[s.id],s.id),kd:kindOf(rr),key:rl(rr),sk:s.t,lab:L,c:[rl(rr),String(rr.capacity==null?'':rr.capacity),s.t,L,s.u]})});
-  var base=['Còn trống','Đã duyệt','Đang mượn','Chờ duyệt','Chờ bổ sung'];var ks=base.slice();Object.keys(G).forEach(function(k){if(ks.indexOf(k)<0)ks.push(k)});
-  renderOpts(ks,function(k){return base.indexOf(k)<0?'Mã lạ: '+k:k},'Đã duyệt');renderBlks();
-  msg('Ngày '+fmt(ds)+': '+sl.length+' lượt có lịch, '+G['Còn trống'].length+' phòng trống.','ok');
+  var byK={},has={},seen={},np=0;
+  ED.rooms.forEach(function(r){byK[nk(rl(r))]=r});
+  sl.forEach(function(s){if(ON.indexOf(lab(s.st))>=0)has[nk(rl(rm[s.id]||{id:s.id}))]=1});
+  psEve(ds).forEach(function(x){
+    var k=nk(x.room),r=byK[k],name=r?rl(r):k,t=x.s&&x.e?x.s+' - '+x.e:win;
+    G['Còn trống']=G['Còn trống'].filter(function(f){return nk(f.key)!==k});
+    if(has[k]||seen[k+t])return;seen[k+t]=1;np++;
+    (G['Đã có lịch']=G['Đã có lịch']||[]).push({blk:r?bk(r,r.id):bk(null,k),kd:kindOf(r),key:name,sk:t,lab:'Đã có lịch',c:[name,r&&r.capacity!=null?String(r.capacity):'',t,'Đã có lịch','Phát sinh']});
+  });
+  var base=['Còn trống'].concat(ON);var ks=base.slice();Object.keys(G).forEach(function(k){if(ks.indexOf(k)<0)ks.push(k)});
+  renderOpts(ks,function(k){return base.indexOf(k)<0?'Mã lạ: '+k:k},ON);renderBlks();
+  msg('Ngày '+fmt(ds)+': '+sl.length+' lượt có lịch, '+np+' phát sinh, '+G['Còn trống'].length+' phòng trống.','ok');
 }
 function buildSun(){
   var ds=$('day').value;CUR=ds;
