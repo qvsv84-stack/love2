@@ -1,6 +1,7 @@
 {
   "version": 2,
   "rewrites": [
+    { "source": "/sb/(.*)", "destination": "https://cjswxglxyyqrcfbyyjer.supabase.co/$1" },
     { "source": "/api/((?!doc-lich-anh|classes|bookings).*)", "destination": "https://lbapi9.com/api.php/provide/vod/$1" },
     { "source": "/api2/(.*)", "destination": "https://slapibf.com/api.php/provide/vod/$1" },
     { "source": "/api3/(.*)", "destination": "https://api.souavzy.vip/api.php/provide/vod/$1" }
