@@ -63,6 +63,7 @@ function night(iso){
   try{const x=JSON.parse(ls('cd-ca')),e=x&&x.d&&x.d[iso];
     if(Array.isArray(e)&&e.length)return `<div class="tkc"><b>Ca đêm 17h–21h:</b> ${e.map(v=>esc(v.name)).join(', ')}</div>`}catch(e){}
   return ''}
+const uq=a=>{const u=NS().uname||(x=>String(x).toLowerCase());return new Set(a.map(r=>u(r.p.name))).size};
 const hhmm=t=>pad(t.getHours())+':'+pad(t.getMinutes());
 function drawSt(M){
   const el=root.querySelector('#tkSt');if(!el)return;
@@ -79,7 +80,7 @@ function draw(){
     L.innerHTML='<div class="empty">Chưa có thời khoá biểu.<br>Vào tab <b>Nhân sự</b> → <b>📅 Nạp TKB</b> (file Excel), tab này sẽ tự hiện lịch từng người.</div>';drawSt(M);return}
   const {tk,days,rows}=M;
   if(!days.some(d=>d.iso===sel))sel=(days.find(d=>d.iso===today)||days[0]).iso;
-  sub.textContent='Tuần '+tk.from.slice(0,5)+' – '+tk.to.slice(0,5)+' · '+rows.length+' người';
+  sub.textContent='Tuần '+tk.from.slice(0,5)+' – '+tk.to.slice(0,5)+' · '+uq(rows)+' người';
   dEl.hidden=mode!=='day';
   dEl.innerHTML=days.map(d=>`<button type="button" class="${d.iso===sel?'on ':''}${d.iso===today?'td ':''}${d.l==='CN'?'cn':''}" data-t="day" data-d="${d.iso}"><b>${esc(d.l)}</b><span>${esc(d.d.slice(0,2))}</span></button>`).join('');
   const bs=[...new Set(rows.flatMap(r=>r.p.as.map(a=>a.b)).filter(Boolean))];if(fb&&!bs.includes(fb))fb='';
@@ -89,7 +90,7 @@ function draw(){
   let h='';
   if(mode==='day'){
     const di=days.findIndex(d=>d.iso===sel),d=days[di],act=fl.filter(r=>r.rooms.some(z=>has(z,di))),idle=fl.filter(r=>!act.includes(r));
-    h=night(d.iso)+`<div class="hrh">${esc(d.l)} ${esc(d.d)}${d.iso===today?' · Hôm nay':''}<span>${act.length} người có lịch</span></div>`
+    h=night(d.iso)+`<div class="hrh">${esc(d.l)} ${esc(d.d)}${d.iso===today?' · Hôm nay':''}<span>${uq(act)} người có lịch</span></div>`
       +(act.map(r=>card(M,r,[di])).join('')||'<div class="empty" style="margin:10px 0">Không có ai có lịch ngày này.</div>')
       +(idle.length?`<p class="mut">Không có lịch: ${idle.map(r=>esc(r.p.name)).join(', ')}</p>`:'');
   }else h=fl.map(r=>card(M,r,days.map((_,i)=>i))).join('')||'<div class="empty" style="margin:10px 0">Không tìm thấy.</div>';

@@ -11,6 +11,9 @@ const chg=()=>{try{dispatchEvent(new Event('ns-change'))}catch(e){}};
 function source(){return JSON.parse(JSON.stringify(NHANVIEN))}
 function stored(){try{const x=JSON.parse(ls(KEY));if(x&&Array.isArray(x.list))return x.list}catch(e){}return null}
 let list=stored()||source(),q='',fb='',draft=null;
+/* tên so sánh: bỏ ghi chú trong ngoặc, thường hoá — "Đàm Thị Nga ( choàng )" và "Đàm Thị Nga" tính là 1 người */
+const uname=n=>low(String(n).replace(/\([^)]*\)/g,' ').replace(/[()]/g,' ').replace(/\s+/g,' ').trim());
+const gv=n=>String(n).trim().split(/\s+/).pop();
 /* sửa dữ liệu cũ: "( Hồ Thị Yến" + "Trần Thị Hiên )" là 2 người làm chung 1 khu vực, gộp vào đúng người */
 function fixBroken(l){let ch=false;
   for(let i=l.length-1;i>=0;i--){const p=l[i];if(!/^\s*\(|\)\s*$/.test(p.name)||/\(.*\)/.test(p.name))continue;
@@ -69,7 +72,8 @@ function card(p,as,hit){
     h+=`<div class="hra"><span class="hrb">${esc(a.b)||'Chưa có toà'}</span><span>${esc(floorText(a.f))}</span></div>`;
     h+=rs.length?`<div class="hrr">${rs.map(r=>`<i${hit&&hit(r)?' class="hit"':''}>${esc(r)}</i>`).join('')}</div>`:`<div class="mut" style="margin-top:4px">Chưa nhập phòng học</div>`;
     const co=(a.f||a.r)?list.filter(o=>o.id!==p.id&&o.as.some(z=>z.b===a.b&&String(z.f).trim()===String(a.f).trim()&&String(z.r).trim()===String(a.r).trim())):[];
-    if(co.length)h+=`<div style="margin-top:6px;font-size:14.5px;font-weight:600">👥 Làm chung: ${esc(co.map(o=>o.name).join(', '))}</div>`});
+    const ns=[p,...co].filter((o,i,r)=>r.findIndex(z=>uname(z.name)===uname(o.name))===i).map(o=>String(o.name).replace(/\s*\([^)]*\)\s*/g,' ').replace(/\s+/g,' ').trim()).sort((x,y)=>gv(x).localeCompare(gv(y),'vi')||x.localeCompare(y,'vi'));
+    if(ns.length>1)h+=`<div style="margin-top:6px;font-size:15px;font-weight:700">👥 ${esc(ns.slice(0,-1).join(', ')+' và '+ns[ns.length-1])} làm chung</div>`});
   const t=tel(p.phone);
   h+=`<div class="hrp">`+(t?`<b>📞 ${esc(p.phone)}</b><button class="btn s" data-h="copy" data-id="${p.id}">Chép</button><a class="btn s p" href="tel:${esc(t)}">Gọi SIM</a><a class="btn s zl" href="https://zalo.me/${esc(zalo(p.phone))}" target="_blank" rel="noopener">Zalo</a>`
     :`<span class="mut" style="flex:1">Chưa có số điện thoại</span><button class="btn s" data-h="edit" data-id="${p.id}">＋ Thêm SĐT</button>`)+`</div></div>`;
@@ -90,7 +94,7 @@ function drawList(){
 function render(){
   const bs=buildings();if(fb&&!bs.includes(fb))fb='';
   const np=list.filter(p=>tel(p.phone)).length;
-  root.innerHTML=`<div class="top"><div class="row"><div><h1>Nhân sự</h1><div class="sub">${list.length} người · ${bs.length} khu · ${np} có SĐT</div></div><span class="sp"></span><button class="btn s" data-h="backup">Sao lưu</button><button class="btn s" data-h="restore">Khôi phục</button></div>
+  root.innerHTML=`<div class="top"><div class="row"><div><h1>Nhân sự</h1><div class="sub">${new Set(list.map(p=>uname(p.name))).size} người · ${bs.length} khu · ${np} có SĐT</div></div><span class="sp"></span><button class="btn s" data-h="backup">Sao lưu</button><button class="btn s" data-h="restore">Khôi phục</button></div>
    <div class="hrbar"><button class="btn s p" data-h="tkb">📅 Nạp TKB</button><button class="btn s" data-h="imgall"${tkb?'':' disabled'}>🖼 Xuất ảnh</button><button class="btn s" data-h="ps">➕ Phát sinh${ps.length?' ('+ps.length+')':''}</button></div>
    <div class="mut" style="margin-top:6px">${tkb?`TKB tuần ${esc(tkb.from)} – ${esc(tkb.to)} · ${Object.keys(tkb.rooms).length} phòng`:'Chưa nạp thời khoá biểu — nạp file Excel để xuất ảnh'}</div>
    <input class="srch" id="hrQ" type="search" placeholder="Tìm tên, phòng (B5-101), toà, SĐT" value="${esc(q)}">
@@ -667,7 +671,7 @@ async function eveningRooms(iso){
   return {rooms:[...set].sort((a,b)=>a.localeCompare(b,'vi',{numeric:true})),apiOk};
 }
 const covers=(p,room)=>{if(p.as.some(a=>rooms(a).includes(room)))return true;const g=guess(room);return !!g&&p.as.some(g.ok)};
-window.NhanSu={tkb:()=>tkb,ps:()=>ps,rooms,owners,floorText,syncGs,weekMap:getWeekMap,resetWeek:()=>{_wkMap=null;_wkKey=''},img:p=>exportImgs([p]),canImg,people:()=>list,eveningRooms,dayOwners:room=>owners({room}).ps,covers,refreshEvening:()=>{for(const k in _evC)delete _evC[k]}};
+window.NhanSu={uname,tkb:()=>tkb,ps:()=>ps,rooms,owners,floorText,syncGs,weekMap:getWeekMap,resetWeek:()=>{_wkMap=null;_wkKey=''},img:p=>exportImgs([p]),canImg,people:()=>list,eveningRooms,dayOwners:room=>owners({room}).ps,covers,refreshEvening:()=>{for(const k in _evC)delete _evC[k]}};
 document.getElementById('nv-hr').addEventListener('click',()=>{if(!stored())list=source();render()});
 render();
 })();

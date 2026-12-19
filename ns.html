@@ -64,13 +64,16 @@ let D=copy(GOC),edit=false;
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.b){D=x;if(!D.v){D.b.push(copy(GOC.b[GOC.b.length-1]));D.v=2}}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
 const hours=a=>a.reduce((t,s)=>t+(parseFloat(String(s.h).replace(",","."))||0),0);
+/* "A + B" = 2 người làm chung 1 vị trí: hiện "A và B làm chung" */
+const disp=n=>{const a=String(n).split("+").map(x=>x.trim()).filter(Boolean);if(a.length>1)a.sort((x,y)=>x.split(" ").pop().localeCompare(y.split(" ").pop(),"vi"));return a.length>1?a.slice(0,-1).join(", ")+" và "+a[a.length-1]+" làm chung":n};
+const nkey=x=>x.replace(/\([^)]*\)/g,"").replace(/\s+/g," ").trim().toLowerCase();
 const total=()=>Math.round(D.b.reduce((t,b)=>t+hours(b.s),0)*100)/100;
 const $=id=>document.getElementById(id);
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function inp(o,k,ph){const i=el("input");i.value=o[k];i.placeholder=ph;i.oninput=()=>{o[k]=i.value;save();totals()};return i}
 function btn(text,cls,fn){const b=el("button",cls,text);b.onclick=()=>{fn();save();render()};return b}
 function move(a,i,d){const j=i+d;if(j>=0&&j<a.length)[a[i],a[j]]=[a[j],a[i]]}
-function summary(){const names=new Set();let rows=0;D.b.forEach(b=>b.s.forEach(s=>{rows++;s.n.split("+").forEach(x=>x.trim()&&names.add(x.trim()))}));return `${D.b.length} khu vực • ${rows} vị trí • ${names.size} nhân viên`}
+function summary(){const names=new Set();let rows=0;D.b.forEach(b=>b.s.forEach(s=>{rows++;s.n.split("+").forEach(x=>x.trim()&&names.add(nkey(x)))}));return `${D.b.length} khu vực • ${rows} vị trí • ${names.size} nhân viên`}
 function totals(){$("sum").textContent=summary();$("total").textContent="TỔNG SỐ TIẾNG: "+total()+"h"}
 function render(){
  $("title").replaceChildren(edit?inp(D,"title","Tiêu đề"):el("h1",null,D.title));
@@ -80,7 +83,7 @@ function render(){
   if(edit)head.append(inp(b,"t","Tên toà"),btn("↑","",()=>move(D.b,bi,-1)),btn("↓","",()=>move(D.b,bi,1)),btn("Xoá","d",()=>{if(confirm("Xoá cả toà "+b.t+"?"))D.b.splice(bi,1)}));
   else head.append(el("span",null,b.t),el("span",null,b.s.length+" vị trí • "+hours(b.s)+"h"));
   box.append(head);
-  b.s.forEach((s,i)=>{stt++;if(edit){const r=el("div","e"),a=el("div","line"),c=el("div","line");a.append(el("span","n",stt+"."),inp(s,"n","Họ và tên"));c.append(inp(s,"p","Vị trí / tầng"),inp(s,"h","Số giờ"));const k=el("div","line");k.append(btn("↑","",()=>move(b.s,i,-1)),btn("↓","",()=>move(b.s,i,1)),btn("Xoá","d",()=>{if(confirm("Xoá dòng này?"))b.s.splice(i,1)}));r.append(a,c,k);box.append(r)}else{const r=el("div","r"),m=el("div");m.append(el("div","name",s.n),el("div","pos",s.p||"Toàn khu vực"));r.append(el("span","n",stt),m,el("span","h",s.h));box.append(r)}});
+  b.s.forEach((s,i)=>{stt++;if(edit){const r=el("div","e"),a=el("div","line"),c=el("div","line");a.append(el("span","n",stt+"."),inp(s,"n","Họ và tên"));c.append(inp(s,"p","Vị trí / tầng"),inp(s,"h","Số giờ"));const k=el("div","line");k.append(btn("↑","",()=>move(b.s,i,-1)),btn("↓","",()=>move(b.s,i,1)),btn("Xoá","d",()=>{if(confirm("Xoá dòng này?"))b.s.splice(i,1)}));r.append(a,c,k);box.append(r)}else{const r=el("div","r"),m=el("div");m.append(el("div","name",disp(s.n)),el("div","pos",s.p||"Toàn khu vực"));r.append(el("span","n",stt),m,el("span","h",s.h));box.append(r)}});
   if(edit)box.append(btn("＋ Thêm nhân viên","add",()=>b.s.push(P("","","10h"))));
   L.append(box);
  });
@@ -93,7 +96,7 @@ function draw(){
  const F=(s,w)=>x.font=`${w||400} ${s}px -apple-system,"Segoe UI",Roboto,Arial,sans-serif`;
  function wrap(t,max){const out=[];let line="";String(t).split(/\s+/).forEach(w=>{const n=line?line+" "+w:w;if(x.measureText(n).width>max&&line){out.push(line);line=w}else line=n});out.push(line);return out}
  let stt=0;
- const blocks=D.b.map(b=>({t:b.t,sum:hours(b.s)+"h",rows:b.s.map(s=>{F(22,600);const n=wrap(s.n,330);F(20);const p=wrap(s.p||"Toàn khu vực",260);return{i:++stt,n,p,h:s.h,H:Math.max(n.length,p.length)*28+22}})}));
+ const blocks=D.b.map(b=>({t:b.t,sum:hours(b.s)+"h",rows:b.s.map(s=>{F(22,600);const n=wrap(disp(s.n),330);F(20);const p=wrap(s.p||"Toàn khu vực",260);return{i:++stt,n,p,h:s.h,H:Math.max(n.length,p.length)*28+22}})}));
  const title=String(D.title).replace(/\s+/g," ").trim();let tf=34;F(tf,700);while(tf>18&&x.measureText(title).width>W-pad*2){tf--;F(tf,700)}
  const top=pad+tf+22;
  const H=top+blocks.reduce((a,b)=>a+50+b.rows.reduce((c,r)=>c+r.H,0)+16,0)+70+pad;
