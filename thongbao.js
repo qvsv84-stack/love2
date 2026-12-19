@@ -26,6 +26,63 @@ const SRC=()=>[
   ...(sheetUrl(cfg.sheet)?[{id:'gs',name:'Google Sheet',url:sheetUrl(cfg.sheet),kind:'csv'}]:[])
 ];
 
+/* ---------- định dạng ngày giờ và nhận dạng cột (lớp / phòng / thời gian) ---------- */
+const TH=['CN','T2','T3','T4','T5','T6','T7'];
+const dmy=(d,m,y)=>pad(d)+'/'+pad(m)+'/'+y;
+const wd=(d,m,y)=>TH[new Date(y,m-1,d).getDay()];
+const noTone=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+/* mọi dạng ngày giờ -> {d:'20/12/2026',t:'17:30',w:'T7'}; không nhận ra thì null */
+function dt(v,mdy){
+  v=String(v==null?'':v).trim();let m;
+  if(/^\d{12,13}$/.test(v)||/^\d{10}$/.test(v)){const x=new Date(v.length===10?+v*1000:+v);return {d:dmy(x.getDate(),x.getMonth()+1,x.getFullYear()),t:pad(x.getHours())+':'+pad(x.getMinutes()),w:TH[x.getDay()]}}
+  if(m=v.match(/^Date\((\d{4}),(\d{1,2}),(\d{1,2})(?:,(\d{1,2}),(\d{1,2}))?/))return mk(+m[3],+m[2]+1,+m[1],m[4],m[5]);
+  if(m=v.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})?)?$/)){
+    if(m[6]){const x=new Date(v);if(!isNaN(x))return {d:dmy(x.getDate(),x.getMonth()+1,x.getFullYear()),t:pad(x.getHours())+':'+pad(x.getMinutes()),w:TH[x.getDay()]}}
+    return mk(+m[3],+m[2],+m[1],m[4],m[5])}
+  if(m=v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})(?:[ T](\d{1,2}):(\d{2})(?::\d{2})?(?:\s*([AP]M))?)?$/i)){
+    let a=+m[1],b=+m[2],h=m[4];
+    if(m[6]&&h!=null){h=+h%12+(/p/i.test(m[6])?12:0)}
+    return mdy?mk(b,a,+m[3],h,m[5]):mk(a,b,+m[3],h,m[5])}
+  return null;
+  function mk(d,mo,y,h,mi){if(mo<1||mo>12||d<1||d>31)return null;return {d:dmy(d,mo,y),t:h!=null&&!(+h===0&&+mi===0)?pad(+h)+':'+pad(+mi):'',w:wd(d,mo,y)}}
+}
+const fmtDT=(x,wk)=>(wk?x.w+' ':'')+x.d+(x.t?' '+x.t:'');
+/* cột Sheet có dạng tháng/ngày/năm (kiểu Mỹ)? Xét cả cột: có số thứ hai > 12 mà số đầu luôn ≤ 12 */
+function isMDY(vals){let a=0,b=0;for(const v of vals){const m=String(v).match(/^(\d{1,2})\/(\d{1,2})\/\d{4}/);if(!m)continue;if(+m[1]>12)a++;if(+m[2]>12)b++}return b>0&&a===0}
+/* nhận dạng vai trò của trường API theo tên (không dấu); thứ tự ưu tiên từ trên xuống */
+const ROLES=[
+ ['phong',/(^|[._])(phong|room|maphong|tenphong|diadiem|location|place|venue)([._]|$)/],
+ ['bd',/(^|[._])(start|begin|from|tu|batdau|bd|gio_?bd|giobd|giobatdau|thoigianbatdau|starttime|start_?time)([._]|$)/],
+ ['kt',/(^|[._])(end|to|den|ketthuc|kt|gio_?kt|giokt|gioketthuc|thoigianketthuc|endtime|end_?time)([._]|$)/],
+ ['ngay',/(^|[._])(ngay|date|day|ngayhoc|ngaymuon|ngaysudung)([._]|$)/],
+ ['gio',/(^|[._])(gio|time|tiet|ca|thoigian|khunggio|slot|period)([._]|$)/],
+ ['tt',/(^|[._])(trangthai|status|state|tinhtrang)([._]|$)/],
+ ['dv',/(^|[._])(donvi|unit|department|khoa|nguoimuon|nguoidangky|requester|owner|giangvien|gv|teacher|lecturer|nguoi|user)([._]|$)/],
+ ['lop',/(^|[._])(lop|class|classname|tenlop|malop|monhoc|tenmonhoc|mon|hocphan|tenhp|mahp|subject|course|mucdich|noidung|sukien|event|purpose|title|tieude|ten|name)([._]|$)/]
+];
+function mapFields(raw){ /* raw: trường phẳng {đường.dẫn: giá trị}; trả về {Lớp,Phòng,Thời gian,...} hoặc null nếu không nhận ra */
+  const used=new Set(),g={},ks=Object.keys(raw);
+  for(const[r,re]of ROLES){const k=ks.find(k=>!used.has(k)&&raw[k]!==''&&re.test(noTone(k)));if(k){used.add(k);g[r]=raw[k]}}
+  if(!g.phong&&!g.bd&&!g.gio&&!g.ngay)return null;
+  const A=g.bd&&dt(g.bd),B=g.kt&&dt(g.kt),D=g.ngay&&dt(g.ngay);let tm='';
+  const day=D||A;
+  if(A&&A.t){tm=(day?fmtDT({d:day.d,w:day.w,t:''},1)+' ':'')+A.t+(B&&B.t?'–'+B.t:'')}
+  else if(day){tm=fmtDT({d:day.d,w:day.w,t:''},1);if(g.bd&&!dt(g.bd))tm+=' '+g.bd+(g.kt&&!dt(g.kt)?'–'+g.kt:'');else if(g.gio&&!dt(g.gio)&&!/^\d+\s*[-–]\s*\d+$/.test(g.gio.trim()))tm+=' '+g.gio}
+  else tm=[g.bd,g.kt].filter(Boolean).join('–');
+  if(g.gio&&!/\d{1,2}:\d{2}/.test(tm)&&!dt(g.gio)){const x=/^\d+\s*[-–]\s*\d+$/.test(g.gio.trim())?'Tiết '+g.gio.trim():g.gio;tm=(tm?tm+' · ':'')+x}
+  if(B&&!B.t&&B.d!==(day&&day.d))tm+=(tm?' → ':'')+fmtDT(B,1);
+  const o={};
+  if(g.lop)o['Lớp']=g.lop;if(g.phong)o['Phòng']=g.phong;if(tm)o['Thời gian']=tm.trim();if(g.tt)o['Trạng thái']=g.tt;if(g.dv)o['Đơn vị']=g.dv;
+  return Object.keys(o).length>=2?o:null;
+}
+const KNOWN=['Lớp','Phòng','Thời gian','Trạng thái','Đơn vị'];
+/* hiển thị: dòng chính + dòng phụ dễ đọc */
+function show(d){
+  if(isM(d)){const sec=[d['Phòng']?'Phòng '+d['Phòng']:'',d['Thời gian'],d['Trạng thái'],d['Đơn vị']].filter(Boolean).join(' · ');return {a:d['Lớp']||d['Phòng']&&'Phòng '+d['Phòng']||'(không tên)',b:d['Lớp']?sec:[d['Thời gian'],d['Trạng thái'],d['Đơn vị']].filter(Boolean).join(' · ')}}
+  return {a:lab(d),b:pairs(d).map(f=>f[0]+': '+f[1]).join(' | ')}
+}
+const raws={}; /* mẫu dữ liệu thô để đối chiếu */
+
 /* ---------- đọc dữ liệu thành danh sách mục {k:{h,d}}; d = các trường phẳng để so cũ/mới ---------- */
 const VOL=/(^|\.)(updated|fetched|generated|cached|timestamp|ts)(_?at|_?on)?$/i; /* trường tự đổi mỗi lần gọi: bỏ qua */
 const cut=v=>{v=v==null?'':String(v).trim();return v.length>80?v.slice(0,79)+'…':v};
@@ -40,21 +97,28 @@ function csv(t){const rows=[];let r=[],c='',q=false;
     else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);rows.push(r);r=[];c=''}
     else c+=ch}
   if(c||r.length){r.push(c);rows.push(r)}return rows}
-const lab=d=>Object.values(d).filter(x=>x!=='').slice(0,3).join(' · ').slice(0,60)||'(trống)';
+const isM=d=>'Lớp' in d||'Thời gian' in d;
+const lab=d=>isM(d)?[d['Lớp'],d['Phòng']&&'Phòng '+d['Phòng'],d['Thời gian']].filter(Boolean).join(' · ').slice(0,90):Object.values(d).filter(x=>x!=='').slice(0,3).join(' · ').slice(0,60)||'(trống)';
 const IDS=['id','ID','Id','_id','bookingId','booking_id','maPhieu','code'];
-function itemsOf(text,kind){
+let s_id='',mapped={};
+function itemsOf(text,kind,id){s_id=id;mapped[id]=false;
   let it; /* it = [{s:chuỗi để băm, d:trường phẳng, o:gốc}] */
   if(kind==='csv'){
     const rows=csv(text).filter(r=>r.some(x=>x.trim()!=='')),hd=rows.shift()||[];
     const names=hd.map((x,i)=>x.trim()||'Cột '+(i+1));
-    it=rows.map(r=>{const d={};r.forEach((x,i)=>d[names[i]||'Cột '+(i+1)]=cut(x));return{s:r.map(x=>x.trim()).join('\u0001'),d}});
+    const us=names.map((_,i)=>isMDY(rows.map(r=>r[i]||'')));
+    it=rows.map(r=>{const d={};r.forEach((x,i)=>{const t=dt(x,us[i]);d[names[i]||'Cột '+(i+1)]=cut(t?t.d+(t.t?' '+t.t:''):x)});return{s:Object.values(d).join('\u0001'),d}});
   }else{
     const j=JSON.parse(text);let arr;
     if(Array.isArray(j))arr=j;
     else if(j&&typeof j==='object'){const ks=Object.keys(j).filter(k=>Array.isArray(j[k]));
       arr=ks.length?ks.flatMap(k=>j[k]):Object.keys(j).filter(k=>!VOL.test(k)).map(k=>({[k]:j[k]}))}
     else arr=[j];
-    it=arr.map(o=>{const d=flat(o,'',{});return{s:JSON.stringify(d),d,o}});
+    raws[s_id]=JSON.stringify(arr.slice(0,2),null,1).slice(0,1800);
+    let nm=0;
+    it=arr.map(o=>{const f=flat(o,'',{}),m=mapFields(f);if(m)nm++;const d=m||f;return{s:JSON.stringify(d),d,o}});
+    if(nm*2<it.length)it=arr.map(o=>{const d=flat(o,'',{});return{s:JSON.stringify(d),d,o}}); /* đa số không nhận dạng được: dùng dữ liệu thô cho đồng nhất */
+    else mapped[s_id]=true;
   }
   const map={},seen={};let useId=false;
   const idf=kind==='json'&&it.length&&IDS.find(f=>it.every(x=>x.o&&typeof x.o==='object'&&x.o[f]!=null));
@@ -93,7 +157,7 @@ async function check(s){
     if(s.kind==='csv'&&/^\s*<(!doctype|html)/i.test(tx))throw new Error('Sheet chưa chia sẻ công khai (Bất kỳ ai có link đều xem được)');
     st[s.id]={t:Date.now()};
     if(old&&old.th===th)return; /* nội dung y hệt: khỏi so sánh */
-    const cur=itemsOf(tx,s.kind);
+    const cur=itemsOf(tx,s.kind,s.id);
     if(old&&old.v===2&&old.u===cur.useId){
       const ch=diff(old.m,cur.map,cur.useId);
       if(ch.length){
@@ -132,7 +196,7 @@ function draw(){
   sh.innerHTML='<div class="hd row"><b style="font-size:17px">Thông báo thay đổi</b><span class="sp"></span><button class="btn" id="wtX" type="button">Đóng</button></div>'
   +'<div class="sec"><h3>Đang theo dõi</h3>'+src.map(s=>{const x=st[s.id],bs=base[s.id],it=bs?Object.values(bs.m):[];
     return '<details class="it"><summary><span><b>'+esc(s.name)+'</b><br><span class="mut'+(x&&x.e?' er':'')+'">'+(busy&&!x?'Đang kiểm tra…':x?(x.e?'Lỗi: '+esc(x.e):'Đã kiểm tra '+hm(x.t)+' · '+it.length+' mục'):bs?'Chưa kiểm tra lần này · '+it.length+' mục':'Chưa có dữ liệu')+'</span></span></summary>'
-    +(it.length?it.slice(0,60).map(o=>'<div class="fl"><b>'+esc(lab(o.d))+'</b><div class="fl mut" style="margin-left:0">'+esc(pairs(o.d).map(f=>f[0]+': '+f[1]).join(' | '))+'</div></div>').join('')+(it.length>60?'<div class="fl mut">…và '+(it.length-60)+' mục nữa</div>':''):'<div class="fl mut">Chưa có dữ liệu.</div>')+'</details>'}).join('')
+    +(s.kind==='json'&&bs&&!mapped[s.id]&&it.length?'<div class="fl er">Chưa nhận dạng được cột lớp/phòng/thời gian, đang hiện dữ liệu thô.</div>':'')+(raws[s.id]?'<div class="fl"><button class="btn s wtRaw" data-i="'+s.id+'" type="button">Xem dữ liệu thô (2 mục đầu)</button></div>':'')+(it.length?it.slice(0,60).map(o=>{const v=show(o.d);return '<div class="fl" style="margin-left:0"><b>'+esc(v.a)+'</b><div class="fl mut" style="margin-left:0">'+esc(v.b)+'</div></div>'}).join('')+(it.length>60?'<div class="fl mut">…và '+(it.length-60)+' mục nữa</div>':''):'<div class="fl mut">Chưa có dữ liệu.</div>')+'</details>'}).join('')
   +'<p class="mut">Tự kiểm tra mỗi 2 phút khi app đang mở. Lần đầu chỉ ghi nhận, từ lần sau mới báo khi có thay đổi.</p>'
   +'<button class="btn p" id="wtNow" type="button" style="width:100%">Kiểm tra ngay</button></div>'
   +'<div class="sec"><h3>Link Google Sheet</h3><input class="in" id="wtUrl" type="url" inputmode="url" placeholder="Dán link Google Sheet" value="'+esc(keep!=null?keep:cfg.sheet||'')+'">'
@@ -140,8 +204,9 @@ function draw(){
   +'<button class="btn p" id="wtSave" type="button" style="width:100%">Lưu link</button></div>'
   +'<div class="sec"><h3>Thông báo của máy</h3><button class="btn" id="wtN" type="button" style="width:100%">'+(notif?'Đang BẬT — chạm để tắt':'Đang TẮT — chạm để bật')+'</button>'
   +'<p class="mut">Chỉ báo khi app đang chạy ngầm. App đóng hẳn thì không báo được; mở lại sẽ kiểm tra ngay.</p></div>'
-  +'<div class="sec"><h3>Lịch sử thay đổi</h3>'+(log.length?log.map((l,i)=>'<details class="it"'+(i===0?' open':'')+'><summary><span><b>'+esc(l.n)+'</b>: '+esc(l.m)+'<br><span class="mut">'+hm(l.t)+'</span></span></summary>'+l.ch.map(c=>c.k==='c'?'<div class="fl"><b>✎ '+esc(c.l)+'</b>'+c.f.map(f=>'<div class="fl" style="margin-left:14px">'+esc(f[0])+': <s>'+esc(f[1]||'trống')+'</s> → <b>'+esc(f[2]||'trống')+'</b></div>').join('')+'</div>':'<div class="fl '+(c.k==='a'?'ok':'no')+'"><b>'+(c.k==='a'?'＋ Mới: ':'－ Đã xoá: ')+esc(c.l)+'</b><div class="fl mut" style="margin-left:14px">'+esc(c.f.map(f=>f[0]+': '+f[1]).join(' | '))+'</div></div>').join('')+(l.more?'<div class="fl mut">…và '+l.more+' mục nữa</div>':'')+'</details>').join(''):'<div class="mut">Chưa có thay đổi nào.</div>')
+  +'<div class="sec"><h3>Lịch sử thay đổi</h3>'+(log.length?log.map((l,i)=>'<details class="it"'+(i===0?' open':'')+'><summary><span><b>'+esc(l.n)+'</b>: '+esc(l.m)+'<br><span class="mut">'+hm(l.t)+'</span></span></summary>'+l.ch.map(c=>c.k==='c'?'<div class="fl"><b>✎ '+esc(c.l)+'</b>'+c.f.map(f=>'<div class="fl" style="margin-left:14px">'+esc(f[0])+': <s>'+esc(f[1]||'trống')+'</s> → <b>'+esc(f[2]||'trống')+'</b></div>').join('')+'</div>':'<div class="fl '+(c.k==='a'?'ok':'no')+'"><b>'+(c.k==='a'?'＋ Mới: ':'－ Đã xoá: ')+esc(c.l)+'</b></div>').join('')+(l.more?'<div class="fl mut">…và '+l.more+' mục nữa</div>':'')+'</details>').join(''):'<div class="mut">Chưa có thay đổi nào.</div>')
   +'<button class="btn" id="wtClr" type="button" style="width:100%;margin-top:8px">Xoá lịch sử</button></div>';
+  sh.querySelectorAll('.wtRaw').forEach(b=>b.onclick=e=>{e.preventDefault();const id=b.dataset.i,n=b.nextElementSibling;if(n)n.remove();else{const p=document.createElement('pre');p.style.cssText='white-space:pre-wrap;word-break:break-all;font-size:13px;background:var(--bg);padding:8px;border-radius:8px;margin:6px 0';p.textContent=raws[id];b.parentNode.appendChild(p)}});
   sh.querySelector('#wtX').onclick=()=>{sh.hidden=true};
   sh.querySelector('#wtNow').onclick=async e=>{e.target.disabled=true;const c=chg;await run();toast(chg>c?'Có thay đổi mới, xem ở Lịch sử':'Đã kiểm tra: chưa có thay đổi');draw()};
   sh.querySelector('#wtSave').onclick=()=>{const v=sh.querySelector('#wtUrl').value.trim();
