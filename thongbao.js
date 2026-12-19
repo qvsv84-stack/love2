@@ -58,12 +58,16 @@ const ROLES=[
  ['gio',/(^|[._])(gio|time|tiet|ca|shift|session|thoigian|khunggio|slot|period)([._]|$)/],
  ['tt',/(^|[._])(trangthai|status|state|tinhtrang)([._]|$)/],
  ['dv',/(^|[._])(donvi|unit|department|khoa|nguoimuon|nguoidangky|requester|owner|giangvien|gv|teacher|lecturer|nguoi|user)([._]|$)/],
+ ['cap',/(^|[._])(capacity|suc_?chua|seats)([._]|$)/],
+ ['toa',/(^|[._])(block|building|toa|khu)([._]|$)/],
+ ['gc',/(^|[._])(note|ghi_?chu|remark)([._]|$)/],
  ['ma',/(^|[._])(booking_?code|ma_?phieu|ma_?dat|code|ma)([._]|$)/],
  ['lop',/(^|[._])(lop|class|classname|tenlop|malop|monhoc|tenmonhoc|mon|hocphan|tenhp|mahp|subject|course|mucdich|noidung|sukien|event|purpose|title|tieude|ten|name)([._]|$)/]
 ];
 function mapFields(raw){ /* raw: trường phẳng {đường.dẫn: giá trị}; trả về {Lớp,Phòng,Thời gian,...} hoặc null nếu không nhận ra */
   const used=new Set(),g={},ks=Object.keys(raw),tk=k=>noTone(k.replace(/([a-z0-9])([A-Z])/g,'$1_$2'));
   for(const[r,re]of ROLES){const k=ks.find(k=>!used.has(k)&&raw[k]!==''&&!/^[0-9a-f]{24}$/i.test(raw[k])&&re.test(tk(k)));if(k){used.add(k);g[r]=raw[k]}}
+  if(!g.phong&&(g.cap||g.toa)&&raw.id)g.phong=raw.id; /* danh mục phòng: id là mã phòng */
   if(!g.phong&&!g.bd&&!g.gio&&!g.ngay)return null;
   const A=g.bd&&dt(g.bd),B=g.kt&&dt(g.kt),D=g.ngay&&dt(g.ngay);let tm='';
   const day=D||A;
@@ -73,13 +77,15 @@ function mapFields(raw){ /* raw: trường phẳng {đường.dẫn: giá trị}
   if(g.gio&&!/\d{1,2}:\d{2}/.test(tm)&&!dt(g.gio)){const x=/^\d+\s*[-–]\s*\d+$/.test(g.gio.trim())?'Tiết '+g.gio.trim():String(g.gio).replace(/^(ca|shift|session)[-_ ]?(\d+)$/i,(_,a,n)=>'Ca '+n);tm=(tm?tm+' · ':'')+x}
   if(B&&!B.t&&B.d!==(day&&day.d))tm+=(tm?' → ':'')+fmtDT(B,1);
   const o={};
-  if(g.ma)o['Mã']=g.ma;if(g.lop)o['Lớp']=g.lop;if(g.phong)o['Phòng']=g.phong;if(tm)o['Thời gian']=tm.trim();if(g.tt)o['Trạng thái']=({approved:'Đã duyệt',pending:'Chờ duyệt',rejected:'Từ chối',cancelled:'Đã huỷ',canceled:'Đã huỷ',completed:'Hoàn tất',confirmed:'Đã xác nhận'})[String(g.tt).toLowerCase()]||g.tt;if(g.dv)o['Đơn vị']=g.dv;
+  if(g.ma)o['Mã']=g.ma;if(g.lop)o['Lớp']=g.lop;if(g.phong)o['Phòng']=g.phong;if(tm)o['Thời gian']=tm.trim();if(g.tt)o['Trạng thái']=({approved:'Đã duyệt',pending:'Chờ duyệt',rejected:'Từ chối',cancelled:'Đã huỷ',canceled:'Đã huỷ',completed:'Hoàn tất',confirmed:'Đã xác nhận'})[String(g.tt).toLowerCase()]||g.tt;if(g.dv)o['Đơn vị']=g.dv;if(g.toa)o['Toà']=g.toa;if(g.cap)o['Sức chứa']=g.cap+' chỗ';if(g.gc)o['Ghi chú']=g.gc;
   return Object.keys(o).length>=2?o:null;
 }
 const KNOWN=['Mã','Lớp','Phòng','Thời gian','Trạng thái','Đơn vị'];
 /* hiển thị: dòng chính + dòng phụ dễ đọc */
 function show(d){
-  if(isM(d)){const t=[d['Mã'],d['Lớp']].filter(Boolean).join(' · ');return {a:t||(d['Phòng']?'Phòng '+d['Phòng']:'(không tên)'),b:[t&&d['Phòng']?'Phòng '+d['Phòng']:'',d['Thời gian'],d['Trạng thái'],d['Đơn vị']].filter(Boolean).join(' · ')}}
+  if(isM(d)){const t=[d['Mã'],d['Lớp']].filter(Boolean).join(' · ');
+    const rest=[t&&d['Phòng']?'Phòng '+d['Phòng']:'',d['Thời gian'],d['Toà']&&'Toà '+d['Toà'],d['Sức chứa'],d['Trạng thái'],d['Đơn vị'],d['Ghi chú']].filter(Boolean).join(' · ');
+    return {a:t||(d['Phòng']?'Phòng '+d['Phòng']:'(không tên)'),b:rest}}
   return {a:lab(d),b:pairs(d).map(f=>f[0]+': '+f[1]).join(' | ')}
 }
 const raws={}; /* mẫu dữ liệu thô để đối chiếu */
@@ -98,7 +104,7 @@ function csv(t){const rows=[];let r=[],c='',q=false;
     else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);rows.push(r);r=[];c=''}
     else c+=ch}
   if(c||r.length){r.push(c);rows.push(r)}return rows}
-const isM=d=>'Mã' in d||'Lớp' in d||'Thời gian' in d;
+const isM=d=>'Mã' in d||'Lớp' in d||'Thời gian' in d||'Toà' in d;
 const lab=d=>isM(d)?[d['Mã'],d['Lớp'],d['Phòng']&&'Phòng '+d['Phòng'],d['Thời gian']].filter(Boolean).join(' · ').slice(0,90):Object.values(d).filter(x=>x!=='').slice(0,3).join(' · ').slice(0,60)||'(trống)';
 const IDS=['id','ID','Id','_id','bookingId','booking_id','maPhieu','code'];
 let s_id='',mapped={};
@@ -115,7 +121,7 @@ function itemsOf(text,kind,id){s_id=id;mapped[id]=false;
     else if(j&&typeof j==='object'){const ks=Object.keys(j).filter(k=>Array.isArray(j[k]));
       arr=ks.length?ks.flatMap(k=>j[k]):Object.keys(j).filter(k=>!VOL.test(k)).map(k=>({[k]:j[k]}))}
     else arr=[j];
-    raws[s_id]=JSON.stringify(arr.slice(0,2),null,1).slice(0,1800);
+    raws[s_id]='CẤU TRÚC: '+(Array.isArray(j)?'mảng '+j.length+' mục':j&&typeof j==='object'?Object.keys(j).map(k=>k+' = '+(Array.isArray(j[k])?'mảng '+j[k].length+' mục':typeof j[k]==='object'&&j[k]?'đối tượng {'+Object.keys(j[k]).slice(0,8).join(', ')+'}':JSON.stringify(j[k]).slice(0,40))).join('; '):typeof j)+'\n\n'+JSON.stringify(Array.isArray(j)||!j||typeof j!=='object'?arr.slice(0,2):Object.fromEntries(Object.keys(j).slice(0,12).map(k=>[k,Array.isArray(j[k])?j[k].slice(0,1):j[k]])),null,1).slice(0,2600);
     let nm=0;
     it=arr.map(o=>{const f=flat(o,'',{}),m=mapFields(f);if(m)nm++;const d=m||f;return{s:JSON.stringify(d),d,o}});
     if(nm*2<it.length)it=arr.map(o=>{const d=flat(o,'',{});return{s:JSON.stringify(d),d,o}}); /* đa số không nhận dạng được: dùng dữ liệu thô cho đồng nhất */
@@ -194,7 +200,7 @@ function draw(){
   if(sh.hidden)return;
   const keep=(sh.querySelector('#wtUrl')||{}).value;
   const src=SRC();
-  sh.innerHTML='<div class="hd row"><b style="font-size:17px">Thông báo thay đổi</b><span class="sp"></span><button class="btn" id="wtX" type="button">Đóng</button></div>'
+  sh.innerHTML='<div class="hd row"><b style="font-size:17px">Thông báo thay đổi</b><span class="mut" style="margin-left:6px">bản 5</span><span class="sp"></span><button class="btn" id="wtX" type="button">Đóng</button></div>'
   +'<div class="sec"><h3>Đang theo dõi</h3>'+src.map(s=>{const x=st[s.id],bs=base[s.id],it=bs?Object.values(bs.m):[];
     return '<details class="it"><summary><span><b>'+esc(s.name)+'</b><br><span class="mut'+(x&&x.e?' er':'')+'">'+(busy&&!x?'Đang kiểm tra…':x?(x.e?'Lỗi: '+esc(x.e):'Đã kiểm tra '+hm(x.t)+' · '+it.length+' mục'):bs?'Chưa kiểm tra lần này · '+it.length+' mục':'Chưa có dữ liệu')+'</span></span></summary>'
     +(s.kind==='json'&&bs&&!mapped[s.id]&&it.length?'<div class="fl er">Chưa nhận dạng được cột lớp/phòng/thời gian, đang hiện dữ liệu thô.</div>':'')+(raws[s.id]?'<div class="fl"><button class="btn s wtRaw" data-i="'+s.id+'" type="button">Xem dữ liệu thô (2 mục đầu)</button></div>':'')+(it.length?it.slice(0,60).map(o=>{const v=show(o.d);return '<div class="fl" style="margin-left:0"><b>'+esc(v.a)+'</b><div class="fl mut" style="margin-left:0">'+esc(v.b)+'</div></div>'}).join('')+(it.length>60?'<div class="fl mut">…và '+(it.length-60)+' mục nữa</div>':''):'<div class="fl mut">Chưa có dữ liệu.</div>')+'</details>'}).join('')
