@@ -97,16 +97,16 @@ async function check(s){
     if(old&&old.v===2&&old.u===cur.useId){
       const ch=diff(old.m,cur.map,cur.useId);
       if(ch.length){
-        const m=msg(ch);log.unshift({t:Date.now(),n:s.name,m,ch:ch.slice(0,15),more:Math.max(0,ch.length-15)});log=log.slice(0,20);if(sh.hidden)unseen++;
+        chg++;const m=msg(ch);log.unshift({t:Date.now(),n:s.name,m,ch:ch.slice(0,15),more:Math.max(0,ch.length-15)});log=log.slice(0,20);if(sh.hidden)unseen++;
         LW('wt-log',log);LW('wt-unseen',unseen);alert_(s.name+': '+m+'\n'+brief(ch[0])+(ch.length>1?'\n…và '+(ch.length-1)+' mục nữa':''),'');badge();draw()}
     }
     base[s.id]={v:2,th,m:cur.map,u:cur.useId};LW('wt-base',base);
   }catch(e){st[s.id]={t:Date.now(),e:e.name==='AbortError'?'quá thời gian chờ':(e.message||String(e))}}
   finally{clearTimeout(to)}
 }
-let busy=false,last=0;
+let busy=false,last=0,chg=0;
 async function run(){
-  if(busy||!navigator.onLine)return;busy=true;last=Date.now();
+  if(busy)return;if(!navigator.onLine){toast('Đang ngoại tuyến, chưa kiểm tra được');return}busy=true;last=Date.now();draw();
   try{await Promise.all(SRC().map(check))}finally{busy=false;draw()}
 }
 
@@ -130,7 +130,9 @@ function draw(){
   const keep=(sh.querySelector('#wtUrl')||{}).value;
   const src=SRC();
   sh.innerHTML='<div class="hd row"><b style="font-size:17px">Thông báo thay đổi</b><span class="sp"></span><button class="btn" id="wtX" type="button">Đóng</button></div>'
-  +'<div class="sec"><h3>Đang theo dõi</h3>'+src.map(s=>{const x=st[s.id];return '<div class="it"><b>'+esc(s.name)+'</b><div class="mut'+(x&&x.e?' er':'')+'">'+(x?(x.e?'Lỗi: '+esc(x.e):'Đã kiểm tra lúc '+hm(x.t)):'Chưa kiểm tra')+'</div></div>'}).join('')
+  +'<div class="sec"><h3>Đang theo dõi</h3>'+src.map(s=>{const x=st[s.id],bs=base[s.id],it=bs?Object.values(bs.m):[];
+    return '<details class="it"><summary><span><b>'+esc(s.name)+'</b><br><span class="mut'+(x&&x.e?' er':'')+'">'+(busy&&!x?'Đang kiểm tra…':x?(x.e?'Lỗi: '+esc(x.e):'Đã kiểm tra '+hm(x.t)+' · '+it.length+' mục'):bs?'Chưa kiểm tra lần này · '+it.length+' mục':'Chưa có dữ liệu')+'</span></span></summary>'
+    +(it.length?it.slice(0,60).map(o=>'<div class="fl"><b>'+esc(lab(o.d))+'</b><div class="fl mut" style="margin-left:0">'+esc(pairs(o.d).map(f=>f[0]+': '+f[1]).join(' | '))+'</div></div>').join('')+(it.length>60?'<div class="fl mut">…và '+(it.length-60)+' mục nữa</div>':''):'<div class="fl mut">Chưa có dữ liệu.</div>')+'</details>'}).join('')
   +'<p class="mut">Tự kiểm tra mỗi 2 phút khi app đang mở. Lần đầu chỉ ghi nhận, từ lần sau mới báo khi có thay đổi.</p>'
   +'<button class="btn p" id="wtNow" type="button" style="width:100%">Kiểm tra ngay</button></div>'
   +'<div class="sec"><h3>Link Google Sheet</h3><input class="in" id="wtUrl" type="url" inputmode="url" placeholder="Dán link Google Sheet" value="'+esc(keep!=null?keep:cfg.sheet||'')+'">'
@@ -141,7 +143,7 @@ function draw(){
   +'<div class="sec"><h3>Lịch sử thay đổi</h3>'+(log.length?log.map((l,i)=>'<details class="it"'+(i===0?' open':'')+'><summary><span><b>'+esc(l.n)+'</b>: '+esc(l.m)+'<br><span class="mut">'+hm(l.t)+'</span></span></summary>'+l.ch.map(c=>c.k==='c'?'<div class="fl"><b>✎ '+esc(c.l)+'</b>'+c.f.map(f=>'<div class="fl" style="margin-left:14px">'+esc(f[0])+': <s>'+esc(f[1]||'trống')+'</s> → <b>'+esc(f[2]||'trống')+'</b></div>').join('')+'</div>':'<div class="fl '+(c.k==='a'?'ok':'no')+'"><b>'+(c.k==='a'?'＋ Mới: ':'－ Đã xoá: ')+esc(c.l)+'</b><div class="fl mut" style="margin-left:14px">'+esc(c.f.map(f=>f[0]+': '+f[1]).join(' | '))+'</div></div>').join('')+(l.more?'<div class="fl mut">…và '+l.more+' mục nữa</div>':'')+'</details>').join(''):'<div class="mut">Chưa có thay đổi nào.</div>')
   +'<button class="btn" id="wtClr" type="button" style="width:100%;margin-top:8px">Xoá lịch sử</button></div>';
   sh.querySelector('#wtX').onclick=()=>{sh.hidden=true};
-  sh.querySelector('#wtNow').onclick=async e=>{e.target.disabled=true;await run();draw()};
+  sh.querySelector('#wtNow').onclick=async e=>{e.target.disabled=true;const c=chg;await run();toast(chg>c?'Có thay đổi mới, xem ở Lịch sử':'Đã kiểm tra: chưa có thay đổi');draw()};
   sh.querySelector('#wtSave').onclick=()=>{const v=sh.querySelector('#wtUrl').value.trim();
     if(v&&!sheetUrl(v)){toast('Link không đúng dạng Google Sheet');return}
     cfg={sheet:v};LW('wt-cfg',cfg);delete base.gs;delete st.gs;LW('wt-base',base);toast(v?'Đã lưu, đang kiểm tra…':'Đã tắt theo dõi Sheet');draw();run()};
@@ -152,7 +154,7 @@ function draw(){
     draw()};
   sh.querySelector('#wtClr').onclick=()=>{log=[];LW('wt-log',log);draw()};
 }
-bt.onclick=()=>{sh.hidden=false;sh.scrollTop=0;unseen=0;LW('wt-unseen',0);badge();draw()};
+bt.onclick=async()=>{sh.hidden=false;sh.scrollTop=0;unseen=0;LW('wt-unseen',0);badge();for(const k in st)delete st[k];draw();const c=chg;await run();if(!sh.hidden)toast(chg>c?'Có thay đổi mới, xem ở Lịch sử':'Đã kiểm tra: chưa có thay đổi')};
 
 badge();
 setInterval(()=>{if(!document.hidden&&Date.now()-last>=EVERY)run()},30000);
