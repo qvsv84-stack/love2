@@ -55,30 +55,31 @@ const ROLES=[
  ['bd',/(^|[._])(start|begin|from|tu|batdau|bd|gio_?bd|giobd|giobatdau|thoigianbatdau|starttime|start_?time)([._]|$)/],
  ['kt',/(^|[._])(end|to|den|ketthuc|kt|gio_?kt|giokt|gioketthuc|thoigianketthuc|endtime|end_?time)([._]|$)/],
  ['ngay',/(^|[._])(ngay|date|day|ngayhoc|ngaymuon|ngaysudung)([._]|$)/],
- ['gio',/(^|[._])(gio|time|tiet|ca|thoigian|khunggio|slot|period)([._]|$)/],
+ ['gio',/(^|[._])(gio|time|tiet|ca|shift|session|thoigian|khunggio|slot|period)([._]|$)/],
  ['tt',/(^|[._])(trangthai|status|state|tinhtrang)([._]|$)/],
  ['dv',/(^|[._])(donvi|unit|department|khoa|nguoimuon|nguoidangky|requester|owner|giangvien|gv|teacher|lecturer|nguoi|user)([._]|$)/],
+ ['ma',/(^|[._])(booking_?code|ma_?phieu|ma_?dat|code|ma)([._]|$)/],
  ['lop',/(^|[._])(lop|class|classname|tenlop|malop|monhoc|tenmonhoc|mon|hocphan|tenhp|mahp|subject|course|mucdich|noidung|sukien|event|purpose|title|tieude|ten|name)([._]|$)/]
 ];
 function mapFields(raw){ /* raw: trường phẳng {đường.dẫn: giá trị}; trả về {Lớp,Phòng,Thời gian,...} hoặc null nếu không nhận ra */
-  const used=new Set(),g={},ks=Object.keys(raw);
-  for(const[r,re]of ROLES){const k=ks.find(k=>!used.has(k)&&raw[k]!==''&&re.test(noTone(k)));if(k){used.add(k);g[r]=raw[k]}}
+  const used=new Set(),g={},ks=Object.keys(raw),tk=k=>noTone(k.replace(/([a-z0-9])([A-Z])/g,'$1_$2'));
+  for(const[r,re]of ROLES){const k=ks.find(k=>!used.has(k)&&raw[k]!==''&&!/^[0-9a-f]{24}$/i.test(raw[k])&&re.test(tk(k)));if(k){used.add(k);g[r]=raw[k]}}
   if(!g.phong&&!g.bd&&!g.gio&&!g.ngay)return null;
   const A=g.bd&&dt(g.bd),B=g.kt&&dt(g.kt),D=g.ngay&&dt(g.ngay);let tm='';
   const day=D||A;
   if(A&&A.t){tm=(day?fmtDT({d:day.d,w:day.w,t:''},1)+' ':'')+A.t+(B&&B.t?'–'+B.t:'')}
-  else if(day){tm=fmtDT({d:day.d,w:day.w,t:''},1);if(g.bd&&!dt(g.bd))tm+=' '+g.bd+(g.kt&&!dt(g.kt)?'–'+g.kt:'');else if(g.gio&&!dt(g.gio)&&!/^\d+\s*[-–]\s*\d+$/.test(g.gio.trim()))tm+=' '+g.gio}
+  else if(day){tm=fmtDT({d:day.d,w:day.w,t:''},1);if(g.bd&&!dt(g.bd))tm+=' '+g.bd+(g.kt&&!dt(g.kt)?'–'+g.kt:'');}
   else tm=[g.bd,g.kt].filter(Boolean).join('–');
-  if(g.gio&&!/\d{1,2}:\d{2}/.test(tm)&&!dt(g.gio)){const x=/^\d+\s*[-–]\s*\d+$/.test(g.gio.trim())?'Tiết '+g.gio.trim():g.gio;tm=(tm?tm+' · ':'')+x}
+  if(g.gio&&!/\d{1,2}:\d{2}/.test(tm)&&!dt(g.gio)){const x=/^\d+\s*[-–]\s*\d+$/.test(g.gio.trim())?'Tiết '+g.gio.trim():String(g.gio).replace(/^(ca|shift|session)[-_ ]?(\d+)$/i,(_,a,n)=>'Ca '+n);tm=(tm?tm+' · ':'')+x}
   if(B&&!B.t&&B.d!==(day&&day.d))tm+=(tm?' → ':'')+fmtDT(B,1);
   const o={};
-  if(g.lop)o['Lớp']=g.lop;if(g.phong)o['Phòng']=g.phong;if(tm)o['Thời gian']=tm.trim();if(g.tt)o['Trạng thái']=g.tt;if(g.dv)o['Đơn vị']=g.dv;
+  if(g.ma)o['Mã']=g.ma;if(g.lop)o['Lớp']=g.lop;if(g.phong)o['Phòng']=g.phong;if(tm)o['Thời gian']=tm.trim();if(g.tt)o['Trạng thái']=({approved:'Đã duyệt',pending:'Chờ duyệt',rejected:'Từ chối',cancelled:'Đã huỷ',canceled:'Đã huỷ',completed:'Hoàn tất',confirmed:'Đã xác nhận'})[String(g.tt).toLowerCase()]||g.tt;if(g.dv)o['Đơn vị']=g.dv;
   return Object.keys(o).length>=2?o:null;
 }
-const KNOWN=['Lớp','Phòng','Thời gian','Trạng thái','Đơn vị'];
+const KNOWN=['Mã','Lớp','Phòng','Thời gian','Trạng thái','Đơn vị'];
 /* hiển thị: dòng chính + dòng phụ dễ đọc */
 function show(d){
-  if(isM(d)){const sec=[d['Phòng']?'Phòng '+d['Phòng']:'',d['Thời gian'],d['Trạng thái'],d['Đơn vị']].filter(Boolean).join(' · ');return {a:d['Lớp']||d['Phòng']&&'Phòng '+d['Phòng']||'(không tên)',b:d['Lớp']?sec:[d['Thời gian'],d['Trạng thái'],d['Đơn vị']].filter(Boolean).join(' · ')}}
+  if(isM(d)){const t=[d['Mã'],d['Lớp']].filter(Boolean).join(' · ');return {a:t||(d['Phòng']?'Phòng '+d['Phòng']:'(không tên)'),b:[t&&d['Phòng']?'Phòng '+d['Phòng']:'',d['Thời gian'],d['Trạng thái'],d['Đơn vị']].filter(Boolean).join(' · ')}}
   return {a:lab(d),b:pairs(d).map(f=>f[0]+': '+f[1]).join(' | ')}
 }
 const raws={}; /* mẫu dữ liệu thô để đối chiếu */
@@ -97,8 +98,8 @@ function csv(t){const rows=[];let r=[],c='',q=false;
     else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);rows.push(r);r=[];c=''}
     else c+=ch}
   if(c||r.length){r.push(c);rows.push(r)}return rows}
-const isM=d=>'Lớp' in d||'Thời gian' in d;
-const lab=d=>isM(d)?[d['Lớp'],d['Phòng']&&'Phòng '+d['Phòng'],d['Thời gian']].filter(Boolean).join(' · ').slice(0,90):Object.values(d).filter(x=>x!=='').slice(0,3).join(' · ').slice(0,60)||'(trống)';
+const isM=d=>'Mã' in d||'Lớp' in d||'Thời gian' in d;
+const lab=d=>isM(d)?[d['Mã'],d['Lớp'],d['Phòng']&&'Phòng '+d['Phòng'],d['Thời gian']].filter(Boolean).join(' · ').slice(0,90):Object.values(d).filter(x=>x!=='').slice(0,3).join(' · ').slice(0,60)||'(trống)';
 const IDS=['id','ID','Id','_id','bookingId','booking_id','maPhieu','code'];
 let s_id='',mapped={};
 function itemsOf(text,kind,id){s_id=id;mapped[id]=false;
