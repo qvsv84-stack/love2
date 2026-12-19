@@ -7,10 +7,11 @@ const plain=s=>low(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/�
 const squash=s=>plain(s).replace(/[^a-z0-9]/g,'');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const chg=()=>{try{dispatchEvent(new Event('ns-change'))}catch(e){}};
 function source(){return JSON.parse(JSON.stringify(NHANVIEN))}
 function stored(){try{const x=JSON.parse(ls(KEY));if(x&&Array.isArray(x.list))return x.list}catch(e){}return null}
 let list=stored()||source(),q='',fb='',draft=null;
-function save(){try{localStorage.setItem(KEY,JSON.stringify({v:1,list}));return true}catch(e){toast('Máy không cho lưu, hãy bấm Sao lưu');return false}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({v:1,list}));chg();return true}catch(e){toast('Máy không cho lưu, hãy bấm Sao lưu');return false}}
 function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2400)}
 const prefix=b=>String(b).split(/\s*\+\s*/)[0].split('.')[0].trim();
 function rooms(a){
@@ -122,7 +123,7 @@ ed.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)retur
     const ok=save();close();render();if(ok)toast('Đã lưu '+name)}});
 const PKEY='ns-ps',psEl=document.getElementById('hrPs');
 let ps=[];try{const x=JSON.parse(ls(PKEY));if(Array.isArray(x))ps=x}catch(e){}
-function savePs(){try{localStorage.setItem(PKEY,JSON.stringify(ps))}catch(e){toast('Máy không cho lưu lịch phát sinh')}}
+function savePs(){try{localStorage.setItem(PKEY,JSON.stringify(ps))}catch(e){toast('Máy không cho lưu lịch phát sinh')}chg()}
 const CA=['Sáng','Chiều','Tối'];
 const dm=x=>String(x.d).padStart(2,'0')+'/'+String(x.m).padStart(2,'0');
 const wd=x=>{const n=new Date(x.y,x.m-1,x.d).getDay();return n?'T'+(n+1):'CN'};
@@ -211,13 +212,13 @@ async function fetchGs(){
       const t=await r.text();if(/^\s*<(!doctype|html)/i.test(t)){last='cần đăng nhập';continue}return t}
     catch(e){last='không kết nối được'}}
   throw new Error(last||'lỗi không rõ')}
-async function syncGs(silent){
+async function syncGs(silent,quiet){
   try{const t=await fetchGs(),res=parseGs(t);
     if(res.err)throw new Error(res.err);
     const a=applyGs(res);
-    if(!silent||a.n||a.removed)toast(`Google Sheet: ${a.total} buổi phát sinh`+(a.n?`, mới ${a.n}`:'')+(a.removed?`, bỏ ${a.removed} buổi đã xoá`:'')+(res.skipCN?` · bỏ ${res.skipCN} phòng chủ nhật`:'')+(res.bad.length?` · ${res.bad.length} ô chưa đọc được`:''));
+    if(!quiet&&(!silent||a.n||a.removed))toast(`Google Sheet: ${a.total} buổi phát sinh`+(a.n?`, mới ${a.n}`:'')+(a.removed?`, bỏ ${a.removed} buổi đã xoá`:'')+(res.skipCN?` · bỏ ${res.skipCN} phòng chủ nhật`:'')+(res.bad.length?` · ${res.bad.length} ô chưa đọc được`:''));
     return true}
-  catch(e){toast('Không đọc được Google Sheet ('+(e&&e.message||e)+') — dùng lịch phát sinh đã lưu');return false}}
+  catch(e){if(!quiet)toast('Không đọc được Google Sheet ('+(e&&e.message||e)+') — dùng lịch phát sinh đã lưu');return false}}
 const PH='ST3-8/12-B4-001\nCT5-10/12-B5-101, 102\nT6-11/12-B4-002';
 function drawPs(text){
   const sorted=[...ps].sort((a,b)=>a.y-b.y||a.m-b.m||a.d-b.d||a.ca-b.ca||a.room.localeCompare(b.room));
@@ -653,7 +654,7 @@ async function eveningRooms(iso){
   return {rooms:[...set].sort((a,b)=>a.localeCompare(b,'vi',{numeric:true})),apiOk};
 }
 const covers=(p,room)=>{if(p.as.some(a=>rooms(a).includes(room)))return true;const g=guess(room);return !!g&&p.as.some(g.ok)};
-window.NhanSu={people:()=>list,eveningRooms,dayOwners:room=>owners({room}).ps,covers,refreshEvening:()=>{for(const k in _evC)delete _evC[k]}};
+window.NhanSu={tkb:()=>tkb,ps:()=>ps,rooms,owners,floorText,syncGs,weekMap:getWeekMap,resetWeek:()=>{_wkMap=null;_wkKey=''},img:p=>exportImgs([p]),canImg,people:()=>list,eveningRooms,dayOwners:room=>owners({room}).ps,covers,refreshEvening:()=>{for(const k in _evC)delete _evC[k]}};
 document.getElementById('nv-hr').addEventListener('click',()=>{if(!stored())list=source();render()});
 render();
 })();

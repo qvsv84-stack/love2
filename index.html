@@ -128,10 +128,35 @@ button:disabled{opacity:.45;cursor:default}
 #cd input[type=date]{font-size:16px;flex:1;min-width:0}
 #cdM input{font-size:16px}
 #cdM .btn.pk{width:100%;text-align:left;min-height:46px;font-size:16px;margin-bottom:6px}
+/* 7 tab không còn vừa 1 hàng: tab tự rộng theo chữ, thanh cuộn ngang; nút ☁ và 🔔 dính bên phải */
+#nav button:not(.sbtn):not(.wbtn){flex:1 0 auto;padding:8px 10px;font-size:13px}
+#nav button.sbtn{position:sticky;right:34px;z-index:2}
+#nav button.wbtn{position:sticky;right:0;z-index:2}
+#tk{max-width:720px;margin:auto;padding-bottom:100px}
+#tk .tkd{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
+#tk .tkd[hidden]{display:none}
+#tk .tkd button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:5px 0;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
+#tk .tkd b{font-size:15px}#tk .tkd span{font-size:18px;font-weight:700}
+#tk .tkd .cn b{color:var(--cn)}
+#tk .tkd .td{border:2px solid var(--pri)}
+#tk .tkd .on{background:var(--pri);color:var(--prit);border-color:var(--pri)}#tk .tkd .on b{color:inherit}
+#tk .hrf{flex-wrap:wrap;padding:0 0 4px}
+#tkList{padding:4px 14px 0}
+.tkc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:10px;font-size:16px}
+.tkc .nm{font-weight:700;font-size:18px;flex:1;min-width:0}
+.tkr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.tkr .rm{font-size:20px}.tkr .cas{display:flex;flex-wrap:wrap;gap:6px}
+.ca{font-size:16px;font-weight:800;border-radius:8px;padding:4px 9px;display:inline-block}
+.ca small{font-size:13px;font-weight:700;margin-left:6px}
+.ca.s{background:#fff1c9;color:#7c2d12}.ca.c{background:#dbe8ff;color:#1e3a8a}.ca.t{background:#1f2a44;color:#fff}
+.ca em{font-style:normal;font-size:12px;margin-left:6px;background:#b42318;color:#fff;border-radius:4px;padding:1px 5px}
+.tkr.ct{background:#fde2e4;border-color:#e11d48;color:#7f1d1d}
+.tkn{flex-basis:100%;font-size:14px;font-weight:700}
+.tkw{margin-top:10px;font-weight:700;font-size:16px;color:var(--pri)}
 </style>
 </head>
 <body>
-<nav id="nav" role="tablist"><button type="button" role="tab" id="nv-bc" aria-selected="true">Bảng công</button><button type="button" role="tab" id="nv-lich" aria-selected="false">Lịch phòng</button><button type="button" role="tab" id="nv-ns" aria-selected="false">Nhân viên</button><button type="button" role="tab" id="nv-hr" aria-selected="false">Nhân sự</button><button type="button" role="tab" id="nv-luong" aria-selected="false">Lương</button><button type="button" role="tab" id="nv-cd" aria-selected="false">Ca đêm</button></nav>
+<nav id="nav" role="tablist"><button type="button" role="tab" id="nv-bc" aria-selected="true">Bảng công</button><button type="button" role="tab" id="nv-lich" aria-selected="false">Lịch phòng</button><button type="button" role="tab" id="nv-ns" aria-selected="false">Nhân viên</button><button type="button" role="tab" id="nv-hr" aria-selected="false">Nhân sự</button><button type="button" role="tab" id="nv-tk" aria-selected="false">TKB</button><button type="button" role="tab" id="nv-luong" aria-selected="false">Lương</button><button type="button" role="tab" id="nv-cd" aria-selected="false">Ca đêm</button></nav>
 <div id="app"></div>
 <div id="ld" hidden></div>
 <iframe id="lich" class="fr" title="Lịch phòng" allow="web-share" hidden></iframe>
@@ -142,6 +167,7 @@ button:disabled{opacity:.45;cursor:default}
 <div id="pop" class="modal" hidden></div>
 <div id="hr" hidden></div>
 <div id="cd" hidden></div>
+<div id="tk" hidden></div>
 <div id="hrEd" class="sheet" hidden></div>
 <div id="hrPs" class="sheet" hidden></div>
 <input type="file" id="hrFile" accept=".json,application/json" hidden>
@@ -149,11 +175,12 @@ button:disabled{opacity:.45;cursor:default}
 <input type="file" id="file" accept=".xlsx" hidden>
 <script src="bangcong.js?v=4"></script>
 <script src="nhanvien.js?v=3"></script>
-<script src="nhansu.js?v=4"></script>
+<script src="nhansu.js?v=5"></script>
+<script src="tkb.js?v=1"></script>
 <script src="catoi.js?v=4"></script>
 <script src="tinhluong.js?v=3"></script>
 <script src="luong.js?v=4"></script>
-<script src="tabs.js?v=5"></script>
+<script src="tabs.js?v=6"></script>
 <script src="sync.js?v=5"></script>
 <script src="thongbao.js?v=5"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))</script>
