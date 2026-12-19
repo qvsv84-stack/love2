@@ -58,7 +58,7 @@ function search(){
   const run=norm=>{const n=norm(text);return list.filter(p=>(' '+norm(p.name)).includes(' '+n)||p.as.some(a=>norm(a.b).includes(n)||rooms(a).some(r=>roomHit(r)||norm(r).includes(n)))||(/^[\d\s.+]{4,}$/.test(text)&&p.phone.replace(/\D/g,'').includes(text.replace(/\D/g,''))))};
   let r=run(low);if(!r.length)r=run(plain);
   if(!r.length&&isRoom)r=list.filter(p=>p.as.some(a=>rooms(a).some(roomHit)));
-  if(r.length)return {items:r.map(p=>({p})),hit:x=>roomHit(x)||(sq.length>1&&squash(x)===sq)};
+  if(r.length)return {items:r.map(p=>{const o=isRoom?p.as.filter(a=>rooms(a).some(roomHit)):[];return o.length?{p,only:o}:{p}}),hit:x=>roomHit(x)||(sq.length>1&&squash(x)===sq)};
   const g=guess(text);
   if(g){const items=list.filter(p=>p.as.some(g.ok)).map(p=>({p,only:p.as.filter(g.ok)}));
     if(items.length)return {items,note:`Chưa ai được gán phòng ${g.code}. Gợi ý theo ${g.fl?'tầng '+g.fl:'tầng trệt'}:`}}
@@ -66,29 +66,46 @@ function search(){
 }
 const tel=s=>String(s).replace(/[^\d+]/g,'');
 const zalo=s=>tel(s).replace(/^\+?84/,'0').replace(/\+/g,'');
+function areaHtml(a,hit){const rs=rooms(a);
+  return `<div class="hra"><span class="hrb">${esc(a.b)||'Chưa có toà'}</span><span>${esc(floorText(a.f))}</span></div>`
+    +(rs.length?`<div class="hrr">${rs.map(r=>`<i${hit&&hit(r)?' class="hit"':''}>${esc(r)}</i>`).join('')}</div>`:`<div class="mut" style="margin-top:4px">Chưa nhập phòng học</div>`)}
+function phoneHtml(p){const t=tel(p.phone);
+  return `<div class="hrp">`+(t?`<b>📞 ${esc(p.phone)}</b><button class="btn s" data-h="copy" data-id="${p.id}">Chép</button><a class="btn s p" href="tel:${esc(t)}">Gọi SIM</a><a class="btn s zl" href="https://zalo.me/${esc(zalo(p.phone))}" target="_blank" rel="noopener">Zalo</a>`
+    :`<span class="mut" style="flex:1">Chưa có số điện thoại</span><button class="btn s" data-h="edit" data-id="${p.id}">＋ Thêm SĐT</button>`)+`</div>`}
 function card(p,as,hit){
-  let h=`<div class="hrc"><div class="row"><div class="nm">${esc(p.name)}</div>${canImg(p)?`<button class="btn s" data-h="img" data-id="${p.id}">🖼 Ảnh TKB</button>`:''}<button class="btn s" data-h="edit" data-id="${p.id}">✏️ Sửa</button></div>`;
-  as.forEach(a=>{const rs=rooms(a);
-    h+=`<div class="hra"><span class="hrb">${esc(a.b)||'Chưa có toà'}</span><span>${esc(floorText(a.f))}</span></div>`;
-    h+=rs.length?`<div class="hrr">${rs.map(r=>`<i${hit&&hit(r)?' class="hit"':''}>${esc(r)}</i>`).join('')}</div>`:`<div class="mut" style="margin-top:4px">Chưa nhập phòng học</div>`;
-    const co=(a.f||a.r)?list.filter(o=>o.id!==p.id&&o.as.some(z=>z.b===a.b&&String(z.f).trim()===String(a.f).trim()&&String(z.r).trim()===String(a.r).trim())):[];
-    const ns=[p,...co].filter((o,i,r)=>r.findIndex(z=>uname(z.name)===uname(o.name))===i).map(o=>String(o.name).replace(/\s*\([^)]*\)\s*/g,' ').replace(/\s+/g,' ').trim()).sort((x,y)=>gv(x).localeCompare(gv(y),'vi')||x.localeCompare(y,'vi'));
-    if(ns.length>1)h+=`<div style="margin-top:6px;font-size:15px;font-weight:700">👥 ${esc(ns.slice(0,-1).join(', ')+' và '+ns[ns.length-1])} làm chung</div>`});
-  const t=tel(p.phone);
-  h+=`<div class="hrp">`+(t?`<b>📞 ${esc(p.phone)}</b><button class="btn s" data-h="copy" data-id="${p.id}">Chép</button><a class="btn s p" href="tel:${esc(t)}">Gọi SIM</a><a class="btn s zl" href="https://zalo.me/${esc(zalo(p.phone))}" target="_blank" rel="noopener">Zalo</a>`
-    :`<span class="mut" style="flex:1">Chưa có số điện thoại</span><button class="btn s" data-h="edit" data-id="${p.id}">＋ Thêm SĐT</button>`)+`</div></div>`;
-  return h;
-}
+  return `<div class="hrc"><div class="row"><div class="nm">${esc(p.name)}</div>${canImg(p)?`<button class="btn s" data-h="img" data-id="${p.id}">🖼 Ảnh TKB</button>`:''}<button class="btn s" data-h="edit" data-id="${p.id}">✏️ Sửa</button></div>`
+    +as.map(a=>areaHtml(a,hit)).join('')+phoneHtml(p)+`</div>`}
+/* nhiều người làm chung 1 khu vực: gộp thành 1 thẻ, tiêu đề "A và B", khu vực hiện 1 lần */
+function cardShared(u,hit){
+  const n=u.ps.map(p=>p.name),title=n.slice(0,-1).join(', ')+' và '+n[n.length-1];
+  return `<div class="hrc"><div class="nm">${esc(title)}</div>`+u.as.map(a=>areaHtml(a,hit)).join('')
+    +u.ps.map(p=>{const t=tel(p.phone);
+      return `<div class="hrp"><b style="flex-basis:100%;white-space:normal">${esc(p.name)}${t?' · 📞 '+esc(p.phone):''}</b>`
+        +(t?`<button class="btn s" data-h="copy" data-id="${p.id}">Chép</button><a class="btn s p" href="tel:${esc(t)}">Gọi SIM</a><a class="btn s zl" href="https://zalo.me/${esc(zalo(p.phone))}" target="_blank" rel="noopener">Zalo</a>`:`<button class="btn s" data-h="edit" data-id="${p.id}">＋ SĐT</button>`)
+        +`<button class="btn s" data-h="edit" data-id="${p.id}">✏️ Sửa</button>`+(canImg(p)?`<button class="btn s" data-h="img" data-id="${p.id}">🖼 Ảnh</button>`:'')+`</div>`}).join('')+`</div>`}
+const akey=a=>(String(a.f).trim()||String(a.r).trim())?[a.b,String(a.f).trim(),String(a.r).trim()].join('|'):'';
+function units(items){ /* khu vực có từ 2 người trở lên (tính trên cả danh sách) -> 1 thẻ chung */
+  const by=new Map();
+  list.forEach(p=>p.as.forEach(a=>{const k=akey(a);if(!k)return;if(!by.has(k))by.set(k,{as:[a],ps:[]});const u=by.get(k);if(!u.ps.some(x=>uname(x.name)===uname(p.name)))u.ps.push(p)}));
+  const out=[],used=new Set();
+  items.forEach(({p,only})=>{const all=only||p.as,as=[];
+    all.forEach(a=>{const k=akey(a),u=by.get(k);if(u&&u.ps.length>1){if(!used.has(k)){used.add(k);out.push(u)}}else as.push(a)});
+    if(as.length||!all.length)out.push({ps:[p],as})});
+  return out}
 const buildings=()=>[...new Set(list.flatMap(p=>p.as.map(a=>a.b)).filter(Boolean))];
 function drawList(){
   const res=search(),inB=a=>!fb||a.b===fb;let h='';
   const items=res.items.filter(({p})=>!fb||p.as.some(inB));
   if(res.note&&items.length)h+=`<p class="mut">${esc(res.note)}</p>`;
   if(!items.length)h=`<div class="empty" style="margin:20px 0">${list.length?'Không tìm thấy. Thử gõ tên, toà hoặc mã phòng (vd: B5-101).':'Chưa có nhân viên nào.'}</div>`;
-  else if(q.trim())h+=`<p class="mut">${items.length} kết quả</p>`+items.map(({p,only})=>card(p,only||p.as,res.hit)).join('');
-  else (fb?[fb]:[...buildings(),'']).forEach(b=>{
-    const g=items.filter(({p})=>b?p.as.some(a=>a.b===b):!p.as.some(a=>a.b));if(!g.length)return;
-    h+=`<div class="hrh">${esc(b)||'Chưa phân toà'}<span>${g.length} người</span></div>`+g.map(({p})=>card(p,p.as.filter(a=>a.b===b))).join('')});
+  else{const us=units(items);
+    if(q.trim())h+=`<p class="mut">${items.length} kết quả</p>`+us.map(u=>u.ps.length>1?cardShared(u,res.hit):card(u.ps[0],u.as,res.hit)).join('');
+    else (fb?[fb]:[...buildings(),'']).forEach(b=>{
+      const g=us.filter(u=>b?u.as.some(a=>a.b===b):!u.as.some(a=>a.b));if(!g.length)return;
+      const fl=u=>{const f=u.as.filter(a=>a.b===b).flatMap(a=>floorsOf(a.f));return f.length?Math.min(...f):99};
+      const ot=g.filter(u=>u.ps.length<2);g.filter(u=>u.ps.length>1).forEach(sh=>{let i=ot.findIndex(u=>fl(u)>fl(sh));if(i<0)i=ot.length;ot.splice(i,0,sh)});
+      const n=new Set(g.flatMap(u=>u.ps.map(p=>uname(p.name)))).size;
+      h+=`<div class="hrh">${esc(b)||'Chưa phân toà'}<span>${n} người</span></div>`+ot.map(u=>u.ps.length>1?cardShared(u):card(u.ps[0],u.as.filter(a=>a.b===b))).join('')})}
   root.querySelector('#hrList').innerHTML=h;
 }
 function render(){

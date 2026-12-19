@@ -2,7 +2,7 @@
 // Network-first cho HTML/JS/JSON/CSS (luôn lấy bản mới khi có mạng), cache-first cho ảnh/font/icon.
 // KHÔNG bao giờ cache /sb (Supabase), /api: nếu cache các lời gọi này thì đồng bộ sẽ đọc dữ liệu cũ.
 // BUMP CACHE_VERSION mỗi lần deploy (và sửa version.json cho khớp) để xoá cache cũ.
-const CACHE_VERSION = '2.1.4';
+const CACHE_VERSION = '2.1.5';
 const CACHE_NAME = 'cslx-pwa-' + CACHE_VERSION;
 const APP_SHELL = ['/', '/index.html'];
 const BYPASS = ['/sb/', '/api/', '/rest/', '/auth/', '/realtime/'];

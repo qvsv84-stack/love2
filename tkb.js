@@ -24,7 +24,7 @@ function model(){
   const days=tk.days.map(d=>({...d,iso:d.y+'-'+d.d.slice(3,5)+'-'+d.d.slice(0,2)})),idx={};
   days.forEach((d,i)=>{idx[d.iso]=i});
   const pin=[];ps.forEach(x=>{const i=idx[isoOf(x.y,x.m,x.d)];if(i!=null)pin.push({x,i,ids:api.owners(x).ps.map(p=>p.id)})});
-  const rows=[];
+  const per=[];
   people.forEach(p=>{
     const rs=new Set();p.as.forEach(a=>api.rooms(a).forEach(r=>rs.add(r)));
     const mine=pin.filter(v=>v.ids.includes(p.id));mine.forEach(v=>rs.add(v.x.room));
@@ -39,7 +39,15 @@ function model(){
         else if(!o.T)o.T=c});
       return {r,cells}
     }).filter(z=>z.cells.some(c=>c.S||c.C||c.T));
-    rows.push({p,rooms})});
+    per.push({p,rooms})});
+  /* phòng có nhiều người làm chung: gộp 1 thẻ cho cả nhóm */
+  const un=api.uname,own=new Map(),grp=new Map(),rows=[];
+  per.forEach(x=>x.rooms.forEach(z=>{if(!own.has(z.r))own.set(z.r,new Map());own.get(z.r).set(un(x.p.name),x.p)}));
+  per.forEach(x=>{const keep=[];
+    x.rooms.forEach(z=>{const o=own.get(z.r);if(o.size<2){keep.push(z);return}
+      const k=[...o.keys()].sort().join('|');if(!grp.has(k))grp.set(k,{ps:[...o.values()],rooms:new Map()});if(!grp.get(k).rooms.has(z.r))grp.get(k).rooms.set(z.r,z)});
+    if(keep.length||!x.rooms.length)rows.push({ps:[x.p],rooms:keep})});
+  grp.forEach(g=>rows.push({ps:g.ps,rooms:[...g.rooms.values()].sort((a,b)=>cmp(a.r,b.r))}));
   return {tk,days,rows,ps,nApi:Object.keys(wm).length};
 }
 const has=(z,i)=>{const c=z.cells[i];return !!(c.S||c.C||c.T)};
@@ -52,8 +60,8 @@ function roomRow(z,i){
   const c=z.cells[i],ct=c.C&&c.T;
   return `<div class="tkr${ct?' ct':''}"><b class="rm">${esc(z.r)}</b><span class="cas">${c.S?ca('S',c.S):''}${c.C?ca('C',c.C):''}${c.T?ca('T',c.T):''}</span>${ct?'<span class="tkn">Có cả chiều và tối: để cửa cho ca tối</span>':''}</div>`}
 function card(M,r,idxs){
-  const p=r.p,heads=[...new Set(p.as.map(a=>a.b).filter(Boolean))].join(' + '),multi=idxs.length>1;let any=false;
-  let h=`<div class="tkc"><div class="row"><div class="nm">${esc(p.name)}</div>${heads?`<span class="hrb">${esc(heads)}</span>`:''}${NS().canImg(p)?`<button type="button" class="btn s" data-t="img" data-id="${esc(p.id)}">🖼 Ảnh</button>`:''}</div>`;
+  const ps=r.ps,n=ps.map(p=>p.name),title=n.length>1?n.slice(0,-1).join(', ')+' và '+n[n.length-1]:n[0],heads=[...new Set(ps.flatMap(p=>p.as.map(a=>a.b)).filter(Boolean))].join(' + '),multi=idxs.length>1;let any=false;
+  let h=`<div class="tkc"><div class="row"><div class="nm">${esc(title)}</div>${ps.length<2&&heads?`<span class="hrb">${esc(heads)}</span>`:''}${ps.filter(p=>NS().canImg(p)).map(p=>`<button type="button" class="btn s" data-t="img" data-id="${esc(p.id)}">🖼 ${ps.length>1?esc(p.name.split(' ').pop()):'Ảnh'}</button>`).join('')}</div>`;
   idxs.forEach(i=>{const rr=r.rooms.filter(z=>has(z,i));if(!rr.length)return;any=true;
     if(multi)h+=`<div class="tkw">${esc(M.days[i].l)} ${esc(M.days[i].d)}${M.days[i].iso===today?' · Hôm nay':''}</div>`;
     h+=rr.map(z=>roomRow(z,i)).join('')});
@@ -63,7 +71,7 @@ function night(iso){
   try{const x=JSON.parse(ls('cd-ca')),e=x&&x.d&&x.d[iso];
     if(Array.isArray(e)&&e.length)return `<div class="tkc"><b>Ca đêm 17h–21h:</b> ${e.map(v=>esc(v.name)).join(', ')}</div>`}catch(e){}
   return ''}
-const uq=a=>{const u=NS().uname||(x=>String(x).toLowerCase());return new Set(a.map(r=>u(r.p.name))).size};
+const uq=a=>{const u=NS().uname||(x=>String(x).toLowerCase());return new Set(a.flatMap(r=>r.ps).map(p=>u(p.name))).size};
 const hhmm=t=>pad(t.getHours())+':'+pad(t.getMinutes());
 function drawSt(M){
   const el=root.querySelector('#tkSt');if(!el)return;
@@ -83,16 +91,16 @@ function draw(){
   sub.textContent='Tuần '+tk.from.slice(0,5)+' – '+tk.to.slice(0,5)+' · '+uq(rows)+' người';
   dEl.hidden=mode!=='day';
   dEl.innerHTML=days.map(d=>`<button type="button" class="${d.iso===sel?'on ':''}${d.iso===today?'td ':''}${d.l==='CN'?'cn':''}" data-t="day" data-d="${d.iso}"><b>${esc(d.l)}</b><span>${esc(d.d.slice(0,2))}</span></button>`).join('');
-  const bs=[...new Set(rows.flatMap(r=>r.p.as.map(a=>a.b)).filter(Boolean))];if(fb&&!bs.includes(fb))fb='';
+  const bs=[...new Set(rows.flatMap(r=>r.ps.flatMap(p=>p.as.map(a=>a.b))).filter(Boolean))];if(fb&&!bs.includes(fb))fb='';
   bEl.innerHTML=['',...bs].map(b=>`<button type="button" class="tab${b===fb?' on':''}" data-t="fb" data-b="${esc(b)}">${esc(b)||'Tất cả'}</button>`).join('');
   const qq=pl(q).trim(),qs=sq(q);
-  const fl=rows.filter(r=>(!fb||r.p.as.some(a=>a.b===fb))&&(!qq||pl(r.p.name).includes(qq)||r.p.as.some(a=>pl(a.b).includes(qq))||(qs&&r.rooms.some(z=>sq(z.r).includes(qs)))));
+  const fl=rows.filter(r=>(!fb||r.ps.some(p=>p.as.some(a=>a.b===fb)))&&(!qq||r.ps.some(p=>pl(p.name).includes(qq)||p.as.some(a=>pl(a.b).includes(qq)))||(qs&&r.rooms.some(z=>sq(z.r).includes(qs)))));
   let h='';
   if(mode==='day'){
-    const di=days.findIndex(d=>d.iso===sel),d=days[di],act=fl.filter(r=>r.rooms.some(z=>has(z,di))),idle=fl.filter(r=>!act.includes(r));
+    const di=days.findIndex(d=>d.iso===sel),d=days[di],act=fl.filter(r=>r.rooms.some(z=>has(z,di))),aid=new Set(act.flatMap(r=>r.ps.map(p=>p.id))),idle=[...new Map(fl.flatMap(r=>r.ps).filter(p=>!aid.has(p.id)).map(p=>[NS().uname(p.name),p.name])).values()];
     h=night(d.iso)+`<div class="hrh">${esc(d.l)} ${esc(d.d)}${d.iso===today?' · Hôm nay':''}<span>${uq(act)} người có lịch</span></div>`
       +(act.map(r=>card(M,r,[di])).join('')||'<div class="empty" style="margin:10px 0">Không có ai có lịch ngày này.</div>')
-      +(idle.length?`<p class="mut">Không có lịch: ${idle.map(r=>esc(r.p.name)).join(', ')}</p>`:'');
+      +(idle.length?`<p class="mut">Không có lịch: ${idle.map(esc).join(', ')}</p>`:'');
   }else h=fl.map(r=>card(M,r,days.map((_,i)=>i))).join('')||'<div class="empty" style="margin:10px 0">Không tìm thấy.</div>';
   L.innerHTML=h;drawSt(M);
 }
