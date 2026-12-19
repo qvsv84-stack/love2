@@ -4,7 +4,7 @@
    - Máy vẫn là bản chính khi mất mạng; không ghi đè khi cả hai cùng sửa (hỏi người dùng).
    - Trang chỉ tự tải lại khi người dùng đang rảnh (không mở bảng sửa, không gõ chữ). */
 (()=>{
-const KEYS=['bc1','ns-hr','ns-tkb','ns-ps','cd-ca','ds-toa-nha','zonesText','luong_hoso_v1','luong_thang_v1'];
+const KEYS=['bc1','ns-hr','ns-tkb','ns-ps','cd-ca','ds-toa-nha','zonesText','luong_hoso_v1','luong_thang_v1','wt-cfg'];
 const IS=new Set(KEYS),BK='sb-base2';
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const set=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
