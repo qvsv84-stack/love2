@@ -487,16 +487,11 @@ refresh();
 window.reload=refresh;
 }
 const page=()=>'<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>'+CSS+'</style></head><body>'+BODY+'<script>('+app+')()<\/script></body></html>';
-const btn=document.getElementById('nv-luong'),fr=document.getElementById('luong'),nav=document.getElementById('nav');
-const select=b=>nav.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
+const fr=document.getElementById('luong');
 const theme=()=>{try{const t=document.documentElement.dataset.theme,r=fr.contentDocument.documentElement;t?r.dataset.theme=t:delete r.dataset.theme}catch(e){}};
 fr.addEventListener('load',()=>{theme();fr.classList.add('ready')});
 new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-// bắt ở pha capture để tabs.js không xử lý nút Lương
-addEventListener('bangcong',()=>fr.contentWindow?.reload?.());
-document.addEventListener('click',e=>{
-  const b=e.target.closest('#nav [role=tab]');if(!b)return;
-  if(b===btn){e.stopPropagation();if(!fr.srcdoc)fr.srcdoc=page();else fr.contentWindow.reload?.();fr.hidden=false;select(btn)}
-  else if(!fr.hidden){fr.hidden=true;setTimeout(()=>select(b),0)}
-},true);
+addEventListener('bangcong',()=>fr.contentWindow&&fr.contentWindow.reload&&fr.contentWindow.reload());
+// tabs.js gọi open() mỗi khi mở tab Lương: lần đầu dựng khung, các lần sau tính lại từ Bảng công
+window.LuongTab={open(){if(!fr.srcdoc)fr.srcdoc=page();else if(fr.contentWindow&&fr.contentWindow.reload)fr.contentWindow.reload()}};
 })();

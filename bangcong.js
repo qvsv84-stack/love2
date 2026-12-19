@@ -29,7 +29,13 @@ function openEl(el){clearTimeout(timers.get(el));el.classList.remove('out');el.h
 function closeEl(el){el.classList.add('out');clearTimeout(timers.get(el));timers.set(el,setTimeout(()=>{el.hidden=true;el.classList.remove('out')},210))}
 function enter(){const a=$('#app');a.classList.remove('enter');void a.offsetWidth;a.classList.add('enter');clearTimeout(timers.get(a));timers.set(a,setTimeout(()=>a.classList.remove('enter'),700))}
 async function busy(btn,fn){if(btn.classList.contains('busy'))return;const o=btn.textContent;btn.classList.add('busy');btn.textContent='Đang xuất…';await new Promise(r=>setTimeout(r,60));try{await fn()}finally{if(btn.isConnected){btn.classList.remove('busy');btn.textContent=o}}}
-function save(){clearTimeout(tmr);tmr=setTimeout(()=>{try{localStorage.setItem('bc1',JSON.stringify(S))}catch(e){}},400)}
+let pend=false;
+function flush(){clearTimeout(tmr);if(!pend)return;pend=false;try{localStorage.setItem('bc1',JSON.stringify(S))}catch(e){}}
+function save(){pend=true;clearTimeout(tmr);tmr=setTimeout(flush,400)}
+// ghi nốt khi rời trang / ẩn tab / sync.js yêu cầu (trừ lúc sync đang nạp bản mới từ mạng)
+addEventListener('sb-flush',flush);
+addEventListener('pagehide',()=>{if(!window.__sbReloading)flush()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.__sbReloading)flush()});
 try{const j=localStorage.getItem('bc1');if(j)S=Object.assign(S,JSON.parse(j))}catch(e){}
 async function parse(buf,fn){
   await loadZip();
@@ -156,7 +162,7 @@ async function build(){
   zip.file(S.sp,s);
   zip.file('xl/styles.xml',st);
   let w=await zip.file('xl/workbook.xml').async('string');
-  w=w.replace(/<calcPr ([^>]*?)\/>/,(m,x)=>'<calcPr '+x.replace(/\s*fullCalcOnLoad="[^"]*"/g,'')+' fullCalcOnLoad="1"/>').replace(new RegExp(`('${S.sn}'!\\$A\\$5:\\$AW\\$)\\d+`),`$1${N}`);
+  w=w.replace(/<calcPr ([^>]*?)\/>/,(m,x)=>'<calcPr '+x.replace(/\s*fullCalcOnLoad="[^"]*"/g,'')+' fullCalcOnLoad="1"/>').replace(new RegExp(`('${S.sn.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}'!\\$A\\$5:\\$AW\\$)\\d+`),`$1${N}`);
   zip.file('xl/workbook.xml',w);
   zip.remove('xl/calcChain.xml');
   const rl=zip.file('xl/_rels/workbook.xml.rels');if(rl)zip.file('xl/_rels/workbook.xml.rels',(await rl.async('string')).replace(/<Relationship [^>]*calcChain[^>]*\/>/,''));
