@@ -11,6 +11,14 @@ const chg=()=>{try{dispatchEvent(new Event('ns-change'))}catch(e){}};
 function source(){return JSON.parse(JSON.stringify(NHANVIEN))}
 function stored(){try{const x=JSON.parse(ls(KEY));if(x&&Array.isArray(x.list))return x.list}catch(e){}return null}
 let list=stored()||source(),q='',fb='',draft=null;
+/* sửa dữ liệu cũ: "( Hồ Thị Yến" + "Trần Thị Hiên )" là 2 người làm chung 1 khu vực, gộp vào đúng người */
+function fixBroken(l){let ch=false;
+  for(let i=l.length-1;i>=0;i--){const p=l[i];if(!/^\s*\(|\)\s*$/.test(p.name)||/\(.*\)/.test(p.name))continue;
+    const nm=String(p.name).replace(/[()]/g,' ').replace(/\s+/g,' ').trim(),o=l.find(x=>x!==p&&low(x.name)===low(nm));
+    if(o){p.as.forEach(a=>{if(!o.as.some(z=>z.b===a.b&&z.f===a.f&&z.r===a.r))o.as.push({...a})});l.splice(i,1)}else p.name=nm;
+    ch=true}
+  return ch}
+if(fixBroken(list))save();
 function save(){try{localStorage.setItem(KEY,JSON.stringify({v:1,list}));chg();return true}catch(e){toast('Máy không cho lưu, hãy bấm Sao lưu');return false}}
 function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2400)}
 const prefix=b=>String(b).split(/\s*\+\s*/)[0].split('.')[0].trim();
@@ -59,7 +67,9 @@ function card(p,as,hit){
   let h=`<div class="hrc"><div class="row"><div class="nm">${esc(p.name)}</div>${canImg(p)?`<button class="btn s" data-h="img" data-id="${p.id}">🖼 Ảnh TKB</button>`:''}<button class="btn s" data-h="edit" data-id="${p.id}">✏️ Sửa</button></div>`;
   as.forEach(a=>{const rs=rooms(a);
     h+=`<div class="hra"><span class="hrb">${esc(a.b)||'Chưa có toà'}</span><span>${esc(floorText(a.f))}</span></div>`;
-    h+=rs.length?`<div class="hrr">${rs.map(r=>`<i${hit&&hit(r)?' class="hit"':''}>${esc(r)}</i>`).join('')}</div>`:`<div class="mut" style="margin-top:4px">Chưa nhập phòng học</div>`});
+    h+=rs.length?`<div class="hrr">${rs.map(r=>`<i${hit&&hit(r)?' class="hit"':''}>${esc(r)}</i>`).join('')}</div>`:`<div class="mut" style="margin-top:4px">Chưa nhập phòng học</div>`;
+    const co=(a.f||a.r)?list.filter(o=>o.id!==p.id&&o.as.some(z=>z.b===a.b&&String(z.f).trim()===String(a.f).trim()&&String(z.r).trim()===String(a.r).trim())):[];
+    if(co.length)h+=`<div style="margin-top:6px;font-size:14.5px;font-weight:600">👥 Làm chung: ${esc(co.map(o=>o.name).join(', '))}</div>`});
   const t=tel(p.phone);
   h+=`<div class="hrp">`+(t?`<b>📞 ${esc(p.phone)}</b><button class="btn s" data-h="copy" data-id="${p.id}">Chép</button><a class="btn s p" href="tel:${esc(t)}">Gọi SIM</a><a class="btn s zl" href="https://zalo.me/${esc(zalo(p.phone))}" target="_blank" rel="noopener">Zalo</a>`
     :`<span class="mut" style="flex:1">Chưa có số điện thoại</span><button class="btn s" data-h="edit" data-id="${p.id}">＋ Thêm SĐT</button>`)+`</div></div>`;
@@ -102,7 +112,8 @@ function drawEd(){
   ${d.as.map((a,i)=>`<div class="sec"><div class="row"><h3 class="sp" style="margin:0">Khu vực ${i+1}</h3>${d.as.length>1?`<button class="btn s d" data-x="dela" data-i="${i}">Bỏ</button>`:''}</div>
    <div class="g2" style="margin-top:8px"><div><label>Toà nhà</label><input class="in" data-a="b" data-i="${i}" list="hrB" value="${esc(a.b)}"></div><div><label>Tầng</label><input class="in" data-a="f" data-i="${i}" value="${esc(a.f)}" placeholder="vd: Trệt, 1, 2"></div></div>
    <label style="margin-top:10px">Phòng học phụ trách</label><textarea class="in" rows="3" data-a="r" data-i="${i}" placeholder="vd: 101, 102, 201-205">${esc(a.r)}</textarea>
-   <div class="mut" data-pv="${i}"></div></div>`).join('')}
+   <div class="mut" data-pv="${i}"></div>
+   <label style="margin-top:10px">Làm chung với (tuỳ chọn)</label><select class="in" data-a="co" data-i="${i}"><option value="">Làm một mình</option>${list.filter(o=>o.id!==d.id).slice().sort((x,y)=>x.name.localeCompare(y.name,'vi')).map(o=>`<option value="${esc(o.id)}"${a.co===o.id?' selected':''}>${esc(o.name)}</option>`).join('')}</select></div>`).join('')}
   <datalist id="hrB">${buildings().map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
   <div style="margin:10px 14px;display:grid;gap:8px"><button class="btn" data-x="adda">＋ Thêm khu vực khác</button>${d.isNew?'':'<button class="btn d" data-x="del">Xoá nhân viên này</button>'}</div><div style="height:40px"></div>`;
   d.as.forEach((a,i)=>preview(i));
@@ -120,6 +131,8 @@ ed.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)retur
   else if(k==='save'){const name=draft.name.trim();if(!name)return toast('Hãy nhập tên nhân viên');
     const p={id:draft.id,name,phone:draft.phone.trim(),as:draft.as.map(a=>({b:a.b.trim(),f:a.f.trim(),r:a.r.trim()})).filter(a=>a.b||a.f||a.r)};
     const i=list.findIndex(x=>x.id===p.id);if(i<0)list.push(p);else list[i]=p;
+    draft.as.forEach(a=>{if(!a.co)return;const o=list.find(x=>x.id===a.co),n={b:a.b.trim(),f:a.f.trim(),r:a.r.trim()};
+      if(o&&(n.b||n.f||n.r)&&!o.as.some(z=>z.b===n.b&&z.f===n.f&&z.r===n.r))o.as.push(n)});
     const ok=save();close();render();if(ok)toast('Đã lưu '+name)}});
 const PKEY='ns-ps',psEl=document.getElementById('hrPs');
 let ps=[];try{const x=JSON.parse(ls(PKEY));if(Array.isArray(x))ps=x}catch(e){}
