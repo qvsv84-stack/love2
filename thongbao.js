@@ -26,7 +26,13 @@ const SRC=()=>[
   ...(sheetUrl(cfg.sheet)?[{id:'gs',name:'Google Sheet',url:sheetUrl(cfg.sheet),kind:'csv'}]:[])
 ];
 
-/* ---------- đọc dữ liệu thành danh sách mục {k,h,l} ---------- */
+/* ---------- đọc dữ liệu thành danh sách mục {k:{h,d}}; d = các trường phẳng để so cũ/mới ---------- */
+const VOL=/(^|\.)(updated|fetched|generated|cached|timestamp|ts)(_?at|_?on)?$/i; /* trường tự đổi mỗi lần gọi: bỏ qua */
+const cut=v=>{v=v==null?'':String(v).trim();return v.length>80?v.slice(0,79)+'…':v};
+function flat(o,p,out){
+  if(o&&typeof o==='object'&&!Array.isArray(o)){for(const k in o)flat(o[k],p?p+'.'+k:k,out)}
+  else if(!VOL.test(p))out[p||'giá trị']=cut(Array.isArray(o)?JSON.stringify(o):o);
+  return out}
 function csv(t){const rows=[];let r=[],c='',q=false;
   for(let i=0;i<t.length;i++){const ch=t[i];
     if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
@@ -34,34 +40,48 @@ function csv(t){const rows=[];let r=[],c='',q=false;
     else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);rows.push(r);r=[];c=''}
     else c+=ch}
   if(c||r.length){r.push(c);rows.push(r)}return rows}
-const lab=a=>a.filter(x=>x!==''&&x!=null&&typeof x!=='object').slice(0,3).join(' · ').slice(0,50);
+const lab=d=>Object.values(d).filter(x=>x!=='').slice(0,3).join(' · ').slice(0,60)||'(trống)';
 const IDS=['id','ID','Id','_id','bookingId','booking_id','maPhieu','code'];
-function stable(o){return JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v)}
 function itemsOf(text,kind){
-  let arr,mk;
-  if(kind==='csv'){arr=csv(text).filter(r=>r.some(x=>x.trim()!==''));mk=r=>({s:r.join('\u0001'),l:lab(r.map(x=>x.trim()))})}
-  else{
-    const j=JSON.parse(text);
+  let it; /* it = [{s:chuỗi để băm, d:trường phẳng, o:gốc}] */
+  if(kind==='csv'){
+    const rows=csv(text).filter(r=>r.some(x=>x.trim()!=='')),hd=rows.shift()||[];
+    const names=hd.map((x,i)=>x.trim()||'Cột '+(i+1));
+    it=rows.map(r=>{const d={};r.forEach((x,i)=>d[names[i]||'Cột '+(i+1)]=cut(x));return{s:r.map(x=>x.trim()).join('\u0001'),d}});
+  }else{
+    const j=JSON.parse(text);let arr;
     if(Array.isArray(j))arr=j;
     else if(j&&typeof j==='object'){const ks=Object.keys(j).filter(k=>Array.isArray(j[k]));
-      arr=ks.length?ks.flatMap(k=>j[k]):Object.keys(j).filter(k=>!/^(updated|fetched|generated|cached|now|timestamp|ts)/i.test(k)).map(k=>({_k:k,v:j[k]}))}
+      arr=ks.length?ks.flatMap(k=>j[k]):Object.keys(j).filter(k=>!VOL.test(k)).map(k=>({[k]:j[k]}))}
     else arr=[j];
-    mk=o=>({s:stable(o),l:o&&typeof o==='object'?lab(Object.values(o)):String(o).slice(0,50),o})}
-  const it=arr.map(mk);
-  const idf=kind==='json'&&it.length&&IDS.find(f=>it.every(x=>x.o&&typeof x.o==='object'&&x.o[f]!=null));
+    it=arr.map(o=>{const d=flat(o,'',{});return{s:JSON.stringify(d),d,o}});
+  }
   const map={},seen={};let useId=false;
-  if(idf){const ids=it.map(x=>String(x.o[idf]));useId=new Set(ids).size===ids.length;if(useId)it.forEach((x,i)=>{map[ids[i]]={h:hash(x.s),l:x.l}})}
-  if(!useId)it.forEach(x=>{const h=hash(x.s);seen[h]=(seen[h]||0)+1;map[h+'#'+seen[h]]={h,l:x.l}});
+  const idf=kind==='json'&&it.length&&IDS.find(f=>it.every(x=>x.o&&typeof x.o==='object'&&x.o[f]!=null));
+  if(idf){const ids=it.map(x=>String(x.o[idf]));useId=new Set(ids).size===ids.length;if(useId)it.forEach((x,i)=>{map[ids[i]]={h:hash(x.s),d:x.d}})}
+  if(!useId)it.forEach(x=>{const h=hash(x.s);seen[h]=(seen[h]||0)+1;map[h+'#'+seen[h]]={h,d:x.d}});
   return {map,useId};
 }
+/* khác biệt từng trường: [[tên trường, cũ, mới], …] */
+function fdiff(o,n){const f=[];for(const k of new Set([...Object.keys(o),...Object.keys(n)]))if((o[k]||'')!==(n[k]||''))f.push([k,o[k]||'',n[k]||'']);return f}
+const pairs=d=>Object.entries(d).filter(x=>x[1]!=='').slice(0,4);
 function diff(old,cur,useId){
-  let a=[],r=0,c=0;
-  for(const k in cur){if(!(k in old))a.push(cur[k].l);else if(old[k]!==cur[k].h)c++}
-  for(const k in old)if(!(k in cur))r++;
-  if(!useId){const m=Math.min(a.length,r);c=m;r-=m;a=a.slice(m)} /* không có mã: một dòng sửa = 1 xoá + 1 thêm */
-  return {a,r,c};
+  const A=[],R=[],ch=[];
+  for(const k in cur){if(!(k in old))A.push(cur[k].d);else if(old[k].h!==cur[k].h)ch.push({k:'c',l:lab(cur[k].d),f:fdiff(old[k].d,cur[k].d)})}
+  for(const k in old)if(!(k in cur))R.push(old[k].d);
+  if(!useId&&A.length&&R.length){ /* không có mã: ghép dòng xoá với dòng thêm giống nhất (≥ một nửa số ô) = dòng đã sửa */
+    const sc=[];R.forEach((r,i)=>A.forEach((a,j)=>{let s=0;for(const k in a)if(a[k]!==''&&a[k]===r[k])s++;const n=Math.max(pairs(a).length,pairs(r).length,1);if(s*2>=n&&s>0)sc.push([s,i,j])}));
+    sc.sort((x,y)=>y[0]-x[0]);const ur=new Set(),ua=new Set();
+    for(const[,i,j]of sc){if(ur.has(i)||ua.has(j))continue;ur.add(i);ua.add(j);ch.push({k:'c',l:lab(A[j]),f:fdiff(R[i],A[j])})}
+    for(let i=R.length-1;i>=0;i--)if(ur.has(i))R.splice(i,1);
+    for(let j=A.length-1;j>=0;j--)if(ua.has(j))A.splice(j,1);
+  }
+  A.forEach(d=>ch.push({k:'a',l:lab(d),f:pairs(d)}));
+  R.forEach(d=>ch.push({k:'r',l:lab(d),f:pairs(d)}));
+  return ch;
 }
-function msg(d){const p=[];if(d.a.length)p.push('+'+d.a.length+' mới');if(d.c)p.push(d.c+' đổi');if(d.r)p.push(d.r+' bị xoá');return p.join(', ')}
+function msg(ch){const n=k=>ch.filter(x=>x.k===k).length,p=[];if(n('a'))p.push('+'+n('a')+' mới');if(n('c'))p.push(n('c')+' đổi');if(n('r'))p.push(n('r')+' bị xoá');return p.join(', ')}
+const brief=c=>c.k==='c'?c.l+' — '+(c.f[0]?c.f[0][0]+': '+(c.f[0][1]||'trống')+' → '+(c.f[0][2]||'trống'):'nội dung đổi'):(c.k==='a'?'Mới: ':'Xoá: ')+c.l;
 
 /* ---------- kiểm tra một nguồn ---------- */
 async function check(s){
@@ -69,29 +89,29 @@ async function check(s){
   try{
     const r=await fetch(s.url,{cache:'no-store',signal:ac.signal});
     if(!r.ok)throw new Error('HTTP '+r.status);
-    const tx=await r.text();
+    const tx=await r.text(),th=hash(tx),old=base[s.id];
     if(s.kind==='csv'&&/^\s*<(!doctype|html)/i.test(tx))throw new Error('Sheet chưa chia sẻ công khai (Bất kỳ ai có link đều xem được)');
-    const cur=itemsOf(tx,s.kind),old=base[s.id];
-    const flat={};for(const k in cur.map)flat[k]=cur.map[k].h;
     st[s.id]={t:Date.now()};
-    if(old&&old.u===cur.useId){
-      const d=diff(old.m,cur.map,cur.useId);
-      if(d.a.length||d.r||d.c){
-        const m=msg(d);log.unshift({t:Date.now(),n:s.name,m,x:d.a.slice(0,3)});log=log.slice(0,30);if(sh.hidden)unseen++;
-        LW('wt-log',log);LW('wt-unseen',unseen);alert_(s.name+': '+m,d.a[0]);badge();draw()}
+    if(old&&old.th===th)return; /* nội dung y hệt: khỏi so sánh */
+    const cur=itemsOf(tx,s.kind);
+    if(old&&old.v===2&&old.u===cur.useId){
+      const ch=diff(old.m,cur.map,cur.useId);
+      if(ch.length){
+        const m=msg(ch);log.unshift({t:Date.now(),n:s.name,m,ch:ch.slice(0,15),more:Math.max(0,ch.length-15)});log=log.slice(0,20);if(sh.hidden)unseen++;
+        LW('wt-log',log);LW('wt-unseen',unseen);alert_(s.name+': '+m+'\n'+brief(ch[0])+(ch.length>1?'\n…và '+(ch.length-1)+' mục nữa':''),'');badge();draw()}
     }
-    base[s.id]={m:flat,u:cur.useId};LW('wt-base',base);
+    base[s.id]={v:2,th,m:cur.map,u:cur.useId};LW('wt-base',base);
   }catch(e){st[s.id]={t:Date.now(),e:e.name==='AbortError'?'quá thời gian chờ':(e.message||String(e))}}
   finally{clearTimeout(to)}
 }
 let busy=false,last=0;
 async function run(){
   if(busy||!navigator.onLine)return;busy=true;last=Date.now();
-  try{for(const s of SRC())await check(s)}finally{busy=false;draw()}
+  try{await Promise.all(SRC().map(check))}finally{busy=false;draw()}
 }
 
 /* ---------- thông báo ---------- */
-function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),7000)}
+function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.style.whiteSpace='pre-line';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),7000)}
 function alert_(t,ex){
   toast('🔔 '+t);
   if(notif&&document.hidden&&window.Notification&&Notification.permission==='granted'){try{new Notification('Bảng công',{body:t+(ex?'\n'+ex:'')})}catch(e){}}
@@ -99,7 +119,7 @@ function alert_(t,ex){
 
 /* ---------- giao diện ---------- */
 const css=document.createElement('style');
-css.textContent='#nav .wbtn{flex:0 0 34px;padding:7px 0;font-size:16px;position:relative}#nav .wbtn b{position:absolute;right:-1px;top:-3px;min-width:16px;height:16px;border-radius:8px;background:#dc2626;color:#fff;font-size:11px;line-height:16px;padding:0 3px;font-weight:700}#wtS .it{padding:9px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.45}#wtS .it:first-child{border-top:0}#wtS .mut{font-size:14px}#wtS .er{color:var(--cn)}#wtS .btn{min-height:46px;font-size:16px}';
+css.textContent='#nav .wbtn{flex:0 0 34px;padding:7px 0;font-size:16px;position:relative}#nav .wbtn b{position:absolute;right:-1px;top:-3px;min-width:16px;height:16px;border-radius:8px;background:#dc2626;color:#fff;font-size:11px;line-height:16px;padding:0 3px;font-weight:700}#wtS .it{padding:9px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.45}#wtS .it:first-child{border-top:0}#wtS .mut{font-size:14px}#wtS .fl{font-size:15px;margin:2px 0 0 18px;word-break:break-word}#wtS .ok{color:var(--pri)}#wtS .no{color:var(--cn)}#wtS s{color:var(--mut)}#wtS summary{min-height:44px;display:flex;align-items:center;cursor:pointer}#wtS .er{color:var(--cn)}#wtS .btn{min-height:46px;font-size:16px}';
 document.head.appendChild(css);
 const nav=document.getElementById('nav')||document.body;
 const bt=document.createElement('button');bt.type='button';bt.className='wbtn';bt.setAttribute('aria-label','Thông báo thay đổi dữ liệu');nav.appendChild(bt);
@@ -118,7 +138,7 @@ function draw(){
   +'<button class="btn p" id="wtSave" type="button" style="width:100%">Lưu link</button></div>'
   +'<div class="sec"><h3>Thông báo của máy</h3><button class="btn" id="wtN" type="button" style="width:100%">'+(notif?'Đang BẬT — chạm để tắt':'Đang TẮT — chạm để bật')+'</button>'
   +'<p class="mut">Chỉ báo khi app đang chạy ngầm. App đóng hẳn thì không báo được; mở lại sẽ kiểm tra ngay.</p></div>'
-  +'<div class="sec"><h3>Lịch sử thay đổi</h3>'+(log.length?log.map(l=>'<div class="it"><b>'+esc(l.n)+'</b>: '+esc(l.m)+'<div class="mut">'+hm(l.t)+(l.x&&l.x.length?' · '+esc(l.x.join(' | ')):'')+'</div></div>').join(''):'<div class="mut">Chưa có thay đổi nào.</div>')
+  +'<div class="sec"><h3>Lịch sử thay đổi</h3>'+(log.length?log.map((l,i)=>'<details class="it"'+(i===0?' open':'')+'><summary><span><b>'+esc(l.n)+'</b>: '+esc(l.m)+'<br><span class="mut">'+hm(l.t)+'</span></span></summary>'+l.ch.map(c=>c.k==='c'?'<div class="fl"><b>✎ '+esc(c.l)+'</b>'+c.f.map(f=>'<div class="fl" style="margin-left:14px">'+esc(f[0])+': <s>'+esc(f[1]||'trống')+'</s> → <b>'+esc(f[2]||'trống')+'</b></div>').join('')+'</div>':'<div class="fl '+(c.k==='a'?'ok':'no')+'"><b>'+(c.k==='a'?'＋ Mới: ':'－ Đã xoá: ')+esc(c.l)+'</b><div class="fl mut" style="margin-left:14px">'+esc(c.f.map(f=>f[0]+': '+f[1]).join(' | '))+'</div></div>').join('')+(l.more?'<div class="fl mut">…và '+l.more+' mục nữa</div>':'')+'</details>').join(''):'<div class="mut">Chưa có thay đổi nào.</div>')
   +'<button class="btn" id="wtClr" type="button" style="width:100%;margin-top:8px">Xoá lịch sử</button></div>';
   sh.querySelector('#wtX').onclick=()=>{sh.hidden=true};
   sh.querySelector('#wtNow').onclick=async e=>{e.target.disabled=true;await run();draw()};
