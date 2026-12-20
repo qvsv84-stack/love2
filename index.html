@@ -74,6 +74,9 @@
     <button class="b n" id="b_close">Đóng</button>
   </div>
   <div class="row">
+    <button class="b n" id="b_test">🔍 Kiểm tra key / kết nối</button>
+  </div>
+  <div class="row">
     <button class="b n" id="b_reset">Làm lại phiên</button>
     <button class="b n" id="b_forget">Xoá khán giả quen</button>
   </div>
@@ -550,7 +553,7 @@ function drawHud() {
   const col = { open: '#37d67a', connecting: '#ffb020', retry: '#ffb020', error: '#ff4d5e', idle: '#9aa', demo: '#59c3ff' }[status] || '#9aa';
   let txt = '';
   if (status === 'open' || status === 'demo') txt = (status === 'demo' ? 'DEMO ' : '') + (viewers > 0 ? `👁 ${viewers}` : '');
-  else txt = statusText || 'Chưa kết nối — nhấn giữ màn hình để cài đặt';
+  else txt = cut(statusText || 'Chưa kết nối — nhấn giữ màn hình để cài đặt', Math.floor((W - 40) / 7));
   if (status === 'open' && !txt) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(14, 14, 4, 0, 6.3); ctx.fill(); return; }
   if (!txt) return;
   ctx.font = `700 12px ${FONT}`; const w = ctx.measureText(txt).width + 30;
@@ -618,8 +621,11 @@ let ws = null, wantOn = false, retry = 0, retryTimer = 0, wakeLock = null;
 function setStatus(s, t) { status = s; statusText = t || ''; }
 
 /* đổi API key lấy token ngắn hạn (JWT) rồi mới mở WebSocket */
-async function buildUrl() {
+let curMode = 'jwt', authErr = {};          // jwt = đổi token trước; key = dùng key trực tiếp
+const usesJwt = () => cfg.urlTpl.indexOf('{jwt}') >= 0;
+async function buildUrl(mode) {
   const user = clean(cfg.user).replace(/^@/, ''), key = clean(cfg.key);
+  if (mode === 'key' && usesJwt()) return 'wss://api.tik.tools?uniqueId=' + encodeURIComponent(user) + '&apiKey=' + encodeURIComponent(key);
   let url = cfg.urlTpl.replace('{user}', encodeURIComponent(user)).replace('{key}', encodeURIComponent(key));
   if (url.indexOf('{jwt}') >= 0) {
     let r;
@@ -646,9 +652,11 @@ async function connect() {
   setStatus('connecting', 'Đang kết nối…');
   const my = ++tryId; ws = null;
   let url;
-  try { url = await buildUrl(); }
+  try { url = await buildUrl(curMode); }
   catch (e) {
     if (my !== tryId || !wantOn) return;
+    if (!e.retry && curMode === 'jwt' && usesJwt()) { authErr.jwt = e.message; curMode = 'key'; connect(); return; }   // thử cách còn lại
+    if (!e.retry && authErr.jwt) e.message += ' | ' + authErr.jwt;
     if (e.retry) { const wait = Math.min(60, 10 * Math.pow(2, retry++)); setStatus('retry', e.message + ` — thử lại sau ${wait}s`); retryTimer = setTimeout(connect, wait * 1000); }
     else { wantOn = false; setStatus('error', e.message); }
     return;
@@ -669,7 +677,11 @@ async function connect() {
     if (ws !== sock) return;
     if (!wantOn) { setStatus('idle', ''); return; }
     let wait = Math.min(120, 12 * Math.pow(2, retry++)), msg = `Mất kết nối (${ev.code}${ev.reason ? ': ' + cut(ev.reason, 40) : ''}), thử lại sau ${wait}s`;
-    if (ev.code === 4401) { wantOn = false; setStatus('error', 'Token/key bị từ chối (4401)' + (ev.reason ? ': ' + cut(ev.reason, 40) : '')); return; }
+    if (ev.code === 4401) {
+      authErr[curMode] = ev.reason || '4401';
+      if (curMode === 'jwt' && usesJwt()) { curMode = 'key'; setStatus('connecting', 'Thử cách kết nối khác…'); connect(); return; }
+      wantOn = false; setStatus('error', 'Bị từ chối (4401). token: ' + cut(authErr.jwt || '-', 30) + ' | key: ' + cut(authErr.key || '-', 30)); return;
+    }
     if (ev.code === 4404) { wait = 20; msg = 'Bạn chưa bật live — thử lại sau 20s'; }
     if (ev.code === 4429) { wait = 60; msg = 'Quá nhiều kết nối — chờ 60s'; }
     if (ev.code === 4555) { wait = 5; msg = 'Hết 2 giờ — đang nối lại'; }
@@ -738,7 +750,38 @@ $('#dbg').addEventListener('click', () => {
   const k = lastRaw['social'] ? 'social' : Object.keys(lastRaw)[0];
   $('#dbg').textContent = k ? lastRaw[k] : 'Chưa có dữ liệu.';
 });
-$('#b_connect').onclick = () => { readPanel(); panel.classList.remove('show'); clearInterval(dbgTimer); resetSession(); connect(); };
+$('#b_connect').onclick = () => { readPanel(); panel.classList.remove('show'); clearInterval(dbgTimer); resetSession(); curMode = 'jwt'; authErr = {}; retry = 0; connect(); };
+
+/* nút kiểm tra: thử từng cách và hiện kết quả thật của máy chủ */
+function testWs(url) {
+  return new Promise(res => {
+    let w, done = false, t;
+    const fin = s => { if (done) return; done = true; clearTimeout(t); try { w.close(); } catch (e) {} res(s); };
+    try { w = new WebSocket(url); } catch (e) { return res('địa chỉ lỗi'); }
+    t = setTimeout(() => fin('không phản hồi sau 8 giây'), 8000);
+    w.onopen = () => fin('MỞ ĐƯỢC ✅');
+    w.onclose = ev => fin('bị đóng, mã ' + ev.code + (ev.reason ? ': ' + ev.reason : ''));
+    w.onerror = () => {};
+  });
+}
+$('#b_test').onclick = async () => {
+  readPanel(); clearInterval(dbgTimer); disconnect();
+  const out = $('#dbg'), L = [], show = () => { out.style.whiteSpace = 'pre-wrap'; out.textContent = L.join('\n'); };
+  const user = clean(cfg.user).replace(/^@/, ''), key = clean(cfg.key);
+  L.push(`Tên: @${user}   Key: ${key.slice(0, 3)}…${key.slice(-4)} (${key.length} ký tự)`); show();
+  let token = null;
+  try {
+    const r = await fetch(API_BASE + '/authentication/jwt?apiKey=' + encodeURIComponent(key), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ allowed_creators: [user], expire_after: 600, max_websockets: 1 }) });
+    let j = null; try { j = await r.json(); } catch (e) {}
+    token = j && j.data && j.data.token;
+    L.push('1) Đổi token: HTTP ' + r.status + ' — ' + (token ? 'OK ✅' : cut(JSON.stringify(j), 160)));
+  } catch (e) { L.push('1) Đổi token: lỗi mạng hoặc bị chặn (' + cut(e.message, 40) + ')'); }
+  show();
+  L.push('2) Kết nối bằng key: ' + 'đang thử…'); show();
+  L[L.length - 1] = '2) Kết nối bằng key: ' + await testWs('wss://api.tik.tools?uniqueId=' + encodeURIComponent(user) + '&apiKey=' + encodeURIComponent(key)); show();
+  if (token) { L.push('3) Kết nối bằng token: đang thử…'); show(); L[L.length - 1] = '3) Kết nối bằng token: ' + await testWs('wss://api.tik.tools?uniqueId=' + encodeURIComponent(user) + '&jwtKey=' + encodeURIComponent(token)); show(); }
+  L.push('— Mã 4404 = key đúng nhưng bạn chưa bật live. Mã 4401 = key bị từ chối.'); show();
+};
 $('#b_disc').onclick = () => { disconnect(); updateDbg(); };
 $('#b_demo').onclick = () => { readPanel(); panel.classList.remove('show'); clearInterval(dbgTimer); resetSession(); startDemo(); };
 $('#b_close').onclick = closePanel;
