@@ -63,7 +63,7 @@
 
   <label>Địa chỉ kết nối (chỉ đổi khi nhà cung cấp đổi)</label>
   <input type="text" id="f_url" autocapitalize="off" autocorrect="off" spellcheck="false">
-  <div class="hint">Dùng {user} và {key} làm chỗ điền.</div>
+  <div class="hint">Dùng {user}, {key} và {jwt} làm chỗ điền. {jwt} là token app tự đổi từ API key.</div>
 
   <div class="row" style="margin-top:18px">
     <button class="b g" id="b_connect">▶ Kết nối</button>
@@ -98,9 +98,12 @@ const clean = s => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, 
 const cut = (s, n) => { s = clean(s); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 
 /* ===================== cấu hình ===================== */
-const DEF = { user: '', key: '', urlTpl: 'wss://api.tik.tools?uniqueId={user}&apiKey={key}',
+const API_BASE = 'https://api.tik.tools';
+const OLD_TPL = 'wss://api.tik.tools?uniqueId={user}&apiKey={key}';
+const DEF = { user: '', key: '', urlTpl: 'wss://api.tik.tools?uniqueId={user}&jwtKey={jwt}',
   title: '', goal: 10, max: 45, tts: false, hideGear: false, avatars: true };
 let cfg = Object.assign({}, DEF, store.get('phonglive.cfg', {}));
+if (cfg.urlTpl === OLD_TPL) cfg.urlTpl = DEF.urlTpl;      // bản cũ dùng key trực tiếp, nay đổi sang token
 const saveCfg = () => store.set('phonglive.cfg', cfg);
 
 let vis = store.get('phonglive.vis', {});      // khán giả quen: id -> {n,name,t}
@@ -614,19 +617,45 @@ function loop(now) {
 let ws = null, wantOn = false, retry = 0, retryTimer = 0, wakeLock = null;
 function setStatus(s, t) { status = s; statusText = t || ''; }
 
-function buildUrl() {
-  const user = clean(cfg.user).replace(/^@/, '');
-  return cfg.urlTpl.replace('{user}', encodeURIComponent(user)).replace('{key}', encodeURIComponent(clean(cfg.key)));
+/* đổi API key lấy token ngắn hạn (JWT) rồi mới mở WebSocket */
+async function buildUrl() {
+  const user = clean(cfg.user).replace(/^@/, ''), key = clean(cfg.key);
+  let url = cfg.urlTpl.replace('{user}', encodeURIComponent(user)).replace('{key}', encodeURIComponent(key));
+  if (url.indexOf('{jwt}') >= 0) {
+    let r;
+    try {
+      r = await fetch(API_BASE + '/authentication/jwt?apiKey=' + encodeURIComponent(key), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ allowed_creators: [user], expire_after: 600, max_websockets: 1 })
+      });
+    } catch (e) { const er = new Error('Không gọi được tik.tools (kiểm tra mạng)'); er.retry = true; throw er; }
+    let j = null; try { j = await r.json(); } catch (e) {}
+    const token = j && j.data && j.data.token;
+    if (!token) throw new Error('Không lấy được token (' + r.status + '): ' + cut((j && (j.message || j.error)) || 'key bị từ chối', 70));
+    url = url.replace('{jwt}', encodeURIComponent(token));
+  }
+  return url;
 }
 
-function connect() {
+let tryId = 0;
+async function connect() {
   stopDemo();
   if (!clean(cfg.user) || !clean(cfg.key)) { setStatus('error', 'Thiếu tên TikTok hoặc API key'); openPanel(); return; }
   wantOn = true; mode = 'live'; clearTimeout(retryTimer);
   try { ws && ws.close(); } catch (e) {}
   setStatus('connecting', 'Đang kết nối…');
+  const my = ++tryId; ws = null;
+  let url;
+  try { url = await buildUrl(); }
+  catch (e) {
+    if (my !== tryId || !wantOn) return;
+    if (e.retry) { const wait = Math.min(60, 10 * Math.pow(2, retry++)); setStatus('retry', e.message + ` — thử lại sau ${wait}s`); retryTimer = setTimeout(connect, wait * 1000); }
+    else { wantOn = false; setStatus('error', e.message); }
+    return;
+  }
+  if (my !== tryId || !wantOn) return;
   let sock;
-  try { sock = new WebSocket(buildUrl()); } catch (e) { setStatus('error', 'Địa chỉ kết nối không hợp lệ'); return; }
+  try { sock = new WebSocket(url); } catch (e) { setStatus('error', 'Địa chỉ kết nối không hợp lệ'); return; }
   ws = sock;
   sock.onopen = () => { retry = 0; setStatus('open', ''); keepAwake(); };
   sock.onmessage = ev => {
@@ -639,8 +668,8 @@ function connect() {
   sock.onclose = ev => {
     if (ws !== sock) return;
     if (!wantOn) { setStatus('idle', ''); return; }
-    let wait = Math.min(120, 12 * Math.pow(2, retry++)), msg = `Mất kết nối, thử lại sau ${wait}s`;
-    if (ev.code === 4401) { wantOn = false; setStatus('error', 'API key không đúng'); return; }
+    let wait = Math.min(120, 12 * Math.pow(2, retry++)), msg = `Mất kết nối (${ev.code}${ev.reason ? ': ' + cut(ev.reason, 40) : ''}), thử lại sau ${wait}s`;
+    if (ev.code === 4401) { wantOn = false; setStatus('error', 'Token/key bị từ chối (4401)' + (ev.reason ? ': ' + cut(ev.reason, 40) : '')); return; }
     if (ev.code === 4404) { wait = 20; msg = 'Bạn chưa bật live — thử lại sau 20s'; }
     if (ev.code === 4429) { wait = 60; msg = 'Quá nhiều kết nối — chờ 60s'; }
     if (ev.code === 4555) { wait = 5; msg = 'Hết 2 giờ — đang nối lại'; }
