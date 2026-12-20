@@ -89,7 +89,7 @@ function roomRow(z,i){
 function card(M,r,idxs){
   const ps=r.ps,n=ps.map(p=>p.name),title=n.length>1?n.slice(0,-1).join(', ')+' và '+n[n.length-1]:n[0],heads=[...new Set(ps.flatMap(p=>p.as.map(a=>a.b)).filter(Boolean))].join(' + '),multi=idxs.length>1;let any=false;
   const nch=idxs.reduce((a,i)=>a+r.rooms.reduce((b,z)=>b+z.ch[i].length,0),0);
-  let h=`<div class="tkc${nch?' nwc':''}"><div class="row"><div class="nm">${esc(title)}</div>${nch?`<span class="tkx">🔔 ${nch} thay đổi</span>`:''}${ps.length<2&&heads?`<span class="hrb">${esc(heads)}</span>`:''}${ps.filter(p=>NS().canImg(p)).map(p=>`<button type="button" class="btn s" data-t="img" data-id="${esc(p.id)}">🖼 ${ps.length>1?esc(p.name.split(' ').pop()):'Ảnh'}</button>`).join('')}</div>`;
+  let h=`<div class="tkc${nch?' nwc':''}"><div class="row"><div class="nm">${esc(title)}</div>${nch?`<span class="tkx">🔔 ${nch} thay đổi</span>`:''}${ps.length<2&&heads?`<span class="hrb">${esc(heads)}</span>`:''}${ps.filter(p=>NS().canImg(p)).map(p=>`<button type="button" class="btn s" data-t="img" data-id="${esc(p.id)}">🖼 ${ps.length>1?esc(p.name.split(' ').pop()):'Ảnh'}</button>`).join('')}${NS().canCopy&&NS().canCopy()?ps.filter(p=>NS().canImg(p)).map(p=>`<button type="button" class="btn s" data-t="cp" data-id="${esc(p.id)}">📋 ${ps.length>1?esc(p.name.split(' ').pop()):'Chép'}</button>`).join(''):''}</div>`;
   idxs.forEach(i=>{const rr=r.rooms.filter(z=>has(z,i));if(!rr.length)return;any=true;
     if(multi)h+=`<div class="tkw">${esc(M.days[i].l)} ${esc(M.days[i].d)}${M.days[i].iso===today?' · Hôm nay':''}</div>`;
     h+=rr.map(z=>roomRow(z,i)).join('')});
@@ -164,6 +164,7 @@ root.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)ret
   else if(k==='mode'){mode=mode==='day'?'week':'day';draw();window.scrollTo(0,0)}
   else if(k==='seen'){if(chg){chg.items={};saveChg()}draw()}
   else if(k==='ref')refresh(true);
+  else if(k==='cp'){const p=NS().people().find(x=>x.id===b.dataset.id);if(p)NS().cpImg(p)}
   else if(k==='img'){const p=NS().people().find(x=>x.id===b.dataset.id);if(p)NS().img(p)}});
 addEventListener('ns-change',()=>{if(!root.hidden)draw()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!root.hidden)refresh()});

@@ -73,7 +73,7 @@ function phoneHtml(p){const t=tel(p.phone);
   return `<div class="hrp">`+(t?`<b>📞 ${esc(p.phone)}</b><button class="btn s" data-h="copy" data-id="${p.id}">Chép</button><a class="btn s p" href="tel:${esc(t)}">Gọi SIM</a><a class="btn s zl" href="https://zalo.me/${esc(zalo(p.phone))}" target="_blank" rel="noopener">Zalo</a>`
     :`<span class="mut" style="flex:1">Chưa có số điện thoại</span><button class="btn s" data-h="edit" data-id="${p.id}">＋ Thêm SĐT</button>`)+`</div>`}
 function card(p,as,hit){
-  return `<div class="hrc"><div class="row"><div class="nm">${esc(p.name)}</div>${canImg(p)?`<button class="btn s" data-h="img" data-id="${p.id}">🖼 Ảnh TKB</button>`:''}<button class="btn s" data-h="edit" data-id="${p.id}">✏️ Sửa</button></div>`
+  return `<div class="hrc"><div class="row"><div class="nm">${esc(p.name)}</div>${canImg(p)?`<button class="btn s" data-h="img" data-id="${p.id}">🖼 Ảnh TKB</button>`:''}${canImg(p)&&canCopy()?`<button class="btn s" data-h="cpimg" data-id="${p.id}">📋 Chép ảnh</button>`:''}<button class="btn s" data-h="edit" data-id="${p.id}">✏️ Sửa</button></div>`
     +as.map(a=>areaHtml(a,hit)).join('')+phoneHtml(p)+`</div>`}
 /* nhiều người làm chung 1 khu vực: gộp thành 1 thẻ, tiêu đề "A và B", khu vực hiện 1 lần */
 function cardShared(u,hit){
@@ -82,7 +82,7 @@ function cardShared(u,hit){
     +u.ps.map(p=>{const t=tel(p.phone);
       return `<div class="hrp"><b style="flex-basis:100%;white-space:normal">${esc(p.name)}${t?' · 📞 '+esc(p.phone):''}</b>`
         +(t?`<button class="btn s" data-h="copy" data-id="${p.id}">Chép</button><a class="btn s p" href="tel:${esc(t)}">Gọi SIM</a><a class="btn s zl" href="https://zalo.me/${esc(zalo(p.phone))}" target="_blank" rel="noopener">Zalo</a>`:`<button class="btn s" data-h="edit" data-id="${p.id}">＋ SĐT</button>`)
-        +`<button class="btn s" data-h="edit" data-id="${p.id}">✏️ Sửa</button>`+(canImg(p)?`<button class="btn s" data-h="img" data-id="${p.id}">🖼 Ảnh</button>`:'')+`</div>`}).join('')+`</div>`}
+        +`<button class="btn s" data-h="edit" data-id="${p.id}">✏️ Sửa</button>`+(canImg(p)?`<button class="btn s" data-h="img" data-id="${p.id}">🖼 Ảnh</button>`:'')+(canImg(p)&&canCopy()?`<button class="btn s" data-h="cpimg" data-id="${p.id}">📋 Chép</button>`:'')+`</div>`}).join('')+`</div>`}
 const akey=a=>(String(a.f).trim()||String(a.r).trim())?[a.b,String(a.f).trim(),String(a.r).trim()].join('|'):'';
 function units(items){ /* khu vực có từ 2 người trở lên (tính trên cả danh sách) -> 1 thẻ chung */
   const by=new Map();
@@ -643,6 +643,19 @@ async function exportImgs(who){
     await deliver(fs);
   } catch(e){ toast('Không tạo được ảnh: '+(e&&e.message||e)); }
 }
+/* Chép ảnh vào bộ nhớ tạm để dán thẳng (Ctrl+V) vào Zalo PC, Messenger... mà không cần bảng chia sẻ */
+const canCopy=()=>!!(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write);
+function copyImg(p){
+  if(!canCopy())return toast('Trình duyệt này chưa cho chép ảnh, hãy dùng nút Ảnh');
+  if(!tkb){toast('Hãy nạp file thời khoá biểu (Excel) trước');tkFile.click();return}
+  if(!canImg(p))return toast('Chưa có phòng học cho '+p.name);
+  toast('Đang tạo ảnh…');
+  /* đưa Promise vào ClipboardItem ngay trong lúc bấm nút: Safari/Chrome mới cho phép ghi sau khi tạo xong ảnh */
+  const mk=(async()=>{await syncGs(true,true);return makePng(p,await getWeekMap())})();
+  navigator.clipboard.write([new ClipboardItem({'image/png':mk})])
+    .then(()=>toast('Đã chép ảnh. Mở Zalo rồi nhấn Ctrl+V (điện thoại: giữ ô chat › Dán)'))
+    .catch(async e=>{try{const b=await mk;toast('Máy không cho chép ảnh, đang tải ảnh về…');await deliver([new File([b],fileName(p),{type:'image/png'})])}catch(x){toast('Không chép được ảnh: '+(x&&x.message||x))}});
+}
 async function loadTkb(f){
   try{const t=await parseTkb(await f.arrayBuffer(),f.name);tkb=t;
     try{localStorage.setItem(TKEY,JSON.stringify(t))}catch(e){}
@@ -675,7 +688,7 @@ file.addEventListener('change',async()=>{const f=file.files[0];file.value='';if(
     save();q='';fb='';render();toast('Đã khôi phục')}catch(e){toast('File sao lưu không hợp lệ')}});
 root.addEventListener('input',e=>{if(e.target.id==='hrQ'){q=e.target.value;drawList()}});
 root.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const k=b.dataset.h,p=list.find(x=>x.id===b.dataset.id);
-  if(k==='add')open();else if(k==='edit')open(p);else if(k==='copy')copy(p.phone);else if(k==='backup')backup();else if(k==='tkb')tkFile.click();else if(k==='ps')openPs();else if(k==='img')exportImgs([p]);else if(k==='imgall')exportImgs(list);else if(k==='restore')file.click();
+  if(k==='add')open();else if(k==='edit')open(p);else if(k==='copy')copy(p.phone);else if(k==='backup')backup();else if(k==='tkb')tkFile.click();else if(k==='ps')openPs();else if(k==='img')exportImgs([p]);else if(k==='cpimg')copyImg(p);else if(k==='imgall')exportImgs(list);else if(k==='restore')file.click();
   else if(k==='fb'){fb=b.dataset.b;const x=root.querySelector('.hrf').scrollLeft;render();root.querySelector('.hrf').scrollLeft=x}});
 /* ===== Cung cấp dữ liệu cho tab Ca đêm ===== */
 const _evC={};
@@ -688,7 +701,7 @@ async function eveningRooms(iso){
   return {rooms:[...set].sort((a,b)=>a.localeCompare(b,'vi',{numeric:true})),apiOk};
 }
 const covers=(p,room)=>{if(p.as.some(a=>rooms(a).includes(room)))return true;const g=guess(room);return !!g&&p.as.some(g.ok)};
-window.NhanSu={uname,tkb:()=>tkb,ps:()=>ps,rooms,owners,floorText,syncGs,weekMap:getWeekMap,resetWeek:()=>{_wkMap=null;_wkKey=''},img:p=>exportImgs([p]),canImg,people:()=>list,eveningRooms,dayOwners:room=>owners({room}).ps,covers,refreshEvening:()=>{for(const k in _evC)delete _evC[k]}};
+window.NhanSu={cpImg:copyImg,canCopy,uname,tkb:()=>tkb,ps:()=>ps,rooms,owners,floorText,syncGs,weekMap:getWeekMap,resetWeek:()=>{_wkMap=null;_wkKey=''},img:p=>exportImgs([p]),canImg,people:()=>list,eveningRooms,dayOwners:room=>owners({room}).ps,covers,refreshEvening:()=>{for(const k in _evC)delete _evC[k]}};
 document.getElementById('nv-hr').addEventListener('click',()=>{if(!stored())list=source();render()});
 render();
 })();
