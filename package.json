@@ -1,0 +1,1 @@
+{ "name": "live-players", "version": "1.0.0", "dependencies": { "three": "0.149.0", "tiktok-live-connector": "^2.6.0", "ws": "^8.18.0" } }
