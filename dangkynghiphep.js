@@ -1,0 +1,229 @@
+/* Đơn đăng kí nghỉ phép - A4 dọc, chạy offline.
+   Dùng: <script src="dangkynghiphep.js"></script> */
+(fn => document.body ? fn() : addEventListener('DOMContentLoaded', fn))(() => {
+'use strict';
+const KEY = 'dnp.v1', S = 8; // 8 px/mm (~200 dpi)
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch {} };
+const iso = t => new Date(t).toISOString().slice(0, 10);
+const today = () => { const n = new Date(); return iso(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())); };
+const ms = s => Date.parse(s + 'T00:00:00Z');
+const vn = s => s ? s.split('-').reverse().join('/') : '';
+const blankForm = () => ({ ngay: today(), ten: '', chucvu: 'Nhân viên', tu: '', den: '', songay: '', lydo: '', bangiao: '' });
+const d = Object.assign({ noi: 'Hồ Chí Minh', giamsat: 'Lê Nguyễn Tiến Lợi', logo: '' }, blankForm(), load());
+if (!d.ten) d.ngay = today();
+
+if (!document.querySelector('meta[name=viewport]'))
+  document.head.insertAdjacentHTML('beforeend', '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">');
+document.head.insertAdjacentHTML('beforeend', `<style>
+*{box-sizing:border-box}body{margin:0;background:#eef1f5;color:#111;font:16px system-ui,sans-serif}
+#dnp{max-width:1100px;margin:auto;padding:12px 12px calc(96px + env(safe-area-inset-bottom))}
+#dnp nav{display:flex;gap:8px;margin-bottom:12px}
+#dnp button{min-height:48px;border:0;border-radius:12px;padding:0 14px;font:600 16px system-ui;background:#fff;color:#123;cursor:pointer}
+#dnp nav button{flex:1}#dnp button.on,#dnp .pri{background:#0b4f8a;color:#fff}
+#dnp section{background:#fff;border-radius:14px;padding:6px 14px 14px;margin-bottom:12px}
+#dnp label{display:block;font-weight:600;margin:10px 0 4px}
+#dnp input,#dnp textarea{width:100%;min-width:0;min-height:48px;font:16px system-ui;padding:10px;border:1px solid #99a;border-radius:10px;background:#fff;color:#111}
+#dnp input[type=date]{-webkit-appearance:none;appearance:none}
+#dnp .row{display:flex;gap:8px}#dnp .row>*{flex:1;min-width:0}
+#dnp .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#dnp .chips button{min-height:44px;min-width:44px;background:#e6eef7;font-weight:500}
+#dnp canvas{display:block;width:100%;height:auto;box-shadow:0 2px 12px #0003}
+#dnp footer{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fffe}
+#dnp footer button{flex:1;max-width:240px;background:#e6eef7}#dnp footer .pri{background:#0b4f8a}
+#msg{color:#a0001c;background:#ffe9ec;border-radius:10px;padding:10px;font-weight:600}#msg:empty{display:none}
+@media(max-width:799px){#dnp:not(.view) .pv,#dnp.view .fm{display:none}}
+@media(min-width:800px){#dnp nav{display:none}#dnp main{display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start}#dnp .pv{position:sticky;top:12px}}
+@page{size:A4 portrait;margin:0}
+@media print{body{background:#fff}#dnp{padding:0;max-width:none}#dnp nav,#dnp footer,#dnp .fm,#msg{display:none!important}#dnp main,#dnp .pv{display:block!important}#dnp canvas{width:209mm;box-shadow:none}}
+</style>`);
+
+const f = (id, label, type = 'text', extra = '') => `<label for="${id}">${label}</label><input id="${id}" type="${type}" ${extra}>`;
+const chips = (id, list) => `<div class="chips" data-for="${id}">${list.map(v => `<button type="button">${v}</button>`).join('')}</div>`;
+const root = document.createElement('div');
+root.id = 'dnp';
+root.innerHTML = `
+<nav><button data-tab="" class="on">Điền đơn</button><button data-tab="view">Xem đơn</button></nav>
+<p id="msg" role="alert"></p>
+<main><div class="fm">
+<section>${f('ten', 'Họ và tên', 'text', 'autocapitalize="words"')}
+${f('chucvu', 'Chức vụ')}${chips('chucvu', ['Nhân viên', 'Tổ trưởng', 'Giám sát'])}</section>
+<section><div class="row"><div>${f('tu', 'Từ ngày', 'date')}</div><div>${f('den', 'Đến ngày', 'date')}</div></div>
+${f('songay', 'Số ngày nghỉ', 'number', 'min="0.5" step="0.5" inputmode="decimal"')}${chips('songay', [1, 2, 3, 5, 6])}
+<label for="lydo">Lí do nghỉ</label><textarea id="lydo" rows="2" maxlength="180"></textarea>
+${chips('lydo', ['Nghỉ về quê có việc', 'Nghỉ việc gia đình', 'Nghỉ khám bệnh'])}
+${f('bangiao', 'Bàn giao công việc cho')}</section>
+<section><div class="row"><div>${f('noi', 'Nơi lập')}</div><div>${f('ngay', 'Ngày làm đơn', 'date')}</div></div>
+${f('giamsat', 'Tổ trưởng / Giám sát')}
+<label for="file">Logo công ty</label><input id="file" type="file" accept="image/*">
+<div class="chips"><button id="moi" type="button">Viết đơn mới</button></div></section></div>
+<div class="pv"><canvas width="1680" height="2376" aria-label="Xem trước đơn"></canvas></div></main>
+<footer><button class="pri" data-act="pdf">Lưu PDF</button><button data-act="png">Lưu ảnh</button><button data-act="in">In</button></footer>`;
+document.body.appendChild(root);
+
+const $ = id => root.querySelector('#' + id);
+const ids = ['ten', 'chucvu', 'tu', 'den', 'songay', 'lydo', 'bangiao', 'noi', 'ngay', 'giamsat'];
+const cv = root.querySelector('canvas'), c = cv.getContext('2d');
+let logo = null;
+
+/* ---------- Vẽ đơn (đơn vị mm; lề trái 30, phải 15, trên 20) ---------- */
+function T(s, x, y, { pt = 13.5, b, i, al = 'left', max, u } = {}) {
+  c.font = `${i ? 'italic ' : ''}${b ? 'bold ' : ''}${pt * .3528 * S}px "Times New Roman",Tinos,"Liberation Serif",serif`;
+  c.textAlign = al;
+  c.fillText(s, x * S, y * S, max && max * S);
+  const w = c.measureText(s).width / S;
+  if (u) c.fillRect(x * S, (y + 1) * S, w * S, 2);
+  return max ? Math.min(w, max) : w;
+}
+function dots(x1, x2, y) {
+  c.setLineDash([3, 7]); c.lineWidth = 3; c.beginPath();
+  c.moveTo(x1 * S, (y + 1.2) * S); c.lineTo(x2 * S, (y + 1.2) * S); c.stroke(); c.setLineDash([]);
+}
+function wrap(s, width) {
+  const out = []; let line = '';
+  for (const w of s.split(/\s+/).filter(Boolean)) {
+    const t = line ? line + ' ' + w : w;
+    if (line && c.measureText(t).width > width * S) { out.push(line); line = w; } else line = t;
+  }
+  return line ? [...out, line] : out;
+}
+function draw() {
+  c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
+  c.fillStyle = c.strokeStyle = '#000';
+  if (logo) { // khung logo 36x25mm, giữ đúng tỉ lệ ảnh
+    const k = Math.min(36 / logo.width, 25 / logo.height), w = logo.width * k, h = logo.height * k;
+    c.drawImage(logo, (54 - w / 2) * S, (33 - h / 2) * S, w * S, h * S);
+  }
+  const C = { al: 'center' };
+  T('CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM', 140, 25, { ...C, pt: 12.5, b: 1, max: 108 });
+  T('Độc lập - Tự do - Hạnh phúc', 140, 31.5, { ...C, b: 1 });
+  T('--------------o0o--------------', 140, 37.5, C);
+  const [y, m, day] = d.ngay ? d.ngay.split('-') : ['......', '....', '....'];
+  T(`${d.noi || '..........'}, ngày ${day} tháng ${m} năm ${y}`, 140, 46, { ...C, i: 1, pt: 13, max: 108 });
+  T('ĐĂNG KÍ NGHỈ PHÉP', 112.5, 62, { ...C, pt: 16, b: 1 });
+  T('Kính gửi:', 30, 75, { b: 1, u: 1 });
+  ['- Tổng Giám Đốc Công ty TNHH Dịch vụ Sky One', '- Phòng Nhân sự', '- Phòng Điều hành']
+    .forEach((s, k) => T(s, 52, 75 + k * 8, { b: 1 }));
+  let x;
+  const blank = (v, w, yy) => { dots(x, x + w, yy); T(v, x + w / 2, yy, { al: 'center', b: 1, max: w - 1 }); x += w + 1; };
+  const txt = (s, yy) => { x += T(s, x, yy) + 1; };
+  const row = (label, val, yy) => { T(label, 30, yy); dots(64, 195, yy); T(val, 66, yy, { b: 1, max: 127 }); };
+  row('Họ và tên:', d.ten, 105);
+  row('Chức vụ:', d.chucvu, 114);
+  T('Xin nghỉ:', 30, 123); x = 64;
+  blank(d.songay ? String(d.songay).padStart(2, '0').replace('.', ',') : '', 12, 123);
+  txt('ngày. Từ ngày', 123); blank(vn(d.tu), 29, 123);
+  txt('đến ngày', 123); blank(vn(d.den), 195 - x, 123);
+  T('Lí do nghỉ:', 30, 132);
+  T('', 0, 0, { b: 1 });
+  const L = wrap(d.lydo, 127);
+  if (L.length > 3) L.splice(2, L.length, L.slice(2).join(' '));
+  [0, 1, 2].forEach(k => { dots(64, 195, 132 + k * 9); if (L[k]) T(L[k], 66, 132 + k * 9, { b: 1, max: 127 }); });
+  T('Cam kết:', 30, 163, { b: 1, u: 1 });
+  x = 30; txt('1. Có sự cố trong ngày bàn giao cho:', 172); blank(d.bangiao, 173 - x, 172); txt('giải quyết.', 172);
+  T('', 0, 0);
+  wrap('2. Nếu để xảy ra bất cứ vấn đề gì ở công việc mà tôi đang quản lý. Tôi xin chịu mọi hình thức kỷ luật công ty đưa ra.', 164)
+    .forEach((s, k) => T(s, 30, 181 + k * 8, { max: 165 }));
+  [['NGƯỜI ĐĂNG KÝ', d.ten], ['TỔ TRƯỞNG/ GIÁM SÁT', d.giamsat], ['GIÁM ĐỐC ĐIỀU HÀNH', '']].forEach(([h, n], k) => {
+    const cx = 57.5 + k * 55;
+    T(h, cx, 206, { ...C, b: 1, pt: 12, max: 53 });
+    T(n, cx, 236, { ...C, b: 1, max: 53 });
+  });
+}
+
+/* ---------- Dữ liệu ---------- */
+const dateError = () => d.tu && d.den && d.den < d.tu
+  ? `Đến ngày (${vn(d.den)}) đang trước Từ ngày (${vn(d.tu)}). Kiểm tra lại tháng, năm.` : '';
+function check() {
+  const miss = [['ten', 'họ tên'], ['chucvu', 'chức vụ'], ['tu', 'từ ngày'], ['den', 'đến ngày'], ['songay', 'số ngày'], ['lydo', 'lí do']]
+    .filter(([k]) => !String(d[k]).trim()).map(a => a[1]);
+  return dateError() || (miss.length ? 'Còn thiếu: ' + miss.join(', ') + '.' : '');
+}
+function refresh(active) {
+  ids.forEach(k => { if (k !== active) $(k).value = d[k]; });
+  $('msg').textContent = dateError();
+  draw(); save();
+}
+function set(k, v, typing) {
+  d[k] = v;
+  // Số ngày <-> Đến ngày tự tính (ngày theo lịch)
+  if ((k === 'songay' || k === 'tu') && d.tu && +d.songay > 0) d.den = iso(ms(d.tu) + (Math.ceil(d.songay) - 1) * 864e5);
+  else if ((k === 'den' || k === 'tu') && d.tu && d.den) d.songay = d.den >= d.tu ? (ms(d.den) - ms(d.tu)) / 864e5 + 1 : '';
+  refresh(typing ? k : null);
+}
+function tab(v) {
+  root.className = v;
+  root.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === v));
+}
+
+/* ---------- Logo: tự cắt viền trắng / trong suốt ---------- */
+function trim(im) {
+  const k = Math.min(1, 600 / Math.max(im.width, im.height)), a = document.createElement('canvas');
+  const W = a.width = Math.round(im.width * k) || 1, H = a.height = Math.round(im.height * k) || 1;
+  const g = a.getContext('2d'); g.drawImage(im, 0, 0, W, H);
+  const p = g.getImageData(0, 0, W, H).data;
+  let l = W, t = H, r = -1, b = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4;
+    if (p[i + 3] > 20 && p[i] + p[i + 1] + p[i + 2] < 690) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
+  }
+  if (r < 0) return a.toDataURL();
+  const o = document.createElement('canvas'); o.width = r - l + 1; o.height = b - t + 1;
+  o.getContext('2d').drawImage(a, l, t, o.width, o.height, 0, 0, o.width, o.height);
+  return o.toDataURL();
+}
+function showLogo() {
+  if (!d.logo) return refresh();
+  const im = new Image(); im.onload = () => { logo = im; refresh(); }; im.src = d.logo;
+}
+$('file').onchange = e => {
+  const file = e.target.files[0]; if (!file) return;
+  const url = URL.createObjectURL(file), im = new Image();
+  im.onload = () => { d.logo = trim(im); URL.revokeObjectURL(url); showLogo(); };
+  im.onerror = () => { $('msg').textContent = 'Không đọc được ảnh logo, hãy chọn ảnh PNG hoặc JPG.'; };
+  im.src = url;
+};
+
+/* ---------- Xuất ---------- */
+function makePDF(jpg) {
+  const parts = [], off = []; let len = 0;
+  const add = x => { const u = typeof x === 'string' ? new TextEncoder().encode(x) : x; parts.push(u); len += u.length; };
+  const content = 'q 595.28 0 0 841.89 0 0 cm /I Do Q';
+  add('%PDF-1.4\n');
+  [['<</Type/Catalog/Pages 2 0 R>>'], ['<</Type/Pages/Kids[3 0 R]/Count 1>>'],
+    ['<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>'],
+    [`<</Type/XObject/Subtype/Image/Width ${cv.width}/Height ${cv.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>stream\n`, jpg, '\nendstream'],
+    [`<</Length ${content.length}>>stream\n${content}\nendstream`]
+  ].forEach((o, i) => { off.push(len); add(`${i + 1} 0 obj\n`); o.forEach(add); add('\nendobj\n'); });
+  const start = len;
+  add(`xref\n0 6\n0000000000 65535 f \n${off.map(n => String(n).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${start}\n%%EOF`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+function out(act) {
+  const err = check();
+  if (err) { tab(''); $('msg').textContent = err; scrollTo(0, 0); return; }
+  draw();
+  if (act === 'in') return print();
+  const pdf = act === 'pdf', type = pdf ? 'image/jpeg' : 'image/png';
+  const bytes = Uint8Array.from(atob(cv.toDataURL(type, .95).split(',')[1]), ch => ch.charCodeAt(0));
+  const blob = pdf ? makePDF(bytes) : new Blob([bytes], { type });
+  const slug = d.ten.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^a-zA-Z0-9]/g, '');
+  const file = new File([blob], `DonNghiPhep_${slug}_${vn(d.tu).replace(/\//g, '-')}.${act}`, { type: blob.type });
+  const download = () => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  };
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] }))
+    navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') download(); });
+  else download();
+}
+
+root.addEventListener('input', e => { if (ids.includes(e.target.id)) set(e.target.id, e.target.value, true); });
+root.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.parentNode.dataset.for) set(b.parentNode.dataset.for, b.textContent);
+  else if ('tab' in b.dataset) tab(b.dataset.tab);
+  else if (b.id === 'moi') { if (confirm('Xoá nội dung để viết đơn mới?')) { Object.assign(d, blankForm()); refresh(); scrollTo(0, 0); } }
+  else if (b.dataset.act) out(b.dataset.act);
+});
+showLogo();
+});
