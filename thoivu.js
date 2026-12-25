@@ -1,9 +1,9 @@
 /* =====================================================================
  *  thoivu.js — LÝ LỊCH TRÍCH NGANG NHÂN VIÊN THỜI VỤ
  *  - Bản dọc A4, căn lề theo Nghị định 30/2020/NĐ-CP
- *    (trên 20mm, dưới 20mm, trái 30mm, phải 15mm)
  *  - UX tối ưu nhập liệu trên điện thoại
  *  - Xuất PDF / Ảnh / Chia sẻ
+ *  - Chữ ký tay (canvas) cho Người tuyển dụng + Nhân viên
  *  - Tích hợp dạng module: gọi window.ThoiVu.show() / .hide()
  * ===================================================================== */
 (function () {
@@ -101,7 +101,8 @@
     'hoTen', 'ngaySinh', 'sdt', 'cccd', 'ngayCap', 'noiCap',
     'diaChi', 'ngayVao', 'lyDo',
     'mucLuong', 'gioLam', 'soNgay',
-    'thoiGianTT', 'stk', 'nganHang', 'stkUQ', 'tenTK', 'nganHangUQ', 'sdtUQ'
+    'thoiGianTT', 'stk', 'nganHang', 'stkUQ', 'tenTK', 'nganHangUQ', 'sdtUQ',
+    'sigTD', 'sigNV'
   ];
 
   var state = {};
@@ -277,6 +278,28 @@
 }
 #tvApp .tv-suffix .tv-input { padding-right: 56px; }
 
+/* ---------- Signature form item ---------- */
+#tvApp .tv-sig-form-item {
+  display: flex; flex-direction: column;
+}
+#tvApp .tv-sig-thumb {
+  margin-top: 8px;
+  background: #fff;
+  border: 1px solid var(--tv-line);
+  border-radius: 8px;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+}
+#tvApp .tv-sig-thumb img {
+  max-height: 48px;
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
 /* ---------- Preview ---------- */
 #tvApp .tv-preview-scroll {
   overflow: hidden;
@@ -284,12 +307,11 @@
   display: flex; justify-content: center;
 }
 #tvApp .tv-page-wrap {
-  flex: 0 0 auto;                 /* KHÔNG cho flex-shrink co lại */
+  flex: 0 0 auto;
   transform-origin: top left;
   background: #fff;
   border-radius: 2px;
   box-shadow: 0 6px 30px rgba(15, 23, 42, .16);
-  /* overflow: hidden — để chắc chắn không tràn khung */
   overflow: hidden;
 }
 #tvApp .tv-page-note {
@@ -309,8 +331,6 @@
   line-height: 1.42;
   text-align: justify;
   -webkit-font-smoothing: antialiased;
-
-  /* Transform được đặt trên CHÍNH trang này */
   transform-origin: top left;
   will-change: transform;
 }
@@ -356,7 +376,26 @@
 #tvApp .tv-sign-col { width: 46%; }
 #tvApp .tv-sign-title { font-weight: bold; font-size: 13pt; line-height: 1.3; }
 #tvApp .tv-sign-note { font-style: italic; font-size: 11.5pt; margin-top: 2px; }
-#tvApp .tv-sign-space { height: 92px; }
+#tvApp .tv-sign-space {
+  height: 92px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 4px 0;
+}
+#tvApp .tv-sig-img {
+  max-height: 78px;
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+#tvApp .tv-sign-name {
+  font-size: 13pt;
+  font-weight: bold;
+  text-align: center;
+  min-height: 1.5em;
+  margin-top: 4px;
+}
 
 /* ---------- Bottom actions ---------- */
 #tvApp .tv-actions {
@@ -387,6 +426,81 @@
 #tvApp .tv-btn--ghost { background: #fff; border: 1px solid var(--tv-line); color: #334155; }
 #tvApp .tv-btn--soft { background: #dbeafe; color: #1d4ed8; }
 #tvApp .tv-btn--icon { flex: 0 0 52px; padding: 12px 0; font-size: 16px; }
+
+/* ---------- Signature Modal ---------- */
+#tvApp .tv-sig-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, .55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: tvFadeIn .2s ease;
+}
+#tvApp .tv-sig-modal[hidden] { display: none !important; }
+@keyframes tvFadeIn { from { opacity: 0; } }
+#tvApp .tv-sig-modal-inner {
+  background: #fff;
+  border-radius: 16px;
+  padding: 16px;
+  width: 100%;
+  max-width: 520px;
+  box-shadow: 0 20px 60px rgba(15, 23, 42, .35);
+  animation: tvPopIn .25s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes tvPopIn {
+  from { transform: translateY(16px); opacity: 0; }
+}
+#tvApp .tv-sig-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+#tvApp .tv-sig-modal-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+}
+#tvApp .tv-sig-close {
+  width: 40px; height: 40px;
+  border-radius: 10px; border: 0;
+  background: #f1f5f9; color: #334155;
+  font-size: 18px; cursor: pointer;
+  display: grid; place-items: center;
+}
+#tvApp .tv-sig-close:active { background: #e2e8f0; }
+#tvApp .tv-sig-canvas-wrap {
+  position: relative;
+  background: #fff;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 8px 0;
+}
+#tvApp .tv-sig-canvas-wrap canvas {
+  display: block;
+  width: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+#tvApp .tv-sig-modal-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+#tvApp .tv-sig-hint {
+  font-size: 12px;
+  color: var(--tv-muted);
+  text-align: center;
+  margin: 6px 0 0;
+}
+#tvApp.tv-sig-open {
+  overflow: hidden !important;
+}
 
 /* ---------- Toast ---------- */
 #tvApp .tv-toast {
@@ -436,10 +550,11 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  #tvApp .tv-actions, #tvApp .tv-topbar, #tvApp .tv-tabs, #tvApp .tv-toast { display: none !important; }
+  #tvApp .tv-actions, #tvApp .tv-topbar, #tvApp .tv-tabs, #tvApp .tv-toast,
+  #tvApp .tv-sig-modal { display: none !important; }
 }
 
-/* ---------- Embedded mode: phủ lên app cha, dưới topbar ---------- */
+/* ---------- Embedded mode ---------- */
 #tvApp {
   position: fixed;
   top: calc(env(safe-area-inset-top, 0px) + var(--th, 56px));
@@ -629,6 +744,25 @@
       </div>
 
       <div class="tv-sec">
+        <h3 class="tv-sec-title">4. Chữ ký</h3>
+        <div class="tv-grid">
+          <div class="tv-f tv-sig-form-item">
+            <label class="tv-label">Chữ ký người tuyển dụng</label>
+            <button type="button" class="tv-btn tv-btn--soft" data-sig-btn="TD">✍️ Ký tên</button>
+            <div class="tv-sig-thumb" data-sig-thumb="TD" hidden><img alt=""></div>
+          </div>
+          <div class="tv-f tv-sig-form-item">
+            <label class="tv-label">Chữ ký nhân viên</label>
+            <button type="button" class="tv-btn tv-btn--soft" data-sig-btn="NV">✍️ Ký tên</button>
+            <div class="tv-sig-thumb" data-sig-thumb="NV" hidden><img alt=""></div>
+          </div>
+        </div>
+        <div class="tv-hint" style="margin-top:10px">
+          Ký trực tiếp bằng ngón tay / bút cảm ứng. Chữ ký sẽ được in lên phiếu A4 và lưu cùng dữ liệu.
+        </div>
+      </div>
+
+      <div class="tv-sec">
         <h3 class="tv-sec-title">Ghi chú</h3>
         <div class="tv-hint" style="margin-top:0">
           Dữ liệu được <b>lưu tự động</b> trên thiết bị này. Các mục đánh dấu <span class="tv-req">*</span>
@@ -697,12 +831,18 @@
               <div class="tv-sign-col">
                 <div class="tv-sign-title">NGƯỜI TUYỂN DỤNG</div>
                 <div class="tv-sign-note">(Ký, ghi rõ họ tên)</div>
-                <div class="tv-sign-space"></div>
+                <div class="tv-sign-space">
+                  <img id="p_sigTD" class="tv-sig-img" alt="" hidden>
+                </div>
+                <div class="tv-sign-name" id="p_tenTD"></div>
               </div>
               <div class="tv-sign-col">
                 <div class="tv-sign-title">NHÂN VIÊN THỜI VỤ</div>
                 <div class="tv-sign-note">(Ký, ghi rõ họ tên)</div>
-                <div class="tv-sign-space"></div>
+                <div class="tv-sign-space">
+                  <img id="p_sigNV" class="tv-sig-img" alt="" hidden>
+                </div>
+                <div class="tv-sign-name" id="p_tenNV"></div>
               </div>
             </div>
 
@@ -722,6 +862,24 @@
       <button class="tv-btn tv-btn--primary" id="tvBtnPdf" title="Xuất PDF">📄 PDF</button>
     </div>
   </footer>
+
+  <!-- ============== SIGNATURE MODAL ============== -->
+  <div class="tv-sig-modal" id="tvSigModal" hidden>
+    <div class="tv-sig-modal-inner">
+      <div class="tv-sig-modal-head">
+        <h3 id="tvSigModalTitle">Ký tên</h3>
+        <button class="tv-sig-close" id="tvSigModalClose" aria-label="Đóng" type="button">✕</button>
+      </div>
+      <div class="tv-sig-canvas-wrap">
+        <canvas id="tvSigCanvas"></canvas>
+      </div>
+      <p class="tv-sig-hint">Dùng ngón tay / bút cảm ứng để ký vào khung trên</p>
+      <div class="tv-sig-modal-actions">
+        <button class="tv-btn tv-btn--ghost" id="tvSigClear" type="button">🗑 Xoá</button>
+        <button class="tv-btn tv-btn--primary" id="tvSigSave" type="button">✓ Lưu chữ ký</button>
+      </div>
+    </div>
+  </div>
 
   <div class="tv-toast" id="tvToast"></div>
 </div>
@@ -758,6 +916,7 @@
    * ------------------------------------------------------------------ */
   function applyStateToForm() {
     KEYS.forEach(function (k) {
+      if (k === 'sigTD' || k === 'sigNV') return;
       var el = document.querySelector('[data-k="' + k + '"]');
       if (!el) return;
       el.value = state[k] || '';
@@ -772,6 +931,48 @@
     var el = document.getElementById(id);
     if (!el) return;
     el.textContent = value && String(value).trim() ? value : PLACEHOLDER;
+  }
+
+  function renderSignature(target) {
+    var img = document.getElementById('p_sig' + target);
+    var nameEl = document.getElementById('p_ten' + target);
+    var dataUrl = state['sig' + target];
+
+    if (img) {
+      if (dataUrl) {
+        img.src = dataUrl;
+        img.hidden = false;
+      } else {
+        img.removeAttribute('src');
+        img.hidden = true;
+      }
+    }
+
+    if (nameEl) {
+      var name = target === 'TD' ? state.nguoiTD : state.hoTen;
+      nameEl.textContent = name && name.trim() ? name.trim() : '';
+    }
+  }
+
+  function renderSigThumbs() {
+    ['TD', 'NV'].forEach(function (t) {
+      var thumb = document.querySelector('[data-sig-thumb="' + t + '"]');
+      var btn = document.querySelector('[data-sig-btn="' + t + '"]');
+      var dataUrl = state['sig' + t];
+
+      if (thumb) {
+        if (dataUrl) {
+          var img = thumb.querySelector('img');
+          if (img) img.src = dataUrl;
+          thumb.hidden = false;
+        } else {
+          thumb.hidden = true;
+        }
+      }
+      if (btn) {
+        btn.textContent = dataUrl ? '✍️ Ký lại' : '✍️ Ký tên';
+      }
+    });
   }
 
   function renderPage() {
@@ -813,11 +1014,15 @@
     setText('p_nganHangUQ', state.nganHangUQ);
     setText('p_sdtUQ', state.sdtUQ);
 
+    renderSignature('TD');
+    renderSignature('NV');
+    renderSigThumbs();
+
     fitPreview();
   }
 
   /* ------------------------------------------------------------------
-   *  FIT PREVIEW — transform trên CHÍNH page, wrap sized để khớp visual
+   *  FIT PREVIEW
    * ------------------------------------------------------------------ */
   function fitPreview() {
     var panel = document.getElementById('tvPanelPreview');
@@ -826,22 +1031,17 @@
     var page = document.getElementById('tvPage');
     if (!panel || !wrap || !page) return;
 
-    /* Panel đang ẩn → không đo được, bỏ qua */
     if (!panel.classList.contains('is-active')) return;
 
     var availW = (scroll ? scroll.clientWidth : panel.clientWidth) - 8;
     if (availW <= 0) return;
 
-    /* Đo chiều cao tự nhiên (transform không ảnh hưởng offsetHeight) */
     var naturalH = page.offsetHeight || A4_H_PX;
-
     var scale = Math.min(1, availW / A4_W_PX);
 
-    /* Transform trên CHÍNH page */
     page.style.transformOrigin = 'top left';
     page.style.transform = 'scale(' + scale + ')';
 
-    /* Wrap bao đúng visual size để flex container + scroll tính đúng */
     wrap.style.width  = (A4_W_PX * scale) + 'px';
     wrap.style.height = (naturalH * scale) + 'px';
   }
@@ -923,7 +1123,6 @@
       document.getElementById('tvPanelPreview').classList.toggle('is-active', target === 'preview');
       if (target === 'preview') {
         renderPage();
-        /* Đảm bảo layout đã apply sau khi toggle display */
         requestAnimationFrame(function () {
           fitPreview();
           setTimeout(fitPreview, 60);
@@ -937,12 +1136,235 @@
    *  RESET
    * ------------------------------------------------------------------ */
   document.getElementById('tvBtnReset').addEventListener('click', function () {
-    if (!confirm('Xoá toàn bộ dữ liệu đã nhập trên thiết bị này?')) return;
+    if (!confirm('Xoá toàn bộ dữ liệu đã nhập trên thiết bị này (kể cả chữ ký)?')) return;
     KEYS.forEach(function (k) { state[k] = ''; });
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
     applyStateToForm();
     renderPage();
     toast('Đã xoá dữ liệu', 'ok');
+  });
+
+  /* ------------------------------------------------------------------
+   *  SIGNATURE PAD
+   * ------------------------------------------------------------------ */
+  var sigModal   = document.getElementById('tvSigModal');
+  var sigCanvas  = document.getElementById('tvSigCanvas');
+  var sigCtx     = sigCanvas.getContext('2d');
+  var sigCurrentTarget = null;
+  var sigDrawing = false;
+  var sigLastPoint = null;
+  var sigPrevMid   = null;
+  var sigHasStroke = false;
+  var sigCssW = 0, sigCssH = 0;
+
+  function sigModalOpen(target) {
+    sigCurrentTarget = target;
+    var titleEl = document.getElementById('tvSigModalTitle');
+    if (titleEl) {
+      titleEl.textContent = target === 'TD'
+        ? 'Chữ ký người tuyển dụng'
+        : 'Chữ ký nhân viên';
+    }
+    sigModal.hidden = false;
+    app.classList.add('tv-sig-open');
+
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        sigCanvasResize();
+        sigCanvasLoad(target);
+      });
+    });
+  }
+
+  function sigModalClose() {
+    sigModal.hidden = true;
+    app.classList.remove('tv-sig-open');
+    sigCurrentTarget = null;
+    sigDrawing = false;
+    sigLastPoint = null;
+    sigPrevMid = null;
+  }
+
+  function sigCanvasResize() {
+    var wrap = sigCanvas.parentElement;
+    var rect = wrap.getBoundingClientRect();
+    var dpr = window.devicePixelRatio || 1;
+
+    sigCssW = Math.max(280, Math.floor(rect.width - 2));
+    sigCssH = Math.max(160, Math.min(280, Math.floor(sigCssW * 0.5)));
+
+    sigCanvas.width  = sigCssW * dpr;
+    sigCanvas.height = sigCssH * dpr;
+    sigCanvas.style.width  = sigCssW + 'px';
+    sigCanvas.style.height = sigCssH + 'px';
+
+    sigCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sigCtx.lineCap   = 'round';
+    sigCtx.lineJoin  = 'round';
+    sigCtx.lineWidth = 2.4;
+    sigCtx.strokeStyle = '#0f172a';
+    sigCtx.fillStyle   = '#0f172a';
+    sigCtx.clearRect(0, 0, sigCssW, sigCssH);
+  }
+
+  function sigCanvasLoad(target) {
+    var dataUrl = state['sig' + target];
+    if (!dataUrl) {
+      sigHasStroke = false;
+      return;
+    }
+    var img = new Image();
+    img.onload = function () {
+      var iw = img.width || sigCssW;
+      var ih = img.height || sigCssH;
+      var ratio = Math.min(sigCssW / iw, sigCssH / ih);
+      var dw = iw * ratio;
+      var dh = ih * ratio;
+      var x = (sigCssW - dw) / 2;
+      var y = (sigCssH - dh) / 2;
+      sigCtx.drawImage(img, x, y, dw, dh);
+      sigHasStroke = true;
+    };
+    img.onerror = function () { sigHasStroke = false; };
+    img.src = dataUrl;
+  }
+
+  function sigPos(e) {
+    var rect = sigCanvas.getBoundingClientRect();
+    return {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top
+    };
+  }
+
+  function sigStart(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    try { sigCanvas.setPointerCapture(e.pointerId); } catch (err) {}
+    sigDrawing = true;
+    sigHasStroke = true;
+    sigLastPoint = sigPos(e);
+    sigPrevMid = sigLastPoint;
+
+    /* Chấm mực cho tap đơn */
+    sigCtx.beginPath();
+    sigCtx.arc(sigLastPoint.x, sigLastPoint.y, sigCtx.lineWidth / 2, 0, Math.PI * 2);
+    sigCtx.fill();
+  }
+
+  function sigMove(e) {
+    if (!sigDrawing) return;
+    e.preventDefault();
+    var pt = sigPos(e);
+    var last = sigLastPoint;
+    var mid = { x: (last.x + pt.x) / 2, y: (last.y + pt.y) / 2 };
+
+    sigCtx.beginPath();
+    sigCtx.moveTo(sigPrevMid.x, sigPrevMid.y);
+    sigCtx.quadraticCurveTo(last.x, last.y, mid.x, mid.y);
+    sigCtx.stroke();
+
+    sigPrevMid = mid;
+    sigLastPoint = pt;
+  }
+
+  function sigEnd(e) {
+    if (!sigDrawing) return;
+    e.preventDefault();
+    sigDrawing = false;
+    sigLastPoint = null;
+    sigPrevMid = null;
+  }
+
+  sigCanvas.addEventListener('pointerdown', sigStart);
+  sigCanvas.addEventListener('pointermove', sigMove);
+  sigCanvas.addEventListener('pointerup', sigEnd);
+  sigCanvas.addEventListener('pointercancel', sigEnd);
+
+  /* Clear */
+  document.getElementById('tvSigClear').addEventListener('click', function () {
+    sigCtx.clearRect(0, 0, sigCssW, sigCssH);
+    sigHasStroke = false;
+  });
+
+  /* Save (trim về bounding box) */
+  document.getElementById('tvSigSave').addEventListener('click', function () {
+    if (!sigCurrentTarget) return;
+    if (!sigHasStroke) {
+      toast('Chưa có chữ ký — hãy ký vào khung', 'err');
+      return;
+    }
+    var dataUrl = sigCanvasToTrimmedDataUrl();
+    if (!dataUrl) {
+      toast('Không tạo được chữ ký', 'err');
+      return;
+    }
+    state['sig' + sigCurrentTarget] = dataUrl;
+    save();
+    renderPage();
+    sigModalClose();
+    toast('Đã lưu chữ ký ✓', 'ok');
+  });
+
+  /* Đóng modal */
+  document.getElementById('tvSigModalClose').addEventListener('click', sigModalClose);
+  sigModal.addEventListener('click', function (e) {
+    if (e.target === sigModal) sigModalClose();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !sigModal.hidden) sigModalClose();
+  });
+
+  /* Trim chữ ký về bounding box → giảm dung lượng */
+  function sigCanvasToTrimmedDataUrl() {
+    var w = sigCanvas.width;
+    var h = sigCanvas.height;
+    var imgData;
+    try {
+      imgData = sigCtx.getImageData(0, 0, w, h);
+    } catch (err) {
+      return sigCanvas.toDataURL('image/png');
+    }
+    var data = imgData.data;
+    var minX = w, minY = h, maxX = 0, maxY = 0;
+    var found = false;
+
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        var idx = (y * w + x) * 4;
+        if (data[idx + 3] > 8) {
+          found = true;
+          if (x < minX) minX = x;
+          if (y < minY) minY = y;
+          if (x > maxX) maxX = x;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (!found) return null;
+
+    var pad = Math.round(6 * (window.devicePixelRatio || 1));
+    minX = Math.max(0, minX - pad);
+    minY = Math.max(0, minY - pad);
+    maxX = Math.min(w - 1, maxX + pad);
+    maxY = Math.min(h - 1, maxY + pad);
+
+    var cw = maxX - minX + 1;
+    var ch = maxY - minY + 1;
+
+    var tmp = document.createElement('canvas');
+    tmp.width = cw;
+    tmp.height = ch;
+    var tctx = tmp.getContext('2d');
+    tctx.drawImage(sigCanvas, minX, minY, cw, ch, 0, 0, cw, ch);
+    return tmp.toDataURL('image/png');
+  }
+
+  /* Delegated click cho 2 nút ký trong form */
+  app.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('[data-sig-btn]') : null;
+    if (!btn) return;
+    sigModalOpen(btn.getAttribute('data-sig-btn'));
   });
 
   /* ------------------------------------------------------------------
@@ -956,7 +1378,6 @@
     return 'ly-lich-thoi-vu_' + name + '_' + stamp + '.' + ext;
   }
 
-  /* Reset transform của PAGE để capture ở kích thước thật */
   function withFullScale(fn) {
     var page = document.getElementById('tvPage');
     var prevTransform = page.style.transform;
@@ -1185,7 +1606,6 @@
     applyStateToForm();
     renderPage();
 
-    /* fit sau khi layout ổn định */
     setTimeout(fitPreview, 80);
     setTimeout(fitPreview, 350);
     if (document.fonts && document.fonts.ready) {
@@ -1193,7 +1613,7 @@
     }
   }
 
-  /* ============ Lazy boot: ẩn app, chỉ hiện khi ThoiVu.show() ============ */
+  /* ============ Lazy boot ============ */
   var __booted = false;
 
   if (app) app.hidden = true;
@@ -1216,6 +1636,8 @@
     },
     hide: function () {
       if (app) app.hidden = true;
+      /* Đảm bảo modal chữ ký không kẹt lại khi rời màn hình */
+      if (sigModal && !sigModal.hidden) sigModalClose();
     }
   };
 
