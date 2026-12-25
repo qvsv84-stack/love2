@@ -189,76 +189,116 @@ function exportAs(type) {
   deliver(cvs.map((cv, i) => new File([bytes(cv.toDataURL('image/png'))], `${base}${cvs.length > 1 ? '-trang-' + (i+1) : ''}.png`, {type: 'image/png'})));
 }
 
-/* ===== Giao diện ===== */
-document.head.insertAdjacentHTML('beforeend', `<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap">
+/* ===== Màn hình "Đề xuất vật tư" trong app ===== */
+const nav = document.getElementById('nav');
+if (!nav) return;
+document.head.insertAdjacentHTML('beforeend', `<link id="vtFont" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#eef2f6;color:#14263a;font:16px/1.4 system-ui,sans-serif}
-header{position:sticky;top:0;z-index:2;background:#0d5c8c;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;display:flex;gap:8px;justify-content:center}
-button{font:inherit;font-weight:600;min-height:46px;border:1px solid #b9c8d6;border-radius:10px;background:#fff;color:#14263a;padding:0 14px}
-header button{flex:1;max-width:220px;background:transparent;color:#fff;border-color:#ffffff66}
-header button.on{background:#fff;color:#0d5c8c}
-main{max-width:720px;margin:auto;padding:12px 12px 100px}
-label{display:block;font-size:14px;color:#4d6074;margin-bottom:10px}
-input,textarea{width:100%;font:inherit;font-size:16px;color:#14263a;background:#fff;border:1px solid #b9c8d6;border-radius:8px;padding:10px;min-height:46px;margin-top:3px}
-details,.it{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px}summary{font-weight:700;min-height:28px}
-.it header{all:unset;display:flex;gap:8px;align-items:center}.it header b{min-width:26px}.it header input{flex:1;margin:0;font-weight:600}
-.line{display:flex;gap:8px;margin-top:8px}.line input{margin:0}.line .u{width:80px}
-.line button{width:46px;flex:none;padding:0}.line .q{flex:1;min-width:50px;text-align:center}
-.it>input{margin-top:8px}.wide{width:100%;margin-bottom:10px}.add{background:#e3f1fa;border-color:#0d5c8c;color:#0d5c8c}
-canvas{display:block;width:100%;box-shadow:0 2px 12px #0003;margin-bottom:12px}
-footer{position:fixed;bottom:0;left:0;right:0;display:flex;gap:10px;justify-content:center;background:#fff;border-top:1px solid #d3dee8;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px)}
-footer button{flex:1;max-width:320px;background:#0d5c8c;color:#fff;border:0}
-[hidden]{display:none!important}
+#vt{max-width:720px;margin:auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+#vt .sec label{margin-bottom:10px}#vt textarea{resize:vertical}
+#vt .vtn{display:flex;gap:8px;align-items:center}#vt .vtn b{min-width:24px}
+#vt .row{margin-top:8px}#vt .u{width:76px}#vt .q{flex:1;min-width:48px;text-align:center}
+#vt .row .btn{width:44px;padding:0;flex:none}#vt .g{margin-top:8px}
+#vt .vtw{display:block;width:calc(100% - 32px);margin:10px 16px}
+#vtView{padding:12px 16px 0}#vtView canvas{display:block;width:100%;margin-bottom:12px;box-shadow:0 2px 12px #0003}
+#vtBar{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;gap:10px;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+#vtBar .btn{flex:1;max-width:320px}
 </style>`);
-document.body.innerHTML = `<header><button data-tab="edit" class="on">Nhập liệu</button><button data-tab="view">Xem trước A4</button></header>
-<main><div id="edit"></div><div id="view" hidden></div></main>
-<footer><button data-export="png">Xuất ảnh PNG</button><button data-export="pdf">Xuất PDF</button></footer>`;
+
+const tab = document.createElement('button');
+tab.id = 'nv-vt'; tab.type = 'button'; tab.setAttribute('role', 'tab'); tab.setAttribute('aria-selected', 'false');
+tab.innerHTML = '<span class="nav-icon">📦</span><span>Vật tư</span>';
+nav.append(tab);
+
+const root = document.createElement('div');
+root.id = 'vt'; root.hidden = true;
+root.innerHTML = `<div class="top"><div class="tabs"><button type="button" class="tab on" data-view="edit">Nhập liệu</button><button type="button" class="tab" data-view="view">Xem trước A4</button></div></div>
+<div id="vtEdit"></div><div id="vtView" hidden></div>
+<div id="vtBar"><button type="button" class="btn p" data-export="png">Xuất ảnh PNG</button><button type="button" class="btn p" data-export="pdf">Xuất PDF</button></div>`;
+(document.getElementById('app') || nav).after(root);
+
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
-const field = (k, t, type='text') => `<label>${t}${type === 'area' ? `<textarea rows="3" data-k="${k}">${esc(S[k])}</textarea>` : `<input type="${type}" data-k="${k}" value="${esc(S[k])}">`}</label>`;
+const field = (k, t, type='text') => `<label>${t}${type === 'area' ? `<textarea class="in" rows="3" data-k="${k}">${esc(S[k])}</textarea>` : `<input class="in" type="${type}" data-k="${k}" value="${esc(S[k])}">`}</label>`;
+let infoOpen = false;
 function form() {
-  $('edit').innerHTML = `<details><summary>Thông tin phiếu</summary>${field('title','Tiêu đề')}${field('to','Kính gửi (mỗi dòng một nơi nhận)','area')}${field('name','Người đề xuất')}${field('role','Chức vụ')}${field('staff','Số nhân viên','number')}${field('phone','SĐT người nhận hàng','tel')}${field('content','Nội dung','area')}${field('closing','Lời kết','area')}${field('date','Ngày lập (để trống để ghi tay)','date')}
-  <label><input type="checkbox" data-k="sign" ${S.sign ? 'checked' : ''} style="width:22px;min-height:22px;vertical-align:middle"> Chèn chữ ký người lập biểu</label></details>
-  ${S.items.map((it, i) => `<div class="it" data-i="${i}"><header><b>${i+1}</b><input data-f="n" value="${esc(it.n)}" placeholder="Tên vật tư" aria-label="Tên vật tư"></header>
-  <div class="line"><input class="u" data-f="u" value="${esc(it.u)}" placeholder="ĐVT" aria-label="Đơn vị tính"><button data-step="-1" aria-label="Giảm">−</button><input class="q" data-f="q" inputmode="decimal" value="${esc(it.q)}" aria-label="Số lượng"><button data-step="1" aria-label="Tăng">+</button><button data-up aria-label="Chuyển lên">↑</button><button data-del aria-label="Xóa">✕</button></div>
-  <input data-f="g" value="${esc(it.g)}" placeholder="Ghi chú" aria-label="Ghi chú"></div>`).join('')}
-  <button class="wide add" data-add>Thêm vật tư</button><button class="wide" data-reset>Khôi phục mẫu gốc</button>`;
+  $('vtEdit').innerHTML = `<details class="sec"${infoOpen ? ' open' : ''}><summary><b>Thông tin phiếu</b></summary>${field('title','Tiêu đề')}${field('to','Kính gửi (mỗi dòng một nơi nhận)','area')}${field('name','Người đề xuất')}${field('role','Chức vụ')}${field('staff','Số nhân viên','number')}${field('phone','SĐT người nhận hàng','tel')}${field('content','Nội dung','area')}${field('closing','Lời kết','area')}${field('date','Ngày lập (để trống để ghi tay)','date')}
+  <label><input type="checkbox" data-k="sign" ${S.sign ? 'checked' : ''}> Chèn chữ ký người lập biểu</label></details>
+  ${S.items.map((it, i) => `<div class="sec vti" data-i="${i}"><div class="vtn"><b>${i+1}</b><input class="in" data-f="n" value="${esc(it.n)}" placeholder="Tên vật tư" aria-label="Tên vật tư"></div>
+  <div class="row"><input class="in u" data-f="u" value="${esc(it.u)}" aria-label="Đơn vị tính" placeholder="ĐVT"><button type="button" class="btn s" data-step="-1" aria-label="Giảm">−</button><input class="in q" data-f="q" inputmode="decimal" value="${esc(it.q)}" aria-label="Số lượng"><button type="button" class="btn s" data-step="1" aria-label="Tăng">+</button><button type="button" class="btn s" data-up aria-label="Chuyển lên">↑</button><button type="button" class="btn s d" data-del aria-label="Xóa">✕</button></div>
+  <input class="in g" data-f="g" value="${esc(it.g)}" placeholder="Ghi chú" aria-label="Ghi chú"></div>`).join('')}
+  <button type="button" class="btn vtw" data-add>Thêm vật tư</button><button type="button" class="btn d vtw" data-reset>Khôi phục mẫu gốc</button>`;
+  $('vtEdit').querySelector('details').ontoggle = e => infoOpen = e.target.open;
 }
-function preview() { $('view').replaceChildren(...render()); }
-$('edit').addEventListener('input', e => {
+const preview = () => $('vtView').replaceChildren(...render());
+
+root.addEventListener('input', e => {
   const el = e.target, k = el.dataset.k;
   if (k) S[k] = el.type === 'checkbox' ? el.checked : el.value;
-  else if (el.dataset.f) S.items[el.closest('.it').dataset.i][el.dataset.f] = el.value;
+  else if (el.dataset.f) S.items[el.closest('.vti').dataset.i][el.dataset.f] = el.value;
   save();
 });
 let armed;
-document.addEventListener('click', e => {
+root.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  const d = b.dataset, i = Number(b.closest('.it')?.dataset.i);
-  if (d.tab) {
-    document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
-    $('edit').hidden = d.tab !== 'edit'; $('view').hidden = d.tab !== 'view';
-    if (d.tab === 'view') preview(); scrollTo(0, 0); return;
+  const d = b.dataset, i = Number(b.closest('.vti')?.dataset.i);
+  if (d.view) {
+    root.querySelectorAll('[data-view]').forEach(x => x.classList.toggle('on', x === b));
+    $('vtEdit').hidden = d.view !== 'edit'; $('vtView').hidden = d.view !== 'view';
+    if (d.view === 'view') preview();
+    scrollTo(0, 0); return;
   }
   if (d.export) return exportAs(d.export);
   if ((d.del !== undefined || d.reset !== undefined) && armed !== b) {
     armed = b; const old = b.textContent; b.textContent = d.reset !== undefined ? 'Bấm lần nữa để khôi phục' : 'Xóa?';
-    setTimeout(() => { b.textContent = old; armed = null; }, 2500); return;
+    setTimeout(() => { b.textContent = old; if (armed === b) armed = null; }, 2500); return;
   }
-  if (d.step) { const q = b.parentNode.querySelector('.q'); q.value = S.items[i].q = String(Math.max(0, (parseFloat(String(S.items[i].q).replace(',','.')) || 0) + Number(d.step))); return save(); }
+  if (d.step) { b.parentNode.querySelector('.q').value = S.items[i].q = String(Math.max(0, (parseFloat(String(S.items[i].q).replace(',','.')) || 0) + Number(d.step))); return save(); }
   if (d.up !== undefined && i > 0) [S.items[i-1], S.items[i]] = [S.items[i], S.items[i-1]];
   else if (d.del !== undefined) S.items.splice(i, 1);
   else if (d.add !== undefined) S.items.push({n:'', u:'Cái', q:'1', g:''});
   else if (d.reset !== undefined) S = clone(DEF);
   else return;
   save(); form();
-  if (d.add !== undefined) { const all = document.querySelectorAll('.it [data-f="n"]'); all[all.length-1].focus(); }
+  if (d.add !== undefined) [...root.querySelectorAll('[data-f="n"]')].pop().focus();
 });
-form();
-const redraw = () => { if (!$('view').hidden) preview(); };
+
+/* ===== Chuyển màn hình ===== */
+const OTHERS = ['app','hr','cd','tk','ed','st','pop','hrEd','hrPs','lich','ns','luong','ld'];
+let hiddenByMe = [], prevTab = null;
+function show() {
+  if (!root.hidden) return;
+  window.ThoiVu?.hide();
+  prevTab = nav.querySelector('[role=tab][aria-selected="true"]');
+  hiddenByMe = OTHERS.map($).filter(el => el && !el.hidden);
+  hiddenByMe.forEach(el => el.hidden = true);
+  nav.querySelectorAll('[role=tab]').forEach(b => b.setAttribute('aria-selected', String(b === tab)));
+  root.hidden = false;
+  form();
+  if (!$('vtView').hidden) preview();
+  scrollTo(0, 0);
+}
+/* Trả lại màn hình cũ, sau đó tabs.js chuyển tiếp như bình thường */
+function hide() {
+  if (root.hidden) return;
+  root.hidden = true;
+  hiddenByMe.forEach(el => el.hidden = false);
+  tab.setAttribute('aria-selected', 'false');
+  prevTab?.setAttribute('aria-selected', 'true');
+}
+nav.addEventListener('click', e => {
+  const b = e.target.closest('[role=tab]');
+  if (!b) return;
+  if (b !== tab) return hide();
+  e.stopPropagation();
+  nav.classList.remove('open');
+  $('menuBtn')?.setAttribute('aria-expanded', 'false');
+  setTimeout(show);
+}, true);
+window.VatTu = {show, hide};
+
+const redraw = () => { if (!root.hidden && !$('vtView').hidden) preview(); };
 logo.onload = sign.onload = redraw;
-document.querySelector('link[rel=stylesheet]').onload = () =>
-  Promise.all(['', 'bold', 'italic', 'bold italic'].map(s => document.fonts.load(`${s} 40px Tinos`, 'Đề xuất'))).then(redraw);
+$('vtFont').onload = () => Promise.all(['', 'bold', 'italic', 'bold italic'].map(s => document.fonts.load(`${s} 40px Tinos`, 'Đề xuất'))).then(redraw);
 })();
