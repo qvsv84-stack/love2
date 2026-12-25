@@ -16,51 +16,50 @@ if (!d.ten) d.ngay = today();
 if (!document.querySelector('meta[name=viewport]'))
   document.head.insertAdjacentHTML('beforeend', '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">');
 document.head.insertAdjacentHTML('beforeend', `<style>
-*{box-sizing:border-box}body{margin:0;background:#eef1f5;color:#111;font:16px system-ui,sans-serif}
-#dnp{max-width:1100px;margin:auto;padding:12px 12px calc(96px + env(safe-area-inset-bottom))}
-#dnp nav{display:flex;gap:8px;margin-bottom:12px}
-#dnp button{min-height:48px;border:0;border-radius:12px;padding:0 14px;font:600 16px system-ui;background:#fff;color:#123;cursor:pointer}
-#dnp nav button{flex:1}#dnp button.on,#dnp .pri{background:#0b4f8a;color:#fff}
-#dnp section{background:#fff;border-radius:14px;padding:6px 14px 14px;margin-bottom:12px}
-#dnp label{display:block;font-weight:600;margin:10px 0 4px}
-#dnp input,#dnp textarea{width:100%;min-width:0;min-height:48px;font:16px system-ui;padding:10px;border:1px solid #99a;border-radius:10px;background:#fff;color:#111}
+#dnp{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + var(--th,0px));bottom:0;z-index:20;overflow-y:auto;overscroll-behavior:contain;background:var(--bg,#eef1f5);color:var(--tx,#111);font:16px system-ui,sans-serif}
+#dnp *{box-sizing:border-box}
+#dnp .wrap{max-width:1100px;margin:auto;padding:12px 12px 0}
+#dnp .seg{display:flex;gap:8px;margin-bottom:12px}
+#dnp button{min-height:48px;border:0;border-radius:12px;padding:0 14px;font:600 16px system-ui;background:var(--card,#fff);color:var(--tx,#123);cursor:pointer}
+#dnp .seg button{flex:1}#dnp button.on,#dnp footer .pri{background:var(--pri,#0b4f8a);color:var(--prit,#fff)}
+#dnp section{background:var(--card,#fff);border-radius:14px;padding:6px 14px 14px;margin-bottom:12px}
+#dnp label{display:block;font-weight:600;font-size:15px;color:inherit;margin:10px 0 4px}
+#dnp input,#dnp textarea{width:100%;min-width:0;min-height:48px;font:16px system-ui;padding:10px;border:1px solid var(--line,#99a);border-radius:10px;background:var(--card,#fff);color:var(--tx,#111)}
 #dnp input[type=date]{-webkit-appearance:none;appearance:none}
 #dnp .row{display:flex;gap:8px}#dnp .row>*{flex:1;min-width:0}
-#dnp .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#dnp .chips button{min-height:44px;min-width:44px;background:#e6eef7;font-weight:500}
-#dnp canvas{display:block;width:100%;height:auto;box-shadow:0 2px 12px #0003}
-#dnp footer{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fffe}
-#dnp footer button{flex:1;max-width:240px;background:#e6eef7}#dnp footer .pri{background:#0b4f8a}
-#msg{color:#a0001c;background:#ffe9ec;border-radius:10px;padding:10px;font-weight:600}#msg:empty{display:none}
+#dnp .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}#dnp .chips button{min-height:44px;min-width:44px;background:var(--chip,#e6eef7);font-weight:500}
+#dnp canvas{display:block;width:100%;height:auto;margin-bottom:12px;box-shadow:0 2px 12px #0003}
+#dnp footer{position:sticky;bottom:0;display:flex;justify-content:center;gap:8px;margin:0 -12px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--card,#fff)}
+#dnp footer button{flex:1;max-width:240px;background:var(--chip,#e6eef7)}
+#dnp_msg{color:#a0001c;background:#ffe9ec;border-radius:10px;padding:10px;font-weight:600}#dnp_msg:empty{display:none}
 @media(max-width:799px){#dnp:not(.view) .pv,#dnp.view .fm{display:none}}
-@media(min-width:800px){#dnp nav{display:none}#dnp main{display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start}#dnp .pv{position:sticky;top:12px}}
-@page{size:A4 portrait;margin:0}
-@media print{body{background:#fff}#dnp{padding:0;max-width:none}#dnp nav,#dnp footer,#dnp .fm,#msg{display:none!important}#dnp main,#dnp .pv{display:block!important}#dnp canvas{width:209mm;box-shadow:none}}
+@media(min-width:800px){#dnp .seg{display:none}#dnp main{display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start}#dnp .pv{position:sticky;top:12px}}
 </style>`);
 
-const f = (id, label, type = 'text', extra = '') => `<label for="${id}">${label}</label><input id="${id}" type="${type}" ${extra}>`;
+const f = (id, label, type = 'text', extra = '') => `<label for="dnp_${id}">${label}</label><input id="dnp_${id}" type="${type}" ${extra}>`;
 const chips = (id, list) => `<div class="chips" data-for="${id}">${list.map(v => `<button type="button">${v}</button>`).join('')}</div>`;
 const root = document.createElement('div');
 root.id = 'dnp';
 root.innerHTML = `
-<nav><button data-tab="" class="on">Điền đơn</button><button data-tab="view">Xem đơn</button></nav>
-<p id="msg" role="alert"></p>
+<div class="wrap"><div class="seg"><button data-tab="" class="on">Điền đơn</button><button data-tab="view">Xem đơn</button></div>
+<p id="dnp_msg" role="alert"></p>
 <main><div class="fm">
 <section>${f('ten', 'Họ và tên', 'text', 'autocapitalize="words"')}
 ${f('chucvu', 'Chức vụ')}${chips('chucvu', ['Nhân viên', 'Tổ trưởng', 'Giám sát'])}</section>
 <section><div class="row"><div>${f('tu', 'Từ ngày', 'date')}</div><div>${f('den', 'Đến ngày', 'date')}</div></div>
 ${f('songay', 'Số ngày nghỉ', 'number', 'min="0.5" step="0.5" inputmode="decimal"')}${chips('songay', [1, 2, 3, 5, 6])}
-<label for="lydo">Lí do nghỉ</label><textarea id="lydo" rows="2" maxlength="180"></textarea>
+<label for="dnp_lydo">Lí do nghỉ</label><textarea id="dnp_lydo" rows="2" maxlength="180"></textarea>
 ${chips('lydo', ['Nghỉ về quê có việc', 'Nghỉ việc gia đình', 'Nghỉ khám bệnh'])}
 ${f('bangiao', 'Bàn giao công việc cho')}</section>
 <section><div class="row"><div>${f('noi', 'Nơi lập')}</div><div>${f('ngay', 'Ngày làm đơn', 'date')}</div></div>
 ${f('giamsat', 'Tổ trưởng / Giám sát')}
-<label for="file">Logo công ty</label><input id="file" type="file" accept="image/*">
-<div class="chips"><button id="moi" type="button">Viết đơn mới</button></div></section></div>
+<label for="dnp_file">Logo công ty</label><input id="dnp_file" type="file" accept="image/*">
+<div class="chips"><button id="dnp_moi" type="button">Viết đơn mới</button></div></section></div>
 <div class="pv"><canvas width="1680" height="2376" aria-label="Xem trước đơn"></canvas></div></main>
-<footer><button class="pri" data-act="pdf">Lưu PDF</button><button data-act="png">Lưu ảnh</button><button data-act="in">In</button></footer>`;
+<footer><button class="pri" data-act="pdf">Lưu PDF</button><button data-act="png">Lưu ảnh</button><button data-act="in">In</button></footer></div>`;
 document.body.appendChild(root);
 
-const $ = id => root.querySelector('#' + id);
+const $ = id => root.querySelector('#dnp_' + id);
 const ids = ['ten', 'chucvu', 'tu', 'den', 'songay', 'lydo', 'bangiao', 'noi', 'ngay', 'giamsat'];
 const cv = root.querySelector('canvas'), c = cv.getContext('2d');
 let logo = null;
@@ -200,7 +199,7 @@ function makePDF(jpg) {
 }
 function out(act) {
   const err = check();
-  if (err) { tab(''); $('msg').textContent = err; scrollTo(0, 0); return; }
+  if (err) { tab(''); $('msg').textContent = err; root.scrollTop = 0; return; }
   draw();
   if (act === 'in') return print();
   const pdf = act === 'pdf', type = pdf ? 'image/jpeg' : 'image/png';
@@ -217,13 +216,39 @@ function out(act) {
   else download();
 }
 
-root.addEventListener('input', e => { if (ids.includes(e.target.id)) set(e.target.id, e.target.value, true); });
+root.addEventListener('input', e => { e.stopPropagation(); const k = e.target.id.slice(4); if (ids.includes(k)) set(k, e.target.value, true); });
 root.addEventListener('click', e => {
+  e.stopPropagation();
   const b = e.target.closest('button'); if (!b) return;
   if (b.parentNode.dataset.for) set(b.parentNode.dataset.for, b.textContent);
   else if ('tab' in b.dataset) tab(b.dataset.tab);
-  else if (b.id === 'moi') { if (confirm('Xoá nội dung để viết đơn mới?')) { Object.assign(d, blankForm()); refresh(); scrollTo(0, 0); } }
+  else if (b.id === 'dnp_moi') { if (confirm('Xoá nội dung để viết đơn mới?')) { Object.assign(d, blankForm()); refresh(); root.scrollTop = 0; } }
   else if (b.dataset.act) out(b.dataset.act);
 });
+/* ---------- Gắn thành tab trong menu của app chính ---------- */
+const printCss = document.createElement('style'); // chỉ bật khi đang ở tab này
+printCss.textContent = `@page{size:A4 portrait;margin:0}
+@media print{html,body{background:#fff!important;padding:0!important}body>*:not(#dnp){display:none!important}#dnp{position:static!important;overflow:visible!important;background:#fff!important}#dnp .wrap{padding:0!important;max-width:none!important}#dnp .seg,#dnp footer,#dnp .fm,#dnp_msg{display:none!important}#dnp main,#dnp .pv{display:block!important}#dnp canvas{width:209mm!important;margin:0!important;box-shadow:none!important}}`;
+document.head.appendChild(printCss);
+const hostNav = document.getElementById('nav');
+if (hostNav) {
+  const btn = document.createElement('button');
+  btn.id = 'nv-dnp'; btn.type = 'button'; btn.setAttribute('role', 'tab'); btn.setAttribute('aria-selected', 'false');
+  btn.innerHTML = '<span class="nav-icon">📝</span><span>Đơn nghỉ phép</span>';
+  hostNav.appendChild(btn);
+  const select = b => hostNav.querySelectorAll('[role=tab]').forEach(t => t.setAttribute('aria-selected', String(t === b)));
+  const active = on => { root.hidden = !on; printCss.disabled = !on; };
+  active(false);
+  // Bắt ở window (capture) để tabs.js không nhận nút này
+  addEventListener('click', e => {
+    const t = e.target.closest?.('#nav [role=tab]');
+    if (!t) return;
+    if (t !== btn) { active(false); setTimeout(() => select(t)); return; }
+    e.stopPropagation();
+    active(true); select(btn); refresh();
+    hostNav.classList.remove('open');
+    document.getElementById('menuBtn')?.setAttribute('aria-expanded', 'false');
+  }, true);
+}
 showLogo();
 });
