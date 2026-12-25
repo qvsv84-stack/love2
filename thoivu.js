@@ -2,6 +2,7 @@
  *  thoivu.js — LÝ LỊCH TRÍCH NGANG NHÂN VIÊN THỜI VỤ
  *  - Bản dọc A4, căn lề theo Nghị định 30/2020/NĐ-CP
  *  - UX tối ưu nhập liệu trên điện thoại
+ *  - Nhập Logo công ty (tự nén ảnh, đặt góc trên bên trái như mẫu)
  *  - Xuất PDF / Ảnh / Chia sẻ
  *  - Chữ ký tay (canvas) cho Người tuyển dụng + Nhân viên
  *  - Tích hợp dạng module: gọi window.ThoiVu.show() / .hide()
@@ -93,10 +94,43 @@
     });
   }
 
+  /* Nén ảnh logo để lưu localStorage và xuất bản in sắc nét */
+  function compressImageFile(file, maxDim, cb) {
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      var img = new Image();
+      img.onload = function () {
+        var w = img.width || 1;
+        var h = img.height || 1;
+        var ratio = Math.min(1, maxDim / Math.max(w, h));
+        var cw = Math.max(1, Math.round(w * ratio));
+        var ch = Math.max(1, Math.round(h * ratio));
+
+        var canvas = document.createElement('canvas');
+        canvas.width = cw;
+        canvas.height = ch;
+        var ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, cw, ch);
+        try {
+          cb(canvas.toDataURL('image/png'));
+        } catch (e) {
+          cb(ev.target.result);
+        }
+      };
+      img.onerror = function () { cb(''); };
+      img.src = ev.target.result;
+    };
+    reader.onerror = function () { cb(''); };
+    reader.readAsDataURL(file);
+  }
+
   /* ------------------------------------------------------------------
    *  STATE
    * ------------------------------------------------------------------ */
   var KEYS = [
+    'logo',
     'ngayLap', 'congTrinh', 'nguoiTD', 'sdtTD',
     'hoTen', 'ngaySinh', 'sdt', 'cccd', 'ngayCap', 'noiCap',
     'diaChi', 'ngayVao', 'lyDo',
@@ -253,6 +287,10 @@
   -webkit-appearance: none;
   appearance: none;
 }
+#tvApp input[type="file"].tv-input {
+  padding: 9px 10px;
+  font-size: 14px;
+}
 #tvApp .tv-textarea { resize: vertical; min-height: 78px; }
 #tvApp .tv-select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
@@ -277,6 +315,32 @@
   font-size: 13px; color: var(--tv-muted); pointer-events: none;
 }
 #tvApp .tv-suffix .tv-input { padding-right: 56px; }
+
+/* ---------- Logo upload UI ---------- */
+#tvApp .tv-logo-upload {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+#tvApp .tv-logo-upload .tv-input { flex: 1; min-width: 180px; }
+#tvApp .tv-logo-thumb {
+  margin-top: 8px;
+  background: #fff;
+  border: 1px solid var(--tv-line);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 84px;
+}
+#tvApp .tv-logo-thumb[hidden] { display: none !important; }
+#tvApp .tv-logo-thumb img {
+  max-height: 76px;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
 
 /* ---------- Signature form item ---------- */
 #tvApp .tv-sig-form-item {
@@ -334,7 +398,39 @@
   transform-origin: top left;
   will-change: transform;
 }
-#tvApp .tv-pg-head { text-align: center; }
+
+/* Header có Logo góc trên trái như ảnh mẫu */
+#tvApp .tv-pg-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+#tvApp .tv-logo-box {
+  flex: 0 0 35mm;
+  max-width: 35mm;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding-top: 1mm;
+}
+#tvApp .tv-logo-box[hidden] { display: none !important; }
+#tvApp .tv-logo-box img {
+  max-width: 33mm;
+  max-height: 27mm;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+#tvApp .tv-head-main {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+#tvApp .tv-pg-head.has-logo .tv-head-main {
+  padding-right: 5mm; /* Cân đối Quốc hiệu sang phải so với logo bên trái */
+}
 #tvApp .tv-qh {
   font-size: 13pt; font-weight: bold; letter-spacing: .4px;
   line-height: 1.3;
@@ -344,8 +440,11 @@
   margin-top: 2px; line-height: 1.3;
 }
 #tvApp .tv-sep {
-  width: 42%; height: 0; margin: 5px auto 0;
-  border-top: 1px solid #000;
+  font-size: 11pt;
+  line-height: 1.2;
+  margin-top: 2px;
+  letter-spacing: 1px;
+  text-align: center;
 }
 #tvApp .tv-date {
   text-align: right; font-style: italic;
@@ -597,6 +696,18 @@
       <div class="tv-sec">
         <h3 class="tv-sec-title">Thông tin chung</h3>
         <div class="tv-grid">
+          <div class="tv-f tv-span2">
+            <label class="tv-label" for="f_logo">Logo công ty (góc trên bên trái)</label>
+            <div class="tv-logo-upload">
+              <input class="tv-input" type="file" id="f_logo" accept="image/*">
+              <button type="button" class="tv-btn tv-btn--ghost" id="tvBtnRemoveLogo" hidden>🗑 Xoá logo</button>
+            </div>
+            <div class="tv-logo-thumb" id="tvLogoThumb" hidden>
+              <img alt="Logo công ty">
+            </div>
+            <div class="tv-hint">Chọn ảnh PNG/JPG. Ảnh sẽ tự động thu nhỏ và đặt đúng vị trí góc trên bên trái của phiếu.</div>
+          </div>
+
           <div class="tv-f">
             <label class="tv-label" for="f_ngayLap">Ngày lập</label>
             <input class="tv-input" type="date" id="f_ngayLap" data-k="ngayLap">
@@ -778,10 +889,15 @@
         <div class="tv-page-wrap" id="tvPageWrap">
           <div class="tv-page" id="tvPage">
 
-            <div class="tv-pg-head">
-              <div class="tv-qh">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
-              <div class="tv-qh2">Độc lập - Tự do - Hạnh phúc</div>
-              <div class="tv-sep"></div>
+            <div class="tv-pg-head" id="p_headWrap">
+              <div class="tv-logo-box" id="p_logoBox" hidden>
+                <img id="p_logo" alt="Logo công ty">
+              </div>
+              <div class="tv-head-main">
+                <div class="tv-qh">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+                <div class="tv-qh2">Độc lập - Tự do - Hạnh phúc</div>
+                <div class="tv-sep">— o0o —</div>
+              </div>
             </div>
 
             <div class="tv-date" id="p_ngayLap">................, ngày ..... tháng ..... năm ....</div>
@@ -912,16 +1028,55 @@
   }
 
   /* ------------------------------------------------------------------
+   *  LOGO FORM & PREVIEW
+   * ------------------------------------------------------------------ */
+  function renderLogoForm() {
+    var thumb = document.getElementById('tvLogoThumb');
+    var btnRemove = document.getElementById('tvBtnRemoveLogo');
+    var input = document.getElementById('f_logo');
+
+    if (state.logo) {
+      if (thumb) {
+        var img = thumb.querySelector('img');
+        if (img) img.src = state.logo;
+        thumb.hidden = false;
+      }
+      if (btnRemove) btnRemove.hidden = false;
+    } else {
+      if (thumb) thumb.hidden = true;
+      if (btnRemove) btnRemove.hidden = true;
+      if (input) input.value = '';
+    }
+  }
+
+  function renderLogoPreview() {
+    var logoBox = document.getElementById('p_logoBox');
+    var logoImg = document.getElementById('p_logo');
+    var headWrap = document.getElementById('p_headWrap');
+
+    if (state.logo) {
+      if (logoImg) logoImg.src = state.logo;
+      if (logoBox) logoBox.hidden = false;
+      if (headWrap) headWrap.classList.add('has-logo');
+    } else {
+      if (logoImg) logoImg.removeAttribute('src');
+      if (logoBox) logoBox.hidden = true;
+      if (headWrap) headWrap.classList.remove('has-logo');
+    }
+  }
+
+  /* ------------------------------------------------------------------
    *  ĐIỀN FORM TỪ STATE
    * ------------------------------------------------------------------ */
   function applyStateToForm() {
     KEYS.forEach(function (k) {
-      if (k === 'sigTD' || k === 'sigNV') return;
+      if (k === 'logo' || k === 'sigTD' || k === 'sigNV') return;
       var el = document.querySelector('[data-k="' + k + '"]');
       if (!el) return;
       el.value = state[k] || '';
     });
     validateCccd();
+    renderLogoForm();
   }
 
   /* ------------------------------------------------------------------
@@ -987,6 +1142,8 @@
         dEl.textContent = '................, ngày ..... tháng ..... năm ....';
       }
     }
+
+    renderLogoPreview();
 
     setText('p_congTrinh', state.congTrinh);
     setText('p_nguoiTD', state.nguoiTD);
@@ -1072,7 +1229,7 @@
   }
 
   /* ------------------------------------------------------------------
-   *  SỰ KIỆN INPUT
+   *  SỰ KIỆN INPUT & LOGO
    * ------------------------------------------------------------------ */
   app.addEventListener('input', function (e) {
     var el = e.target.closest ? e.target.closest('[data-k]') : null;
@@ -1112,6 +1269,44 @@
     save();
   });
 
+  /* Xử lý chọn ảnh logo */
+  var logoInput = document.getElementById('f_logo');
+  if (logoInput) {
+    logoInput.addEventListener('change', function (e) {
+      var file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (!/^image\//i.test(file.type)) {
+        toast('Vui lòng chọn file ảnh (PNG/JPG)', 'err');
+        logoInput.value = '';
+        return;
+      }
+      toast('Đang xử lý logo…');
+      compressImageFile(file, 500, function (dataUrl) {
+        if (!dataUrl) {
+          toast('Không đọc được ảnh logo', 'err');
+          return;
+        }
+        state.logo = dataUrl;
+        save();
+        renderLogoForm();
+        renderPage();
+        toast('Đã cập nhật logo công ty ✓', 'ok');
+      });
+    });
+  }
+
+  /* Xoá logo */
+  var btnRemoveLogo = document.getElementById('tvBtnRemoveLogo');
+  if (btnRemoveLogo) {
+    btnRemoveLogo.addEventListener('click', function () {
+      state.logo = '';
+      save();
+      renderLogoForm();
+      renderPage();
+      toast('Đã xoá logo', 'ok');
+    });
+  }
+
   /* ------------------------------------------------------------------
    *  TABS
    * ------------------------------------------------------------------ */
@@ -1136,7 +1331,7 @@
    *  RESET
    * ------------------------------------------------------------------ */
   document.getElementById('tvBtnReset').addEventListener('click', function () {
-    if (!confirm('Xoá toàn bộ dữ liệu đã nhập trên thiết bị này (kể cả chữ ký)?')) return;
+    if (!confirm('Xoá toàn bộ dữ liệu đã nhập trên thiết bị này (kể cả logo và chữ ký)?')) return;
     KEYS.forEach(function (k) { state[k] = ''; });
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
     applyStateToForm();
