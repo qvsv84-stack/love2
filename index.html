@@ -596,6 +596,9 @@ button, label, summary, [role=tab] { touch-action: manipulation; }
   <button id="nv-tk" role="tab" type="button">
     <span class="nav-icon">🗓</span><span>Thời khóa biểu</span>
   </button>
+  <button id="nv-tv" role="tab" type="button">
+    <span class="nav-icon">📝</span><span>Thời vụ</span>
+  </button>
   <button id="nv-luong" role="tab" type="button">
     <span class="nav-icon">💰</span><span>Lương</span>
   </button>
@@ -633,7 +636,7 @@ button, label, summary, [role=tab] { touch-action: manipulation; }
 <script src="thongbao.js?v=6"></script>
 <script src="baocao.js?v=1"></script>
 <script src="dangkynghiphep.js?v=1"></script>
-<script src="thoivu.js?v=1"></script>
+<script src="thoivu.js"></script>
 
 <script>
 (function () {
@@ -687,6 +690,46 @@ button, label, summary, [role=tab] { touch-action: manipulation; }
     const txt = initSel.querySelector('span:last-child')?.textContent || initSel.textContent;
     pageTitle.textContent = txt.trim();
   }
+})();
+</script>
+
+<script>
+/* ================== TÍCH HỢP MODULE THỜI VỤ ================== */
+(function () {
+  var tvTab = document.getElementById('nv-tv');
+  var nav = document.getElementById('nav');
+  var menuBtn = document.getElementById('menuBtn');
+  var pageTitle = document.getElementById('pageTitle');
+  if (!tvTab || !nav) return;
+
+  /* Capture-phase: chặn tabs.js xử lý click nv-tv */
+  tvTab.addEventListener('click', function (e) {
+    e.stopImmediatePropagation();
+    e.preventDefault();
+
+    /* Ẩn toàn bộ màn hình khác */
+    ['app', 'hr', 'cd', 'tk', 'ed', 'st', 'pop', 'hrEd', 'hrPs',
+     'lich', 'ns', 'luong'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.hidden = true;
+    });
+
+    if (window.ThoiVu) window.ThoiVu.show();
+
+    nav.querySelectorAll('[role=tab]').forEach(function (b) {
+      b.setAttribute('aria-selected', b === tvTab ? 'true' : 'false');
+    });
+    nav.classList.remove('open');
+    if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
+    if (pageTitle) pageTitle.textContent = 'Thời vụ';
+  }, true);
+
+  /* Khi rời Thời vụ sang tab khác → ẩn module */
+  nav.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('[role=tab]') : null;
+    if (!btn || btn === tvTab) return;
+    if (window.ThoiVu) window.ThoiVu.hide();
+  }, true);
 })();
 </script>
 
