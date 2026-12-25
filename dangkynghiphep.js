@@ -9,8 +9,8 @@ const iso = t => new Date(t).toISOString().slice(0, 10);
 const today = () => { const n = new Date(); return iso(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())); };
 const ms = s => Date.parse(s + 'T00:00:00Z');
 const vn = s => s ? s.split('-').reverse().join('/') : '';
-const blankForm = () => ({ ngay: today(), ten: '', chucvu: 'Nhân viên', tu: '', den: '', songay: '', lydo: '', bangiao: '' });
-const d = Object.assign({ noi: 'Hồ Chí Minh', giamsat: 'Lê Nguyễn Tiến Lợi', logo: '' }, blankForm(), load());
+const blankForm = () => ({ ngay: today(), ten: '', chucvu: 'Nhân viên', tu: '', den: '', songay: '', lydo: '', bangiao: '', kyNV: '', kyGS: '' });
+const d = Object.assign({ noi: 'Hồ Chí Minh', giamsat: 'Lê Nguyễn Tiến Lợi', logo: '', kyLuu: '' }, blankForm(), load());
 if (!d.ten) d.ngay = today();
 
 if (!document.querySelector('meta[name=viewport]'))
@@ -31,6 +31,13 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #dnp canvas{display:block;width:100%;height:auto;margin-bottom:12px;box-shadow:0 2px 12px #0003}
 #dnp footer{position:sticky;bottom:0;display:flex;justify-content:center;gap:8px;margin:0 -12px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--card,#fff)}
 #dnp footer button{flex:1;max-width:240px;background:var(--chip,#e6eef7)}
+#dnp [hidden]{display:none!important}
+#dnp button[data-ky]{background:var(--chip,#e6eef7)}
+#dnp_pad{position:fixed;inset:0;z-index:5;background:#0008;display:flex;align-items:flex-end;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}
+#dnp_pad>div{width:100%;max-width:640px;background:var(--card,#fff);border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+#dnp #dnp_sig{touch-action:none;background:#fff;border:2px dashed #789;border-radius:10px;box-shadow:none;margin:10px 0}
+#dnp #dnp_nhoL{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 0 8px}#dnp #dnp_nho{width:24px;height:24px;min-height:0;flex:none}
+#dnp_pad .row button{background:var(--chip,#e6eef7)}#dnp #dnp_pad .pri{background:var(--pri,#0b4f8a);color:var(--prit,#fff)}
 #dnp_msg{color:#a0001c;background:#ffe9ec;border-radius:10px;padding:10px;font-weight:600}#dnp_msg:empty{display:none}
 @media(max-width:799px){#dnp:not(.view) .pv,#dnp.view .fm{display:none}}
 @media(min-width:800px){#dnp .seg{display:none}#dnp main{display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start}#dnp .pv{position:sticky;top:12px}}
@@ -51,12 +58,19 @@ ${f('songay', 'Số ngày nghỉ', 'number', 'min="0.5" step="0.5" inputmode="de
 <label for="dnp_lydo">Lí do nghỉ</label><textarea id="dnp_lydo" rows="2" maxlength="180"></textarea>
 ${chips('lydo', ['Nghỉ về quê có việc', 'Nghỉ việc gia đình', 'Nghỉ khám bệnh'])}
 ${f('bangiao', 'Bàn giao công việc cho')}</section>
+<section><label>Chữ ký tay</label>
+<div class="row"><button type="button" data-ky="kyNV"></button><button type="button" data-ky="kyGS"></button></div>
+<div class="chips"><button type="button" id="dnp_dungky">Chèn chữ ký giám sát đã lưu</button></div></section>
 <section><div class="row"><div>${f('noi', 'Nơi lập')}</div><div>${f('ngay', 'Ngày làm đơn', 'date')}</div></div>
 ${f('giamsat', 'Tổ trưởng / Giám sát')}
 <label for="dnp_file">Logo công ty</label><input id="dnp_file" type="file" accept="image/*">
 <div class="chips"><button id="dnp_moi" type="button">Viết đơn mới</button></div></section></div>
 <div class="pv"><canvas width="1680" height="2376" aria-label="Xem trước đơn"></canvas></div></main>
 <footer><button class="pri" data-act="pdf">Lưu PDF</button><button data-act="png">Lưu ảnh</button><button data-act="in">In</button></footer></div>`;
+root.insertAdjacentHTML('beforeend', `<div id="dnp_pad" hidden><div><b id="dnp_ptit"></b>
+<canvas id="dnp_sig" width="900" height="460" aria-label="Vùng ký"></canvas>
+<label id="dnp_nhoL"><input type="checkbox" id="dnp_nho">Nhớ chữ ký này trên máy</label>
+<div class="row"><button type="button" data-sig="huy">Huỷ</button><button type="button" data-sig="xoa">Xoá nét</button><button type="button" class="pri" data-sig="xong">Xong</button></div></div></div>`);
 document.body.appendChild(root);
 
 const $ = id => root.querySelector('#dnp_' + id);
@@ -122,11 +136,54 @@ function draw() {
   T('', 0, 0);
   wrap('2. Nếu để xảy ra bất cứ vấn đề gì ở công việc mà tôi đang quản lý. Tôi xin chịu mọi hình thức kỷ luật công ty đưa ra.', 164)
     .forEach((s, k) => T(s, 30, 181 + k * 8, { max: 165 }));
-  [['NGƯỜI ĐĂNG KÝ', d.ten], ['TỔ TRƯỞNG/ GIÁM SÁT', d.giamsat], ['GIÁM ĐỐC ĐIỀU HÀNH', '']].forEach(([h, n], k) => {
+  [['NGƯỜI ĐĂNG KÝ', d.ten, d.kyNV], ['TỔ TRƯỞNG/ GIÁM SÁT', d.giamsat, d.kyGS], ['GIÁM ĐỐC ĐIỀU HÀNH', '']].forEach(([h, n, ky], k) => {
     const cx = 57.5 + k * 55;
     T(h, cx, 206, { ...C, b: 1, pt: 12, max: 53 });
+    const im = img(ky);
+    if (im) { const r = Math.min(48 / im.width, 22 / im.height, .1), w = im.width * r, hh = im.height * r; c.drawImage(im, (cx - w / 2) * S, (221 - hh / 2) * S, w * S, hh * S); }
     T(n, cx, 236, { ...C, b: 1, max: 53 });
   });
+}
+
+/* ---------- Chữ ký tay ---------- */
+const cache = {};
+function img(src) {
+  if (!src) return null;
+  if (!cache[src]) { cache[src] = new Image(); cache[src].onload = draw; cache[src].src = src; }
+  return cache[src].complete && cache[src].naturalWidth ? cache[src] : null;
+}
+const sc = root.querySelector('#dnp_sig'), g = sc.getContext('2d');
+let who = '', box = null, last = null;
+const pos = e => { const r = sc.getBoundingClientRect(); return [(e.clientX - r.left) * sc.width / r.width, (e.clientY - r.top) * sc.height / r.height]; };
+const clearPad = () => { g.clearRect(0, 0, sc.width, sc.height); box = null; };
+function stroke(a, b) {
+  g.strokeStyle = '#14247a'; g.lineWidth = 7; g.lineCap = g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke();
+  for (const [x, y] of [a, b]) box = box ? [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)] : [x, y, x, y];
+}
+sc.onpointerdown = e => { e.preventDefault(); sc.setPointerCapture(e.pointerId); last = pos(e); stroke(last, [last[0] + .1, last[1]]); };
+sc.onpointermove = e => { if (!last) return; const p = pos(e); stroke(last, p); last = p; };
+sc.onpointerup = sc.onpointercancel = () => { last = null; };
+function sigData() { // cắt sát nét ký
+  if (!box) return '';
+  const x = Math.max(0, box[0] - 8), y = Math.max(0, box[1] - 8), o = document.createElement('canvas');
+  o.width = Math.ceil(Math.min(sc.width, box[2] + 8) - x); o.height = Math.ceil(Math.min(sc.height, box[3] + 8) - y);
+  o.getContext('2d').drawImage(sc, x, y, o.width, o.height, 0, 0, o.width, o.height);
+  return o.toDataURL();
+}
+function openPad(k) {
+  who = k; clearPad(); last = null;
+  $('ptit').textContent = k === 'kyNV' ? 'Người làm đơn ký vào khung' : 'Tổ trưởng / Giám sát ký vào khung';
+  $('nhoL').hidden = k !== 'kyGS'; $('nho').checked = !!d.kyLuu;
+  $('pad').hidden = false;
+}
+function padAction(a) {
+  if (a === 'xoa') return clearPad();
+  if (a === 'xong') {
+    d[who] = sigData();
+    if (who === 'kyGS' && d.kyGS) d.kyLuu = $('nho').checked ? d.kyGS : '';
+  }
+  $('pad').hidden = true; refresh();
 }
 
 /* ---------- Dữ liệu ---------- */
@@ -140,9 +197,15 @@ function check() {
 function refresh(active) {
   ids.forEach(k => { if (k !== active) $(k).value = d[k]; });
   $('msg').textContent = dateError();
+  [['kyNV', 'Người làm đơn'], ['kyGS', 'Giám sát']].forEach(([k, n]) => { root.querySelector(`[data-ky=${k}]`).textContent = d[k] ? `✓ ${n} đã ký` : `✍️ ${n} ký`; });
+  $('dungky').hidden = !d.kyLuu || !!d.kyGS;
   draw(); save();
 }
 function set(k, v, typing) {
+  if (String(d[k]) !== String(v)) { // nội dung đổi thì phải ký lại
+    if (k === 'ten') d.kyNV = '';
+    if (['ten', 'tu', 'den', 'songay', 'lydo'].includes(k)) d.kyGS = '';
+  }
   d[k] = v;
   // Số ngày <-> Đến ngày tự tính (ngày theo lịch)
   if ((k === 'songay' || k === 'tu') && d.tu && +d.songay > 0) d.den = iso(ms(d.tu) + (Math.ceil(d.songay) - 1) * 864e5);
@@ -223,6 +286,9 @@ root.addEventListener('click', e => {
   if (b.parentNode.dataset.for) set(b.parentNode.dataset.for, b.textContent);
   else if ('tab' in b.dataset) tab(b.dataset.tab);
   else if (b.id === 'dnp_moi') { if (confirm('Xoá nội dung để viết đơn mới?')) { Object.assign(d, blankForm()); refresh(); root.scrollTop = 0; } }
+  else if (b.dataset.ky) openPad(b.dataset.ky);
+  else if (b.dataset.sig) padAction(b.dataset.sig);
+  else if (b.id === 'dnp_dungky') { d.kyGS = d.kyLuu; refresh(); }
   else if (b.dataset.act) out(b.dataset.act);
 });
 /* ---------- Gắn thành tab trong menu của app chính ---------- */
