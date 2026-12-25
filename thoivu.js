@@ -19,6 +19,7 @@
   var A4_W_PX = 794;               // 210mm @ 96dpi
   var A4_H_PX = 1123;              // 297mm @ 96dpi
   var CDN_H2P = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+  var CDN_H2C = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
 
   var BANK_LIST = [
     'Vietcombank', 'VietinBank', 'BIDV', 'Agribank', 'Techcombank', 'MB Bank',
@@ -75,12 +76,18 @@
 
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
-      if (document.querySelector('script[data-tv-src="' + src + '"]')) return resolve();
+      var existing = document.querySelector('script[data-tv-src="' + src + '"]');
+      if (existing) {
+        if (existing.dataset.loaded === '1') return resolve();
+        existing.addEventListener('load', function () { resolve(); });
+        existing.addEventListener('error', function () { reject(new Error('Không tải được thư viện: ' + src)); });
+        return;
+      }
       var s = document.createElement('script');
       s.src = src;
       s.async = true;
       s.setAttribute('data-tv-src', src);
-      s.onload = function () { resolve(); };
+      s.onload = function () { s.dataset.loaded = '1'; resolve(); };
       s.onerror = function () { reject(new Error('Không tải được thư viện: ' + src)); };
       document.head.appendChild(s);
     });
@@ -137,7 +144,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* ---------- Topbar (ẩn khi nhúng) ---------- */
+/* ---------- Topbar ---------- */
 #tvApp .tv-topbar {
   position: sticky; top: 0; z-index: 40;
   background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
@@ -277,11 +284,13 @@
   display: flex; justify-content: center;
 }
 #tvApp .tv-page-wrap {
+  flex: 0 0 auto;                 /* KHÔNG cho flex-shrink co lại */
   transform-origin: top left;
-  will-change: transform;
-  box-shadow: 0 6px 30px rgba(15, 23, 42, .16);
   background: #fff;
   border-radius: 2px;
+  box-shadow: 0 6px 30px rgba(15, 23, 42, .16);
+  /* overflow: hidden — để chắc chắn không tràn khung */
+  overflow: hidden;
 }
 #tvApp .tv-page-note {
   text-align: center; font-size: 11.5px; color: var(--tv-muted);
@@ -300,6 +309,10 @@
   line-height: 1.42;
   text-align: justify;
   -webkit-font-smoothing: antialiased;
+
+  /* Transform được đặt trên CHÍNH trang này */
+  transform-origin: top left;
+  will-change: transform;
 }
 #tvApp .tv-pg-head { text-align: center; }
 #tvApp .tv-qh {
@@ -373,9 +386,6 @@
 }
 #tvApp .tv-btn--ghost { background: #fff; border: 1px solid var(--tv-line); color: #334155; }
 #tvApp .tv-btn--soft { background: #dbeafe; color: #1d4ed8; }
-#tvApp .tv-btn .tv-ico { font-size: 16px; line-height: 1; }
-
-/* Nút xoá nhỏ gọn (chỉ chiếm 1 phần) */
 #tvApp .tv-btn--icon { flex: 0 0 52px; padding: 12px 0; font-size: 16px; }
 
 /* ---------- Toast ---------- */
@@ -414,6 +424,7 @@
     box-shadow: none !important;
     height: auto !important;
     width: auto !important;
+    overflow: visible !important;
   }
   #tvApp .tv-preview-scroll { overflow: visible !important; padding: 0 !important; }
   #tvApp .tv-page {
@@ -421,6 +432,7 @@
     margin: 0 !important;
     box-shadow: none !important;
     border-radius: 0 !important;
+    transform: none !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -805,7 +817,7 @@
   }
 
   /* ------------------------------------------------------------------
-   *  FIT PREVIEW (scale A4 → khung nhìn)
+   *  FIT PREVIEW — transform trên CHÍNH page, wrap sized để khớp visual
    * ------------------------------------------------------------------ */
   function fitPreview() {
     var panel = document.getElementById('tvPanelPreview');
@@ -814,13 +826,24 @@
     var page = document.getElementById('tvPage');
     if (!panel || !wrap || !page) return;
 
+    /* Panel đang ẩn → không đo được, bỏ qua */
+    if (!panel.classList.contains('is-active')) return;
+
     var availW = (scroll ? scroll.clientWidth : panel.clientWidth) - 8;
     if (availW <= 0) return;
 
+    /* Đo chiều cao tự nhiên (transform không ảnh hưởng offsetHeight) */
+    var naturalH = page.offsetHeight || A4_H_PX;
+
     var scale = Math.min(1, availW / A4_W_PX);
-    wrap.style.width = A4_W_PX + 'px';
-    wrap.style.transform = 'scale(' + scale + ')';
-    wrap.style.height = (page.offsetHeight * scale) + 'px';
+
+    /* Transform trên CHÍNH page */
+    page.style.transformOrigin = 'top left';
+    page.style.transform = 'scale(' + scale + ')';
+
+    /* Wrap bao đúng visual size để flex container + scroll tính đúng */
+    wrap.style.width  = (A4_W_PX * scale) + 'px';
+    wrap.style.height = (naturalH * scale) + 'px';
   }
 
   /* ------------------------------------------------------------------
@@ -900,7 +923,12 @@
       document.getElementById('tvPanelPreview').classList.toggle('is-active', target === 'preview');
       if (target === 'preview') {
         renderPage();
-        setTimeout(fitPreview, 60);
+        /* Đảm bảo layout đã apply sau khi toggle display */
+        requestAnimationFrame(function () {
+          fitPreview();
+          setTimeout(fitPreview, 60);
+          setTimeout(fitPreview, 200);
+        });
       }
     });
   });
@@ -928,15 +956,11 @@
     return 'ly-lich-thoi-vu_' + name + '_' + stamp + '.' + ext;
   }
 
+  /* Reset transform của PAGE để capture ở kích thước thật */
   function withFullScale(fn) {
-    var wrap = document.getElementById('tvPageWrap');
-    var prevTransform = wrap.style.transform;
-    var prevHeight = wrap.style.height;
-    var prevWidth = wrap.style.width;
-
-    wrap.style.transform = 'none';
-    wrap.style.height = 'auto';
-    wrap.style.width = A4_W_PX + 'px';
+    var page = document.getElementById('tvPage');
+    var prevTransform = page.style.transform;
+    page.style.transform = 'none';
 
     return new Promise(function (resolve, reject) {
       requestAnimationFrame(function () {
@@ -945,9 +969,7 @@
             .then(fn)
             .then(resolve, reject)
             .finally(function () {
-              wrap.style.transform = prevTransform;
-              wrap.style.height = prevHeight;
-              wrap.style.width = prevWidth;
+              page.style.transform = prevTransform;
               fitPreview();
             });
         });
@@ -955,11 +977,19 @@
     });
   }
 
-  function ensureLib() {
-    if (window.html2pdf) return Promise.resolve();
-    toast('Đang tải thư viện…');
+  function ensurePdfLib() {
+    if (typeof window.html2pdf === 'function') return Promise.resolve();
+    toast('Đang tải thư viện PDF…');
     return loadScript(CDN_H2P).then(function () {
-      if (!window.html2pdf) throw new Error('Không khởi tạo được html2pdf');
+      if (typeof window.html2pdf !== 'function') throw new Error('Không khởi tạo được html2pdf');
+    });
+  }
+
+  function ensureCanvasLib() {
+    if (typeof window.html2canvas === 'function') return Promise.resolve();
+    toast('Đang tải thư viện ảnh…');
+    return loadScript(CDN_H2C).then(function () {
+      if (typeof window.html2canvas !== 'function') throw new Error('Không khởi tạo được html2canvas');
     });
   }
 
@@ -975,11 +1005,12 @@
     }
   }
 
+  /* ---------- PDF ---------- */
   function exportPDF() {
     var btn = document.getElementById('tvBtnPdf');
     setBusy(btn, true, 'Đang tạo PDF…');
 
-    ensureLib()
+    ensurePdfLib()
       .then(function () {
         return withFullScale(function () {
           var el = document.getElementById('tvPage');
@@ -1002,17 +1033,18 @@
       })
       .then(function () { toast('Đã xuất PDF ✓', 'ok'); })
       .catch(function (err) {
-        console.error(err);
+        console.error('[ThoiVu PDF]', err);
         toast('Xuất PDF thất bại: ' + (err && err.message ? err.message : 'lỗi không xác định'), 'err');
       })
       .finally(function () { setBusy(btn, false); });
   }
 
+  /* ---------- ẢNH ---------- */
   function exportImage() {
     var btn = document.getElementById('tvBtnImg');
     setBusy(btn, true, 'Đang tạo ảnh…');
 
-    ensureLib()
+    ensureCanvasLib()
       .then(function () {
         return withFullScale(function () {
           var el = document.getElementById('tvPage');
@@ -1021,7 +1053,9 @@
             useCORS: true,
             backgroundColor: '#ffffff',
             logging: false,
-            windowWidth: A4_W_PX
+            windowWidth: A4_W_PX,
+            scrollX: 0,
+            scrollY: 0
           });
         });
       })
@@ -1040,7 +1074,7 @@
         toast(shared ? 'Đã chia sẻ ảnh ✓' : 'Đã tải ảnh ✓', 'ok');
       })
       .catch(function (err) {
-        console.error(err);
+        console.error('[ThoiVu IMG]', err);
         toast('Xuất ảnh thất bại: ' + (err && err.message ? err.message : 'lỗi không xác định'), 'err');
       })
       .finally(function () { setBusy(btn, false); });
@@ -1079,6 +1113,7 @@
     }, 1200);
   }
 
+  /* ---------- IN ---------- */
   function doPrint() {
     var preview = document.getElementById('tvPanelPreview');
     var form = document.getElementById('tvPanelForm');
@@ -1101,9 +1136,9 @@
       renderPage();
     }
 
-    var wrap = document.getElementById('tvPageWrap');
-    var prevTransform = wrap.style.transform;
-    wrap.style.transform = 'none';
+    var page = document.getElementById('tvPage');
+    var prevTransform = page.style.transform;
+    page.style.transform = 'none';
 
     setTimeout(function () {
       try {
@@ -1112,7 +1147,7 @@
         toast('Trình duyệt không hỗ trợ in', 'err');
       }
       setTimeout(function () {
-        wrap.style.transform = prevTransform;
+        page.style.transform = prevTransform;
         fitPreview();
         after();
       }, 400);
@@ -1150,14 +1185,11 @@
     applyStateToForm();
     renderPage();
 
+    /* fit sau khi layout ổn định */
     setTimeout(fitPreview, 80);
     setTimeout(fitPreview, 350);
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(function () { setTimeout(fitPreview, 60); });
-    }
-
-    if (document.getElementById('tvPanelPreview').classList.contains('is-active')) {
-      fitPreview();
     }
   }
 
@@ -1177,7 +1209,9 @@
         renderPage();
       }
       requestAnimationFrame(function () {
-        requestAnimationFrame(fitPreview);
+        requestAnimationFrame(function () {
+          fitPreview();
+        });
       });
     },
     hide: function () {
