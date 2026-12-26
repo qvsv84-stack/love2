@@ -637,3 +637,27 @@ button, label, summary, [role=tab] { touch-action: manipulation; }
 #tk .tkd .ch::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #dc2626; margin-top: 2px; }
 /* số thông báo chưa đọc trên nút 🔔 ở thanh đầu trang */
 #topbar .wbtn b { position: absolute; right: 3px; top: 4px; min-width: 16px; height: 16px; border-radius: 8px; background: #dc2626; color: #fff; font-size: 11px; line-height: 16px; padding: 0 3px; font-weight: 700; }
+
+/* ===== ĐĂNG NHẬP, TÀI KHOẢN ===== */
+#dn { display: none; }
+html:is(.khoa, .cho) body > :not(#dn, .toast) { display: none !important; }
+html:is(.khoa, .cho) body { padding: 0; }
+html:is(.khoa, .cho) #dn { display: grid; place-items: center; min-height: 100vh; min-height: 100dvh; padding: 24px 16px; }
+#dn form { width: 100%; max-width: 380px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 28px 24px; }
+#dn img { display: block; margin: 0 auto 8px; border-radius: 14px; background: #fff; }
+#dn h1, #dn h1 + p { text-align: center; margin: 0; }
+#dn label { margin-top: 14px; }
+#dn .dnh { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 4px 0; font-size: 15px; }
+#dn .dnh input { width: 20px; height: 20px; }
+#dn .btn { width: 100%; }
+#dn form > .mut:last-child { margin: 16px 0 0; text-align: center; }
+html.cho:not(.khoa) #dn form, html.khoa .dnt { display: none; }
+.dnt { color: var(--mut); }
+#dn .er, #acc .er { color: var(--cn); }
+#dn [hidden], #nav > button[hidden], #quick button[hidden] { display: none !important; }
+#quick:has(button[hidden]) { grid-template-columns: repeat(4, 1fr); }
+#accBtn { order: 99; margin-top: auto; display: flex; align-items: center; gap: 12px; padding: 12px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--tx); text-align: left; cursor: pointer; flex-shrink: 0; }
+#accBtn span { min-width: 0; }
+#accBtn b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#accBtn small { color: var(--mut); font-size: 13px; }
+.tv { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
