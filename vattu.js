@@ -288,7 +288,7 @@ function hide() {
 }
 nav.addEventListener('click', e => {
   const b = e.target.closest('[role=tab]');
-  if (!b || b.id === 'ttns-btn') return;
+  if (!b) return;
   if (b !== tab) return hide();
   e.stopPropagation();
   nav.classList.remove('open');

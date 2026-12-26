@@ -98,18 +98,18 @@ async function render(){
 
 /* ===== Giao diện ===== */
 const CSS=`:host{all:initial}*{box-sizing:border-box;font-family:system-ui,sans-serif}[hidden]{display:none!important}
-.app{--line:#dfe4eb;--card:#fff;--tx:#111;--mut:#5c6878;position:fixed;inset:0;z-index:99999;background:#f4f6f9;color:#111;display:flex;flex-direction:column}
-header,footer{display:flex;gap:8px;padding:10px;background:#fff;align-items:center}header{padding-top:calc(10px + env(safe-area-inset-top))}footer{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
-header{border-bottom:1px solid #dfe4eb}footer{border-top:1px solid #dfe4eb;justify-content:center}header b{flex:1;font-size:18px;text-align:center}button,.file{min-height:46px;padding:0 14px;border:1px solid #c3ccd8;border-radius:10px;background:#fff;color:#111;font-size:16px;font-weight:600}
+.app{--line:#dfe4eb;--card:#fff;--tx:#111;--mut:#5c6878;position:fixed;top:calc(env(safe-area-inset-top,0px) + var(--th));left:var(--sw);right:0;bottom:var(--bb);z-index:20;background:#f4f6f9;color:#111;display:flex;flex-direction:column}
+footer{display:flex;gap:8px;padding:10px;background:#fff;align-items:center;border-top:1px solid #dfe4eb;justify-content:center}
+button,.file{min-height:46px;padding:0 14px;border:1px solid #c3ccd8;border-radius:10px;background:#fff;color:#111;font-size:16px;font-weight:600}
 footer button{flex:1;max-width:280px}.main{background:#1d5fa8;border-color:#1d5fa8;color:#fff}
 .cuon{flex:1;overflow:auto}.wrap{max-width:1100px;margin:auto;padding:12px 12px 0}section,.pv,.seg{max-width:640px;margin:0 auto 12px}section{background:#fff;border:1px solid #dfe4eb;border-radius:12px;padding:4px 16px 16px}h3{font-size:17px;margin:10px 0}
 label,.lb{display:block;font-size:15px;font-weight:600;margin:12px 0 5px}input[type=text],input[type=tel],input[type=date]{width:100%;min-width:0;height:46px;font-size:16px;padding:0 10px;border:1px solid #c3ccd8;border-radius:8px;background:#fff;color:#111;-webkit-appearance:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips button[aria-pressed=true]{background:#1d5fa8;color:#fff;border-color:#1d5fa8}
 .file{display:inline-flex;align-items:center}.sig{display:block;width:100%;height:140px;border:2px dashed #c3ccd8;border-radius:8px;touch-action:none}
 .pv canvas{display:block;width:100%;margin-bottom:12px;box-shadow:0 1px 6px #0004}
-.toast{position:fixed;left:16px;right:16px;bottom:90px;background:#111;color:#fff;padding:12px;border-radius:10px;text-align:center}
+.toast{position:absolute;left:16px;right:16px;bottom:80px;background:#111;color:#fff;padding:12px;border-radius:10px;text-align:center}
 ${Chung.haiCotCss('.app')}
-@media(min-width:800px){section,.pv{max-width:none}.pv{max-height:calc(100vh - 158px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto}}`;
+@media(min-width:800px){section,.pv{max-width:none}.pv{max-height:calc(100vh - 91px - var(--th) - var(--bb) - env(safe-area-inset-top,0px));overflow-y:auto}}`;
 
 function field([k,label,type]){
   const w=document.createElement('div');
@@ -154,10 +154,9 @@ function exportPNG(){ /* đồng bộ để iPhone còn cho mở bảng Chia s�
 async function open(){
   if(!root){
     const h=document.createElement('div');h.id='ttns-host';document.body.append(h);root=h.attachShadow({mode:'open'});
-    root.innerHTML=`<style>${CSS}</style><div class="app"><header><button class="x">Đóng</button><b>Phiếu nhân sự</b><button class="new">Phiếu mới</button></header>
+    root.innerHTML=`<style>${CSS}</style><div class="app">
 <div class="cuon"><div class="wrap"><div class="seg"><button type="button" data-tab="" class="on">Điền phiếu</button><button type="button" data-tab="view">Xem phiếu</button></div>
-<main><div class="fm"></div><div class="pv" aria-label="Xem trước phiếu"></div></main></div></div><footer><button class="main png">Lưu ảnh PNG</button></footer><div class="toast" hidden></div></div>`;
-    $('.x').onclick=()=>h.style.display='none';
+<main><div class="fm"></div><div class="pv" aria-label="Xem trước phiếu"></div></main></div></div><footer><button class="new">Phiếu mới</button><button class="main png">Lưu ảnh PNG</button></footer><div class="toast" hidden></div></div>`;
     $('.pv').append(...giay);root.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>view(b.dataset.tab));
     $('.png').onclick=async()=>{if(cho)await ve();exportPNG()};
     $('.new').onclick=()=>{if(!confirm('Xoá phiếu đang nhập để làm phiếu mới?'))return;data={gs:data.gs,kygs:data.kygs,noi:data.noi,ct:data.ct};save();build();view('')};
@@ -172,8 +171,11 @@ function attach(){
   const ref=[...document.querySelectorAll('button,a,[role=tab],.tab')].find(e=>/^\W*nhân sự$/i.test(e.textContent.trim()));
   if(!ref)return false;
   const b=ref.cloneNode(false);['onclick','href','data-tab','data-page','data-target','aria-selected'].forEach(a=>b.removeAttribute(a));
-  b.classList.remove('active','on','selected','act','cur');b.id='ttns-btn';b.innerHTML='<span class="nav-icon">'+Chung.icon('nguoi')+'</span><span>Phiếu nhân sự</span>';
-  b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();open()});ref.parentNode.append(b);return true;
+  b.classList.remove('active','on','selected','act','cur');b.id='ttns-btn';b.setAttribute('aria-selected','false');b.innerHTML='<span class="nav-icon">'+Chung.icon('nguoi')+'</span><span>Phiếu nhân sự</span>';
+  b.addEventListener('click',open);ref.parentNode.append(b);
+  // sang tab khác thì cất phiếu; bắt ở window (capture) vì các tab tự chèn chặn sự kiện trước khi tới nav
+  addEventListener('click',e=>{const t=e.target.closest?.('#nav [role=tab]');if(t&&t!==b&&root)root.host.style.display='none'},true);
+  return true;
 }
 function init(){
   let n=0;const t=setInterval(()=>{if(attach())clearInterval(t);else if(++n>10){clearInterval(t);

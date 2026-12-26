@@ -222,7 +222,7 @@ function phieu({ id, root, draw }) {
       // Bắt ở window (capture) để tabs.js không nhận nút này
       addEventListener('click', e => {
         const t = e.target.closest?.('#nav [role=tab]');
-        if (!t || t.id === 'ttns-btn') return; // Phiếu nhân sự chỉ mở đè lên, đóng lại thì về tab cũ
+        if (!t) return;
         if (t !== btn) { active(false); setTimeout(() => select(t)); return; }
         e.stopPropagation();
         active(true); select(btn); khiMo();
