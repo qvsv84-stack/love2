@@ -5,7 +5,7 @@ const X=[21.6,32.8,74.4,99.6,124.4,148.6,172.4,196.1,219.8,271.6], Y=[48.1,57.8,
 const DAYS=['Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7','Đã hoàn thành'];
 const JOBS=['Lau quạt','Quét mạng nhện','Lau kính'];
 const CELLS=JOBS.flatMap((_,i)=>DAYS.map((_,c)=>`r${i}c${c}`));
-let data={name:'Lê Nguyễn Tiến Lợi'};
+let data={name:Chung.toi};
 try{Object.assign(data,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
 

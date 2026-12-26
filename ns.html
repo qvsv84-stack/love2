@@ -53,22 +53,12 @@ button{font:inherit;font-size:15px;font-weight:600;min-height:44px;border:1px so
 <div id="out"><button id="bClose">Đóng</button><p style="color:#fff">Nhấn giữ vào ảnh để lưu hoặc chia sẻ</p><img id="img" alt="Ảnh danh sách"></div>
 <script>
 const P=(n,p,h)=>({n,p,h});
-const GOC={title:"DANH SÁCH NHÂN VIÊN CÁC TOÀ NHÀ",b:[
-{t:"A1",s:[P("Trần Thị Huệ","Tầng 1, 2, 3","14h"),P("Trần Thị Định","Tầng 4, 5, 10","12h"),P("Nguyễn Thị Kim Huấn","Tầng 6, 7, 8, 9","14h")]},
-{t:"B1",s:[P("Phạm Thị Vân","","10h")]},
-{t:"Nhà thi đấu",s:[P("Lâm Ngọc Huệ","","10h")]},
-{t:"B5",s:[P("Trần Thị Cúc","Tầng trệt","10h"),P("Phan Thị Chi","Tầng 1, 4","10h"),P("Phạm Thi Thu Hà","Tầng 2, 3","10h")]},
-{t:"A + Thư viện",s:[P("Nguyễn Thị Thuỳ","","14h")]},
-{t:"B3.1",s:[P("Lê Thị Thuỷ","Tầng trệt","12h"),P("Dương Thị Thu Hà","Tầng 1, 2","10h"),P("Nguyễn Thị Ngọc Thu","Tầng 3, 4","10h")]},
-{t:"B3.2",s:[P("Trần Thị Mỹ Hiếu","Tầng trệt","10h"),P("Lưu Thị Nụ","Tầng 1, 2","10h"),P("Trần Thị Thu Mai","Tầng 3, 4","10h")]},
-{t:"B4.1",s:[P("Đinh Thị Mỹ Lan","Tầng 1","10h"),P("Trần Thị Hạnh Nguyên","Tầng 2","10h"),P("Đặng Thị Thu","Tầng 3","10h"),P("Hồ Thị Yến","Tầng 4","10h")]},
-{t:"B4.2",s:[P("Đỗ Thị Như Ý","Tầng trệt","10h"),P("Châu Thị Ngọc Tuyến","Tầng 1","10h"),P("Trần Thị Hiên","Tầng 2","10h"),P("Đàm Thị Nga","Tầng 3","10h"),P("Hồ Thị Yến + Trần Thị Hiên","Tầng 4","10h")]},
-{t:"Ca đêm",s:[P("Nhân viên ca đêm 1","Ca đêm","8h"),P("Nhân viên ca đêm 2","Ca đêm","8h")]}
-],v:2};
+let GOC={title:"DANH SÁCH NHÂN VIÊN CÁC TOÀ NHÀ",b:[],v:2};
+try{GOC=JSON.parse(localStorage.getItem("goc")).toaNha||GOC}catch(e){}
 const KEY="ds-toa-nha";
 const copy=o=>JSON.parse(JSON.stringify(o));
 let D=copy(GOC),edit=false;
-try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.b){D=x;if(!D.v){D.b.push(copy(GOC.b[GOC.b.length-1]));D.v=2}}}catch(e){}
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.b){D=x;if(!D.v&&GOC.b.length){D.b.push(copy(GOC.b[GOC.b.length-1]));D.v=2}}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
 const hours=a=>a.reduce((t,s)=>t+(parseFloat(String(s.h).replace(",","."))||0),0);
 /* "A + B" = 2 người làm chung 1 vị trí: hiện "A và B làm chung" */
@@ -124,7 +114,7 @@ $("bShare").onclick=()=>{const url=draw().toDataURL("image/png"),bin=atob(url.sp
 $("bClose").onclick=()=>$("out").style.display="none";
 function enter(){const m=document.querySelector("main");m.classList.remove("enter");void m.offsetWidth;m.classList.add("enter");setTimeout(()=>m.classList.remove("enter"),500)}
 $("bEdit").onclick=()=>{edit=!edit;render();enter()};
-$("bReset").onclick=()=>{if(confirm("Khôi phục danh sách gốc? Các chỉnh sửa sẽ mất.")){D=copy(GOC);save();render();enter()}};
+$("bReset").onclick=()=>{if(!GOC.b.length)return alert("Chưa tải được danh sách gốc, hãy thử lại khi có mạng.");if(confirm("Khôi phục danh sách gốc? Các chỉnh sửa sẽ mất.")){D=copy(GOC);save();render();enter()}};
 render();enter();
 </script>
 </body>

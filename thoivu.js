@@ -5,9 +5,11 @@
 const KEY = 'tvu.v1', S = 8; // 8 px/mm, giống chung.js
 const { iso, today, ms, vn, trim } = Chung;
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch {} };
+let daLuu = ''; // chỉ ghi khi nội dung đổi, để đơn trống lúc mở trang không đè đơn thật trên mạng
+const save = () => { const v = JSON.stringify(d); if (v === daLuu) return; daLuu = v; try { localStorage.setItem(KEY, v); } catch {} };
 const blankForm = () => ({ ngay: today(), ten: '', sinh: '', sdt: '', cccd: '', ngaycap: '', noicap: '', diachi: '', vaolam: today(), lydo: '', luong: '', gio: '', songay: '', thanhtoan: '', stk: '', bank: '', uqStk: '', uqTen: '', uqBank: '', uqSdt: '', kyNV: '', kyGS: '' });
-const d = Object.assign({ noi: 'Hồ Chí Minh', congtrinh: 'Đại học KHXH và NV', tuyendung: 'Lê Nguyễn Tiến Lợi', sdtTD: '' }, blankForm(), load());
+const d = Object.assign({ noi: 'Hồ Chí Minh', congtrinh: 'Đại học KHXH và NV', tuyendung: Chung.toi, sdtTD: '' }, blankForm(), load());
+daLuu = JSON.stringify(d);
 if (!d.ten) d.ngay = today();
 const other = () => { try { return JSON.parse(localStorage.getItem('dnp.v1')) || {}; } catch { return {}; } }; // dùng chung logo, chữ ký với đơn nghỉ phép
 const saved = () => d.kyLuu ?? other().kyLuu ?? '';

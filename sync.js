@@ -1,10 +1,11 @@
-/* Đồng bộ localStorage <-> Supabase (bảng app_store, không đăng nhập).
+/* Đồng bộ localStorage <-> Supabase, sau khi đăng nhập (taikhoan.js).
+   - Dữ liệu chung: bảng app_store. Biểu mẫu riêng từng người: bảng bieu_mau.
    - Sửa trên máy: đẩy lên sau ~1,2 giây.
    - Máy khác sửa: nhận trong tối đa 3 giây (hỏi nhẹ k + updated_at), tức thì nếu Realtime chạy được.
    - Máy vẫn là bản chính khi mất mạng; không ghi đè khi cả hai cùng sửa (hỏi người dùng).
    - Trang chỉ tự tải lại khi người dùng đang rảnh (không mở bảng sửa, không gõ chữ). */
 (()=>{
-const KEYS=['bc1','ns-hr','ns-tkb','ns-ps','cd-ca','ds-toa-nha','zonesText','luong_hoso_v1','luong_thang_v1','wt-cfg'];
+const TK=window.TaiKhoan,KEYS=TK.KEYS,TEN=TK.TEN,bang=k=>TK.RIENG.includes(k)?'bieu_mau':'app_store';
 const IS=new Set(KEYS),BK='sb-base2';
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const set=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
@@ -27,15 +28,10 @@ show('sync');
 try{if(sessionStorage.getItem('sb-note')){sessionStorage.removeItem('sb-note');toast('Đã cập nhật dữ liệu từ máy khác')}}catch(e){}
 
 /* ---------- kết nối ---------- */
-let sb=null,mod=null,rt=false;
-async function init(){
-  if(sb)return true;
-  try{mod=await import('./supabase.js?v=4');sb=mod.supabase;listen();return true}
-  catch(e){show('off','không nạp được supabase.js');return false}
-}
-function listen(){ /* Realtime chỉ để báo "có thay đổi"; nếu không chạy (vd. qua /sb của Vercel) thì dùng hỏi 3 giây/lần */
-  try{const c=mod.realtime||sb;if(!c.channel)return; /* kết nối thẳng tới Supabase vì Vercel không chuyển tiếp WebSocket */
-    c.channel('app_store_rt').on('postgres_changes',{event:'*',schema:'public',table:'app_store'},()=>sync()).subscribe(s=>{rt=s==='SUBSCRIBED'})}
+const sb=TK.sb;let rt=false,nghe=false;
+function listen(){ /* Realtime chỉ để báo "có thay đổi"; nếu không chạy thì hỏi 3 giây/lần */
+  if(nghe)return;nghe=true;
+  try{TK.rt.channel('app_store_rt').on('postgres_changes',{event:'*',schema:'public',table:'app_store'},()=>sync()).subscribe(s=>{rt=s==='SUBSCRIBED'})}
   catch(e){rt=false}
 }
 
@@ -53,12 +49,21 @@ const justReloaded=()=>{try{return Date.now()-(+sessionStorage.getItem('sb-rl')|
 /* ---------- bản trên mạng (chỉ tải giá trị của khoá nào đã đổi) ---------- */
 const remoteVal={},stamp={};
 async function pullRemote(){
-  const r=await sb.from('app_store').select('k,updated_at');if(r.error)throw r.error;
-  const seen=new Set(),need=[];
-  r.data.forEach(x=>{if(!IS.has(x.k))return;seen.add(x.k);if(stamp[x.k]!==x.updated_at||!(x.k in remoteVal))need.push(x.k)});
-  KEYS.forEach(k=>{if(!seen.has(k)){remoteVal[k]=null;delete stamp[k]}});
-  if(need.length){const v=await sb.from('app_store').select('k,v,updated_at').in('k',need);if(v.error)throw v.error;
-    v.data.forEach(x=>{remoteVal[x.k]=x.v;stamp[x.k]=x.updated_at})}
+  await Promise.all(['app_store','bieu_mau'].map(async t=>{
+    const ks=KEYS.filter(k=>bang(k)===t),r=await sb.from(t).select('k,updated_at').in('k',ks);if(r.error)throw r.error;
+    const seen=new Set(),need=[];
+    r.data.forEach(x=>{seen.add(x.k);if(stamp[x.k]!==x.updated_at||!(x.k in remoteVal))need.push(x.k)});
+    ks.forEach(k=>{if(!seen.has(k)){remoteVal[k]=null;delete stamp[k]}});
+    if(need.length){const v=await sb.from(t).select('k,v,updated_at').in('k',need);if(v.error)throw v.error;
+      v.data.forEach(x=>{remoteVal[x.k]=x.v;stamp[x.k]=x.updated_at})}
+  }));
+}
+/* chỉ ghi khi bản trên mạng vẫn là bản mình vừa xem; người khác vừa ghi trước thì trả false để so lại */
+async function ghi(k,v){
+  const t=sb.from(bang(k)),r=await(stamp[k]?t.update({v}).eq('k',k).eq('updated_at',stamp[k]):t.insert({k,v})).select('k,updated_at');
+  if(r.error&&r.error.code!=='23505')throw r.error;
+  if(r.error||!r.data.length){delete stamp[k];delete remoteVal[k];return false}
+  base[k]=hash(v);remoteVal[k]=v;stamp[k]=r.data[0].updated_at;return true;
 }
 
 /* ---------- một vòng đồng bộ ---------- */
@@ -66,11 +71,12 @@ let busy=false,queued=null,last=0;
 async function sync(o){
   o=o||{};
   if(busy){queued=queued||{};queued.ask=queued.ask||o.ask;return}
-  if(!(await init()))return;
+  if(!TK.dangMo())return;
+  listen();
   if(!navigator.onLine){show('off');return}
   busy=true;last=Date.now();
-  try{await cycle(o)}catch(e){show('err',e&&e.message||String(e))}
-  finally{busy=false;if(queued){const q=queued;queued=null;sync(q)}}
+  try{await cycle(o)}catch(e){show('err',e&&(e.message||e.code)||'máy chủ không trả lời');TK.kiemTra()}
+  finally{busy=false;dispatchEvent(new Event('sb-xong'));if(queued){const q=queued;queued=null;sync(q)}}
 }
 async function cycle(o){
   dispatchEvent(new Event('sb-flush')); /* các tab ghi nốt dữ liệu đang chờ lưu */
@@ -79,6 +85,7 @@ async function cycle(o){
   for(const k of KEYS){
     const l=get(k),c=remoteVal[k]==null?null:remoteVal[k],h=base[k];lv[k]=l;
     if(l===c){if(l===null)delete base[k];else base[k]=hash(l);continue}
+    if(TK.chiDoc(k)){if(c!==null)down.push(k);continue} /* không có quyền ghi: chỉ nhận về */
     if(c===null)up.push(k);
     else if(l===null||hash(l)===h)down.push(k);
     else if(hash(c)===h)up.push(k);
@@ -87,16 +94,14 @@ async function cycle(o){
   let conflict=[];
   if(both.length){
     if(o.ask&&!editing()){
-      const takeNet=confirm('Dữ liệu trên máy này khác trên mạng ('+both.join(', ')+').\n\nOK = lấy bản TRÊN MẠNG\nHuỷ = giữ bản TRÊN MÁY');
+      const takeNet=confirm('Dữ liệu trên máy này khác trên mạng ('+both.map(k=>TEN[k]||k).join(', ')+').\n\nOK = lấy bản TRÊN MẠNG\nHuỷ = giữ bản TRÊN MÁY');
       both.forEach(k=>{if(takeNet){set('sb-bak:'+k,lv[k]);down.push(k)}else up.push(k)});
     }else conflict=both;
   }
   /* đẩy bản trên máy lên mạng */
   if(up.length){
-    const rows=up.map(k=>({k,v:lv[k],updated_at:new Date().toISOString()}));
-    const w=await sb.from('app_store').upsert(rows,{onConflict:'k'}).select('k,updated_at');if(w.error)throw w.error;
-    rows.forEach(r=>{base[r.k]=hash(r.v);remoteVal[r.k]=r.v});
-    (w.data||[]).forEach(x=>{stamp[x.k]=x.updated_at});
+    for(const k of up)if(!await ghi(k,lv[k])){queued=queued||{};queued.ask=queued.ask||o.ask}
+    saveBase();
   }
   /* nhận bản từ mạng về máy: chỉ khi đang rảnh */
   let applied=0,waitDown=false;
@@ -113,7 +118,7 @@ async function cycle(o){
   saveBase();
   if(applied){try{sessionStorage.setItem('sb-rl',String(Date.now()));sessionStorage.setItem('sb-note','1')}catch(e){}
     window.__sbReloading=true;location.reload();return}
-  if(conflict.length)show('conf',conflict.join(', '));
+  if(conflict.length)show('conf',conflict.map(k=>TEN[k]||k).join(', '));
   else if(waitDown)show('new');
   else show('ok');
 }
@@ -129,6 +134,11 @@ b.onclick=async()=>{show('sync');await sync({ask:true});toast(LAB[state]+(detail
 addEventListener('online',()=>sync({ask:true}));
 addEventListener('offline',()=>show('off'));
 document.addEventListener('visibilitychange',()=>sync({ask:!document.hidden}));
-setInterval(()=>{if(!document.hidden&&Date.now()-last>=(rt?20000:3000))sync()},1000);
+setInterval(()=>{if(!document.hidden&&TK.dangMo()&&Date.now()-last>=(rt?20000:3000))sync()},1000);
+/* cho taikhoan.js: đẩy hết dữ liệu trên máy lên mạng, trả về true nếu không còn gì chờ */
+const conLai=()=>KEYS.some(k=>{const l=get(k);return l!==null&&hash(l)!==base[k]});
+window.DongBo={chay:()=>sync(),dayHet:async()=>{
+  for(let i=0;i<20;i++){while(busy)await new Promise(r=>setTimeout(r,100));await sync();if(!busy&&!queued)break}
+  return !conLai()}};
 sync({ask:true});
 })();

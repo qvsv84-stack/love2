@@ -5,9 +5,11 @@
 const KEY = 'dnp.v1', S = 8; // 8 px/mm, giống chung.js
 const { iso, today, ms, vn, trim } = Chung;
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch {} };
+let daLuu = ''; // chỉ ghi khi nội dung đổi, để đơn trống lúc mở trang không đè đơn thật trên mạng
+const save = () => { const v = JSON.stringify(d); if (v === daLuu) return; daLuu = v; try { localStorage.setItem(KEY, v); } catch {} };
 const blankForm = () => ({ ngay: today(), ten: '', chucvu: 'Nhân viên', tu: '', den: '', songay: '', lydo: '', bangiao: '', kyNV: '', kyGS: '' });
-const d = Object.assign({ noi: 'Hồ Chí Minh', giamsat: 'Lê Nguyễn Tiến Lợi', logo: '', kyLuu: '' }, blankForm(), load());
+const d = Object.assign({ noi: 'Hồ Chí Minh', giamsat: Chung.toi, logo: '', kyLuu: '' }, blankForm(), load());
+daLuu = JSON.stringify(d);
 if (!d.ten) d.ngay = today();
 
 Chung.phieuCss('dnp');

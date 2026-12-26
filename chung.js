@@ -226,5 +226,8 @@ function phieu({ id, root, draw }) {
   }
   return { $, cv, c, T, dots, wrap, img, clearPad, sigData, tab, xuat, ganTab };
 }
-return { esc, ls, icon, toast, loadZip, iso, today, ms, vn, trim, phieuCss, phieuO, phieu };
+/* dữ liệu gốc (tên, mức lương) nằm trên Supabase, không viết trong mã */
+const doc = k => { try { return JSON.parse(ls(k)) || {}; } catch (e) { return {}; } };
+const goc = doc('goc'), toi = doc('sb-me').ho_ten || '';
+return { esc, ls, icon, doc, goc, toi, toast, loadZip, iso, today, ms, vn, trim, phieuCss, phieuO, phieu };
 })();

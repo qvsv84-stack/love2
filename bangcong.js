@@ -382,12 +382,12 @@ function openSet(){
   <div><label>Tháng</label><select class="in" data-m="m">${Array.from({length:12},(_,i)=>`<option${i+1===m.m?' selected':''}>${i+1}</option>`).join('')}</select></div>
   <div><label>Năm</label><input class="in" type="number" data-m="y" value="${m.y}"></div></div>
   <p class="sub">Đổi tháng/năm sẽ cập nhật ngày và thứ; ngày không có trong tháng mới sẽ bị xóa số liệu.</p>
-  <button class="btn d s" data-s="reset">Xóa dữ liệu đã lưu trên máy</button></div>`;
+  <button class="btn d s" data-s="reset">Xóa dữ liệu bảng công</button></div>`;
   openEl(el);
 }
 $('#st').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;
   if(b.dataset.s==='x'){closeEl($('#st'));save();render()}
-  else arm(b,'Chạm lại để xóa',()=>{try{localStorage.removeItem('bc1')}catch(e){}S.b64='';S.rows=[];closeEl($('#st'));render();enter()})});
+  else arm(b,'Chạm lại để xóa',()=>{S.b64='';S.rows=[];save();closeEl($('#st'));render();enter()})});
 $('#st').addEventListener('input',e=>{const f=e.target.dataset.m;if(!f)return;const m=S.meta;
   if(f==='m'||f==='y'){const v=+e.target.value;if(!v||(f==='y'&&v<2000))return;m[f]=v;const n=dm();
     let cut=false;S.rows.forEach(r=>{for(let i=n;i<31;i++)if(r.d[i]!=null){r.d[i]=null;cut=true}});if(cut)toast('Đã xóa số liệu ngày ngoài tháng')}

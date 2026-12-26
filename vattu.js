@@ -4,7 +4,7 @@ const LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGsAAABOCAYAAAAn3uiJ
 const DEF = {
   title: 'ĐỀ XUẤT DỤNG CỤ HÓA CHẤT',
   to: 'Tổng giám đốc Công ty TNHH Dịch vụ Sky One\nPhòng điều hành\nPhòng vật tư',
-  name: 'Lê Nguyễn Tiến Lợi', role: 'Giám sát', staff: '31', phone: '0334102130',
+  name: Chung.toi, role: 'Giám sát', staff: '31', phone: '',
   content: 'Đề xuất vật tư cấp cho tháng 1 tại công trình: KHXH và NV cơ sở 2, cụ thể như sau:',
   closing: 'Kính mong Ban Giám đốc và Phòng vật tư xét duyệt. Xin chân thành cảm ơn!',
   date: '', sign: true,

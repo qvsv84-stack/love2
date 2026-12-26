@@ -13,47 +13,13 @@ const norm=s=>String(s||'').normalize('NFC').trim().replace(/\s+/g,' ').toLowerC
 // mã kiểu "Thời vụ", "TV", "0", "-" không phải mã nhân viên
 const coMa=mnv=>!!norm(mnv)&&!/^(thời vụ|tv|0|x|-+)$/.test(norm(mnv));
 const keyOf=(mnv,ten)=>coMa(mnv)?'M:'+norm(mnv):'N:'+norm(ten);
-const macDinh=tv=>tv
-  ?{luongChuan:350000,donvi:1,dgTC:0,dgCN:0,dgLe:0,pcBHYT:0,pcKhac:0,cd:0,bhxh:0}
-  :{luongChuan:5980000,donvi:25,dgTC:23000,dgCN:0,dgLe:23000,pcBHYT:105000,pcKhac:0,cd:30000,bhxh:0};
+const G=Chung.doc('luong_goc'); // mức mặc định và số liệu gốc, chỉ Quản lý tải được
+const KHONG={luongChuan:0,donvi:1,dgTC:0,dgCN:0,dgLe:0,pcBHYT:0,pcKhac:0,cd:0,bhxh:0};
+const macDinh=tv=>({...KHONG,...(tv?G.thoiVu:G.chinhThuc)});
 
 /* SỐ LIỆU GỐC: chỉ để điền sẵn mức lương, KHÔNG quyết định ai có trong bảng lương */
-const SEED_THANG='2026-11';
+const SEED_THANG=G.thang||'',SEED=G.ds||[];
 const ZERO=Object.fromEntries(THANG.map(k=>[k,0]));
-const chinhThuc=(mnv,ten,them)=>({mnv,ten,...ZERO,...macDinh(false),kpi:500000,...them});
-const thoiVu=(ten,donGia,daChi)=>({mnv:'',ten,...ZERO,...macDinh(true),luongChuan:donGia,daTT:daChi,luongTay:daChi});
-const SEED=[
-  ...`SKO1849 Nguyễn Thị Thùy
-SKO1847 Lê Thị Thủy
-SKO1848 Trần Thị Hiên
-SKO1850 Trần Thị Hạnh Nguyên
-SKO2165 Châu Thị Ngọc Tuyến
-SKO1853 Lưu Thị Nụ
-SKO1854 Trần Thị Huệ
-SKO1855 Dương Thị Thu Hà
-SKO1856 Trần Thị Thu Mai
-SKO1857 Đinh Thị Tuyết Lan
-SKO2309 Đặng Thị Thu
-SKO1711 Lâm Ngọc Huệ
-SKO1860 Nguyễn Thị Ngọc Thu
-SKO2163 Phạm Thị Vân
-SKO1863 Nguyễn Thị Kim Huấn
-SKO1866 Hồ Thị Yến
-SKO2160 Trần Thị Định
-SKO2045 Đàm Thị Nga
-SKO2264 Đinh Thị Duyên
-SKO2485 Trần Thị Cúc
-SKO2469 Đặng Thị Tuyết`.split('\n').map(l=>{const i=l.indexOf(' ');return chinhThuc(l.slice(0,i),l.slice(i+1))}),
-  chinhThuc('SKO2589','Nguyễn Thành Luận',{pcBHYT:0}),
-  chinhThuc('SKO2795','Lê Nguyễn Tiến Lợi',{luongChuan:10000000,dgTC:0,dgLe:50000,pcBHYT:0,pcKhac:500000,cd:50000,kpi:3363350}),
-  chinhThuc('SKO2926','La Thị Kiều Duyên',{pcBHYT:0}),
-  thoiVu('Huỳnh Thanh Tuấn',350000,1050000),
-  thoiVu('Nguyễn Thị Thanh Phụng',440000,11700000),
-  thoiVu('La Quang Hải',440000,12700000),
-  thoiVu('Nguyễn Thị Thu Trang',350000,2450000),
-  thoiVu('Vũ Thị Thảo',350000,700000),
-  thoiVu('Phan Thị Chi',350000,2800000)
-];
 // số liệu đã sửa trên bản tính lương cũ (nếu có) được ưu tiên hơn số gốc
 const seed=new Map();SEED.forEach(e=>seed.set(keyOf(e.mnv,e.ten),e));
 (read(OLD).emps||[]).forEach(e=>seed.set(keyOf(e.mnv,e.ten),{...e,luongTay:e.tt==='Thời vụ'?e.luongTay:0}));
@@ -102,7 +68,7 @@ function build(){
     const tv=loai?loai==='Thời vụ':tvAuto;
     const p={...macDinh(tv),...pick(s,HOSO),...pick(luu,HOSO)};
     const t=thang[ym]||{};
-    const m={...ZERO,kpi:tv?0:500000,
+    const m={...ZERO,kpi:tv?0:G.kpi||0,
       ...(ym===SEED_THANG?pick(s,THANG):{}),...pick(t[a.key]||t[a.cu],THANG)};
     const e={...a,...p,...m,...a.bang,loai,tvAuto,id:i+1,moi:!s&&!luu,tt:tv?'Thời vụ':(/thời vụ/i.test(a.ttGoc)?'CT':a.ttGoc||'CT')};
     e.coCong=e.congThuong+e.congLe+e.gioTC+e.gioCN+e.gioLe>0;

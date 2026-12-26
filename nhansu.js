@@ -1,39 +1,3 @@
-window.NHANVIEN=[
-{"id": "mxb95loeeef5j", "name": "Lê Nguyễn Tiến Lợi", "phone": "", "as": [{"b": "Giám sát", "f": "Giám sát chính", "r": ""}]},
-{"id": "mxb95loe36wqf", "name": "Loan", "phone": "", "as": [{"b": "Giám sát", "f": "Giám sát hỗ trợ", "r": ""}]},
-{"id": "mxb95loegho2k", "name": "Nguyễn Thị Thuỳ", "phone": "", "as": [{"b": "A + Thư viện", "f": "Tổ trưởng", "r": ""}]},
-{"id": "mxb95loe42awo", "name": "Trần Thị Huệ", "phone": "0983736272", "as": [{"b": "A1", "f": "1, 2, 3", "r": ""}]},
-{"id": "mxb95loeh84xy", "name": "Trần Thị Định", "phone": "", "as": [{"b": "A1", "f": "4, 5, 10", "r": ""}]},
-{"id": "mxb95loe8rs8h", "name": "Nguyễn Thị Kim Huấn", "phone": "", "as": [{"b": "A1", "f": "6, 7, 8, 9", "r": ""}]},
-{"id": "mxb95loee1rop", "name": "Phạm Thị Vân", "phone": "", "as": [{"b": "B1", "f": "", "r": ""}]},
-{"id": "mxb95loefx9qh", "name": "Lâm Ngọc Huệ", "phone": "", "as": [{"b": "Nhà thi đấu", "f": "", "r": ""}]},
-{"id": "mxb95loe3h7fz", "name": "Trần Thị Cúc", "phone": "", "as": [{"b": "B5", "f": "Trệt", "r": "001-003"}]},
-{"id": "mxb95loealfm7", "name": "Phan Thị Chi", "phone": "", "as": [{"b": "B5", "f": "1, 4", "r": "101-105, 401-405"}]},
-{"id": "mxb95lofqti6u", "name": "Phạm Thi Thu Hà", "phone": "", "as": [{"b": "B5", "f": "2, 3", "r": "201-205, 301-305"}]},
-{"id": "mxb95lofq3ifx", "name": "Lê Thị Thuỷ", "phone": "", "as": [{"b": "B3.1", "f": "Trệt", "r": "001-004"}]},
-{"id": "mxb95lofpgito", "name": "Dương Thị Thu Hà", "phone": "", "as": [{"b": "B3.1", "f": "1, 2", "r": "101-104, 201-205"}]},
-{"id": "mxb95lofugeso", "name": "Nguyễn Thị Ngọc Thu", "phone": "", "as": [{"b": "B3.1", "f": "3, 4", "r": "301-305, 401-405"}]},
-{"id": "mxb95lofkomgg", "name": "Nguyễn Trần Mỹ Hiếu", "phone": "", "as": [{"b": "B3.2", "f": "Trệt", "r": "005-007"}]},
-{"id": "mxb95lofjh08y", "name": "Lưu Thị Nụ", "phone": "", "as": [{"b": "B3.2", "f": "1, 2", "r": "105-109, 206-211"}]},
-{"id": "mxb95lofr97bo", "name": "Trần Thị Thu Mai", "phone": "", "as": [{"b": "B3.2", "f": "3, 4", "r": "306-311, 406-411"}]},
-{"id": "mxb95lofsamlz", "name": "Đàm Thị Nga ( choàng )", "phone": "", "as": [{"b": "B4.1", "f": "1", "r": "101-108"}]},
-{"id": "mxb95lofvbcfg", "name": "Trần Thị Hạnh Nguyên", "phone": "", "as": [{"b": "B4.1", "f": "2", "r": "201-210"}]},
-{"id": "mxb95lof6tcy3", "name": "Đặng Thị Thu", "phone": "", "as": [{"b": "B4.1", "f": "3", "r": "301-310"}]},
-{"id": "mxb95lof0pjx6", "name": "Hồ Thị Yến", "phone": "", "as": [{"b": "B4.1", "f": "4", "r": "401-410"}, {"b": "B4.2", "f": "4", "r": "411-419"}]},
-{"id": "mxb95loflpfdm", "name": "Đỗ Thị Như Ý", "phone": "", "as": [{"b": "B4.2", "f": "Trệt", "r": "002, 004"}]},
-{"id": "mxb95lof8rjmf", "name": "Châu Thị Ngọc Tuyến", "phone": "", "as": [{"b": "B4.2", "f": "1", "r": "108-116"}]},
-{"id": "mxb95lofpmo6f", "name": "Trần Thị Hiên", "phone": "", "as": [{"b": "B4.2", "f": "2", "r": "211-219"}, {"b": "B4.2", "f": "4", "r": "411-419"}]},
-{"id": "mxb95lofgw27g", "name": "Đàm Thị Nga", "phone": "", "as": [{"b": "B4.2", "f": "3", "r": "311-319"}]},
-{"id": "mxb95lofc7jt1", "name": "Nhân viên ca đêm 1", "phone": "", "as": [{"b": "Ca đêm", "f": "", "r": ""}]},
-{"id": "mxb95lofiyqrj", "name": "Nhân viên ca đêm 2", "phone": "", "as": [{"b": "Ca đêm", "f": "", "r": ""}]},
-{"id": "mxb95lofk078u", "name": "La Quang Hải", "phone": "", "as": [{"b": "Ngoại cảnh + Định Kỳ", "f": "", "r": ""}]},
-{"id": "mxb95lofskm85", "name": "Nguyễn Thị Thanh Phụng", "phone": "", "as": [{"b": "Ngoại cảnh + Định Kỳ", "f": "", "r": ""}]},
-{"id": "mxb95lofbig81", "name": "La Thị Kiều Duyên", "phone": "", "as": [{"b": "Ngoại cảnh + Định Kỳ", "f": "", "r": ""}]},
-{"id": "mxb95lofdcdoi", "name": "La Quang Phận", "phone": "", "as": [{"b": "Ngoại cảnh + Định Kỳ", "f": "", "r": ""}]},
-{"id": "mxb95lofmdom3", "name": "Nguyễn Thị Thu Trang", "phone": "", "as": [{"b": "Ngoại cảnh + Định Kỳ", "f": "", "r": ""}]},
-{"id": "mxb95lof1mxuc", "name": "Tăng ca 1", "phone": "", "as": [{"b": "Tăng ca CN 64h / tháng", "f": "", "r": ""}]},
-{"id": "mxb95loff08ko", "name": "Tăng ca 2", "phone": "", "as": [{"b": "Tăng ca CN 64h / tháng", "f": "", "r": ""}]}
-];
 /* ---- Tab "Nhân sự" ---- */
 (()=>{
 const KEY='ns-hr',root=document.getElementById('hr'),ed=document.getElementById('hrEd'),file=document.getElementById('hrFile');
@@ -43,13 +7,13 @@ const plain=s=>low(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/�
 const squash=s=>plain(s).replace(/[^a-z0-9]/g,'');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const chg=()=>{try{dispatchEvent(new Event('ns-change'))}catch(e){}};
-function source(){return JSON.parse(JSON.stringify(NHANVIEN))}
+function source(){return JSON.parse(JSON.stringify(Chung.goc.nhanVien||[]))}
 function stored(){try{const x=JSON.parse(ls(KEY));if(x&&Array.isArray(x.list))return x.list}catch(e){}return null}
 let list=stored()||source(),q='',fb='',draft=null;
 /* tên so sánh: bỏ ghi chú trong ngoặc, thường hoá — "Đàm Thị Nga ( choàng )" và "Đàm Thị Nga" tính là 1 người */
 const uname=n=>low(String(n).replace(/\([^)]*\)/g,' ').replace(/[()]/g,' ').replace(/\s+/g,' ').trim());
 const gv=n=>String(n).trim().split(/\s+/).pop();
-/* sửa dữ liệu cũ: "( Hồ Thị Yến" + "Trần Thị Hiên )" là 2 người làm chung 1 khu vực, gộp vào đúng người */
+/* sửa dữ liệu cũ: "( Tên A" + "Tên B )" là 2 người làm chung 1 khu vực, gộp vào đúng người */
 function fixBroken(l){let ch=false;
   for(let i=l.length-1;i>=0;i--){const p=l[i];if(!/^\s*\(|\)\s*$/.test(p.name)||/\(.*\)/.test(p.name))continue;
     const nm=String(p.name).replace(/[()]/g,' ').replace(/\s+/g,' ').trim(),o=l.find(x=>x!==p&&low(x.name)===low(nm));

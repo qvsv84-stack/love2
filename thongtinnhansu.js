@@ -17,7 +17,7 @@ const FORM=[
 ['VI. Xác nhận',[['noi','Nơi ký'],['ngayky','Ngày ký','date'],['kynld','Người lao động ký','sign']]],
 ['Giám sát xác nhận',[['dp','Cấp đồng phục',DP],['size','Size số'],['dpngay','Thời điểm cấp đồng phục','date'],['the','Cấp thẻ tên',THE],['thengay','Thời điểm cấp thẻ','date'],['gs','Tên giám sát'],['kygs','Giám sát ký','sign']]]];
 
-let data={gs:'Lê Nguyễn Tiến Lợi'}, root, pages=[];
+let data={gs:Chung.toi}, root, pages=[];
 try{Object.assign(data,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){toast('Máy đầy bộ nhớ, chưa lưu được')}};
 const dmy=v=>v?v.split('-').reverse().join('/'):'';
