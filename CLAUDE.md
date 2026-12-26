@@ -3,3 +3,4 @@
 - Trong `luong.js`, hàm `app()` được chuyển thành chuỗi để chạy trong iframe: không dùng biến/hàm bên ngoài, chỉ lấy qua `parent.TinhLuong`.
 - Sửa file JS/CSS thì tăng `?v=` trong `index.html`; mỗi lần deploy tăng `CACHE_VERSION` trong `sw.js`.
 - `chung.js` nạp đầu tiên: `esc`, `ls`, `toast`, `loadZip` và phần dùng chung của hai phiếu A4 (`thoivu.js`, `dangkynghiphep.js`).
+- Giao diện: màu và kích thước chung ở đầu `css/app.css`; `lich.html`, `ns.html`, `luong.js` có bản sao màu (chạy trong iframe), đổi thì đổi cả bốn. Biểu tượng lấy từ `Chung.icon()`, không dùng emoji.

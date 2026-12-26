@@ -2,6 +2,34 @@
 window.Chung = (() => {
 'use strict';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* biểu tượng nét mảnh, dùng: Chung.icon('ten') */
+const ICONS = {
+  bang: '<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 2.5h6v3H9zM8 11h8M8 15.5h5"/>',
+  luong: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/>',
+  dem: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.500 10.500z"/>',
+  nguoi: '<circle cx="9" cy="8" r="3.5"/><path d="M2.500 20c.5-3.700 3-5.500 6.500-5.500s6 1.800 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.900c2 .7 3.200 2.400 3.500 5.100"/>',
+  toa: '<path d="M4 21V5l9-2.500V21M13 9l7 2v10M2.500 21h19M7.500 8.500h2M7.500 12.500h2M7.500 16.500h2M16.500 14v0M16.500 17.500v0"/>',
+  lich: '<rect x="3.500" y="5" width="17" height="16" rx="2"/><path d="M3.500 10h17M8 2.500V7M16 2.500V7"/>',
+  gio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.200l3.300 2"/>',
+  baocao: '<path d="M4 20.500h16M7 17v-5M12 17V6M17 17V9.500"/>',
+  don: '<path d="M6 2.500h8L19 7.500V21.500H6zM14 2.500v5h5M9 13h7M9 17h5"/>',
+  hoso: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.500" cy="11" r="2"/><path d="M5.500 16c.4-1.600 1.500-2.300 3-2.300s2.600.7 3 2.300M14.500 10H18M14.500 14H18"/>',
+  hop: '<path d="M12 2.500l8.500 4.700v9.600L12 21.500l-8.500-4.700V7.200zM3.500 7.200L12 12l8.500-4.800M12 12v9.500"/>',
+  may: '<path d="M7 18.500a4.500 4.500 0 0 1-.6-8.960A6 6 0 0 1 18 10.500a4 4 0 0 1-.5 8z"/>',
+  chuong: '<path d="M6 9.500a6 6 0 0 1 12 0c0 5.500 2.200 7 2.200 7H3.800S6 15 6 9.500zM10 20a2.200 2.200 0 0 0 4 0"/>',
+  dong: '<path d="M6 6l12 12M18 6L6 18"/>',
+  caidat: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  sua: '<path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19zM14 6.500l3.500 3.500"/>',
+  anh: '<rect x="3" y="4.500" width="18" height="15" rx="2"/><circle cx="8.500" cy="10" r="1.600"/><path d="M4 17.500l5-4.500 3.500 3 3-2.500 5 4"/>',
+  chep: '<rect x="8.500" y="8.500" width="12" height="12" rx="2"/><path d="M15.500 8.500v-3a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/>',
+  taifile: '<path d="M12 15.500V3.500M7.500 8L12 3.500 16.500 8M4 15.500v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+  them: '<path d="M12 5v14M5 12h14"/>',
+  lamoi: '<path d="M20 11.500A8 8 0 1 0 18 17M20 5v6.500h-6.500"/>',
+  goi: '<path d="M5 3.500h3.500l1.700 4.300-2.200 1.700a12 12 0 0 0 6.500 6.500l1.700-2.200 4.300 1.700V19a2 2 0 0 1-2 2A16 16 0 0 1 3 5.500a2 2 0 0 1 2-2z"/>'
+};
+document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${Object.entries(ICONS).map(([k, p]) => `<symbol id="i-${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</symbol>`).join('')}</svg>`);
+const icon = k => `<svg class="ic" aria-hidden="true"><use href="#i-${k}"/></svg>`;
+document.querySelectorAll('[data-ic]').forEach(e => { e.innerHTML = icon(e.dataset.ic); });
 const ls = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 /* báo nhanh ở cuối màn hình; ms = thời gian hiện, mo = mờ dần trước khi tắt, dong = giữ xuống dòng */
 function toast(t, { ms = 2400, mo, dong } = {}) {
@@ -53,17 +81,17 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #${id}{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + var(--th,0px));bottom:0;z-index:20;overflow-y:auto;overscroll-behavior:contain;background:var(--bg,#eef1f5);color:var(--tx,#111);font:16px system-ui,sans-serif}
 #${id} *{box-sizing:border-box}
 #${id} .wrap{max-width:1100px;margin:auto;padding:12px 12px 0}
-#${id} .seg{display:flex;gap:8px;margin-bottom:12px}
-#${id} button{min-height:48px;border:0;border-radius:12px;padding:0 14px;font:600 16px system-ui;background:var(--card,#fff);color:var(--tx,#123);cursor:pointer}
-#${id} .seg button{flex:1}#${id} button.on,#${id} footer .pri{background:var(--pri,#0b4f8a);color:var(--prit,#fff)}
-#${id} section{background:var(--card,#fff);border-radius:14px;padding:6px 14px 14px;margin-bottom:12px}
-#${id} label{display:block;font-weight:600;font-size:15px;color:inherit;margin:10px 0 4px}
-#${id} input,#${id} textarea{width:100%;min-width:0;min-height:48px;font:16px system-ui;padding:10px;border:1px solid var(--line,#99a);border-radius:10px;background:var(--card,#fff);color:var(--tx,#111)}
+#${id} .seg{display:flex;gap:4px;margin-bottom:12px;padding:4px;background:var(--line);border-radius:12px}#${id} .seg button{background:transparent;min-height:44px;border-radius:9px;color:var(--mut)}
+#${id} button{min-height:48px;border:0;border-radius:10px;padding:0 14px;font:600 15px system-ui;background:var(--card,#fff);color:var(--tx,#123);cursor:pointer}
+#${id} .seg button{flex:1}#${id} .seg button.on{background:var(--card);color:var(--tx);box-shadow:0 1px 3px #0002}#${id} footer .pri{background:var(--pri,#0b4f8a);color:var(--prit,#fff)}
+#${id} section{background:var(--card,#fff);border:1px solid var(--line,#dfe4eb);border-radius:12px;padding:6px 16px 16px;margin-bottom:12px}
+#${id} label{display:block;font-weight:600;font-size:15px;color:var(--mut);font-size:14px;margin:12px 0 4px}
+#${id} input,#${id} textarea{width:100%;min-width:0;min-height:48px;font:16px system-ui;padding:10px;border:1px solid var(--line2,#99a);border-radius:10px;background:var(--card,#fff);color:var(--tx,#111)}
 #${id} input[type=date]{-webkit-appearance:none;appearance:none}
 #${id} .row{display:flex;gap:8px}#${id} .row>*{flex:1;min-width:0}
-#${id} .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}#${id} .chips button{min-height:44px;min-width:44px;background:var(--chip,#e6eef7);font-weight:500}
+#${id} .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}#${id} .chips button{min-height:44px;min-width:44px;background:var(--chip,#e6eef7);color:var(--pri);font-weight:600;font-size:14px}
 #${id} canvas{display:block;width:100%;height:auto;margin-bottom:12px;box-shadow:0 2px 12px #0003}
-#${id} footer{position:sticky;bottom:0;display:flex;justify-content:center;gap:8px;margin:0 -12px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--card,#fff)}
+#${id} footer{position:sticky;bottom:0;display:flex;justify-content:center;gap:8px;margin:0 -12px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--card,#fff);border-top:1px solid var(--line)}
 #${id} footer button{flex:1;max-width:240px;background:var(--chip,#e6eef7)}
 #${id} [hidden]{display:none!important}
 #${id} button[data-ky]{background:var(--chip,#e6eef7)}
@@ -170,7 +198,7 @@ function phieu({ id, root, draw }) {
     else download();
   }
   /* thêm nút vào menu của app chính */
-  function ganTab(icon, ten, khiMo) {
+  function ganTab(bieuTuong, ten, khiMo) {
     const printCss = document.createElement('style'); // chỉ bật khi đang ở tab này
     printCss.textContent = `@page{size:A4 portrait;margin:0}
     @media print{html,body{background:#fff!important;padding:0!important}body>*:not(#${id}){display:none!important}#${id}{position:static!important;overflow:visible!important;background:#fff!important}#${id} .wrap{padding:0!important;max-width:none!important}#${id} .seg,#${id} footer,#${id} .fm,#${id}_msg{display:none!important}#${id} main,#${id} .pv{display:block!important}#${id} canvas{width:209mm!important;margin:0!important;box-shadow:none!important}}`;
@@ -179,7 +207,7 @@ function phieu({ id, root, draw }) {
     if (hostNav) {
       const btn = document.createElement('button');
       btn.id = 'nv-' + id; btn.type = 'button'; btn.setAttribute('role', 'tab'); btn.setAttribute('aria-selected', 'false');
-      btn.innerHTML = `<span class="nav-icon">${icon}</span><span>${ten}</span>`;
+      btn.innerHTML = `<span class="nav-icon">${icon(bieuTuong)}</span><span>${ten}</span>`;
       hostNav.appendChild(btn);
       const select = b => hostNav.querySelectorAll('[role=tab]').forEach(t => t.setAttribute('aria-selected', String(t === b)));
       const active = on => { root.hidden = !on; printCss.disabled = !on; };
@@ -187,7 +215,7 @@ function phieu({ id, root, draw }) {
       // Bắt ở window (capture) để tabs.js không nhận nút này
       addEventListener('click', e => {
         const t = e.target.closest?.('#nav [role=tab]');
-        if (!t) return;
+        if (!t || t.id === 'ttns-btn') return; // Phiếu nhân sự chỉ mở đè lên, đóng lại thì về tab cũ
         if (t !== btn) { active(false); setTimeout(() => select(t)); return; }
         e.stopPropagation();
         active(true); select(btn); khiMo();
@@ -198,5 +226,5 @@ function phieu({ id, root, draw }) {
   }
   return { $, cv, c, T, dots, wrap, img, clearPad, sigData, tab, xuat, ganTab };
 }
-return { esc, ls, toast, loadZip, iso, today, ms, vn, trim, phieuCss, phieuO, phieu };
+return { esc, ls, icon, toast, loadZip, iso, today, ms, vn, trim, phieuCss, phieuO, phieu };
 })();

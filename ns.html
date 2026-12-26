@@ -5,29 +5,36 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Danh sách nhân viên các toà nhà</title>
 <style>
+:root{--bg:#f4f6f9;--card:#fff;--tx:#18222f;--mut:#5c6878;--line:#dfe4eb;--line2:#c3ccd8;--pri:#1d5fa8;--prit:#fff;--chip:#e7f0fa;--cn:#c62828;--cnb:#fdecec}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#10151c;--card:#19212b;--tx:#e6ebf2;--mut:#98a5b5;--line:#2a3542;--line2:#3b4857;--pri:#7db8f0;--prit:#08203a;--chip:#1c3148;--cn:#ff8f87;--cnb:#3a1f22}}
 *{box-sizing:border-box}
-body{margin:0;background:#eef2f6;color:#17212b;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:12px 12px 100px}
-main{max-width:720px;margin:auto}
-h1{font-size:20px;text-align:center;margin:8px 0 4px;color:#0f4c75}
-#sum{text-align:center;font-size:13px;color:#5b6b7a;margin-bottom:12px}
-.b{background:#fff;border-radius:12px;overflow:hidden;margin-bottom:12px;box-shadow:0 1px 4px #0002}
-.bh{background:#0f4c75;color:#fff;padding:9px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
-.r{display:grid;grid-template-columns:26px 1fr auto;gap:8px;padding:9px 12px;border-top:1px solid #e6ebf0;align-items:center}
-.n{color:#7b8a99;font-size:13px}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:16px 16px 100px}
+main{max-width:1100px;margin:auto}
+h1{font-size:18px;margin:0}
+#sum{font-size:14px;color:var(--mut);margin:2px 0 14px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;align-items:start}
+.b{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.bh{padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
+.bh span:last-child:not(:first-child){font-weight:500;font-size:14px;color:var(--mut)}
+.r{display:grid;grid-template-columns:24px 1fr auto;gap:8px;padding:10px 16px;border-top:1px solid var(--line);align-items:center}
+.n{color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums}
 .name{font-weight:600}
-.pos{font-size:13px;color:#5b6b7a}
-.h{background:#e3f1ff;color:#0f4c75;border-radius:20px;padding:3px 10px;font-weight:700;font-size:13px}
-input{font:inherit;font-size:16px;width:100%;padding:7px;border:1px solid #c5d0da;border-radius:7px;color:#17212b;background:#fff}
-.e{padding:10px 12px;border-top:1px solid #e6ebf0;display:grid;gap:6px}
-.line{display:flex;gap:6px;align-items:center}
-button{font:inherit;font-size:14px;border:0;border-radius:8px;padding:9px 12px;background:#e4eaf0;color:#17212b;cursor:pointer}
-.p{background:#0f4c75;color:#fff}
-.d{background:#fde4e4;color:#a61b1b}
-#total{background:#c2410c;color:#fff;border-radius:12px;padding:14px;text-align:center;font-weight:700;font-size:18px}
-.add{width:100%;border-radius:0}
-#bar{position:fixed;left:0;right:0;bottom:0;background:#fff;padding:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;box-shadow:0 -1px 6px #0002}
-#out{position:fixed;inset:0;background:#000d;overflow:auto;padding:12px;text-align:center;display:none;z-index:9}
-#out img{max-width:100%;display:block;margin:10px auto;max-width:720px;width:100%}
+.pos{font-size:14px;color:var(--mut)}
+.h{background:var(--chip);color:var(--pri);border-radius:8px;padding:3px 9px;font-weight:700;font-size:14px}
+input{font:inherit;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line2);border-radius:10px;color:var(--tx);background:var(--card)}
+.e{padding:12px 16px;border-top:1px solid var(--line);display:grid;gap:8px}
+.line{display:flex;gap:8px;align-items:center}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;border:1px solid var(--line2);border-radius:10px;padding:8px 14px;background:var(--card);color:var(--tx);cursor:pointer}
+.p{background:var(--pri);border-color:var(--pri);color:var(--prit)}
+.d{color:var(--cn)}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+#total{margin-top:12px;background:var(--chip);color:var(--pri);border-radius:12px;padding:14px 16px;text-align:center;font-weight:700;font-size:17px}
+.add{width:100%;border-width:1px 0 0;border-radius:0}
+.p.add{border-radius:10px}
+#bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 12px;display:flex;gap:8px;justify-content:center}
+#bar button{flex:1;max-width:200px;padding:8px 4px;white-space:nowrap}
+#out{position:fixed;inset:0;background:#000d;overflow:auto;padding:16px;text-align:center;display:none;z-index:9}
+#out img{display:block;margin:10px auto;max-width:720px;width:100%}
 </style>
 </head>
 <body>
@@ -38,12 +45,12 @@ button{font:inherit;font-size:14px;border:0;border-radius:8px;padding:9px 12px;b
 <div id="total"></div>
 </main>
 <div id="bar">
-<button id="bEdit">✏️ Chỉnh sửa</button>
-<button class="p" id="bPng">💾 Lưu ảnh PNG</button>
-<button class="p" id="bShare">📤 Chia sẻ</button>
-<button id="bReset">↺ Gốc</button>
+<button id="bEdit">Chỉnh sửa</button>
+<button class="p" id="bPng">Lưu ảnh</button>
+<button id="bShare">Chia sẻ</button>
+<button id="bReset">Về gốc</button>
 </div>
-<div id="out"><button id="bClose">✕ Đóng</button><p style="color:#fff">Nhấn giữ vào ảnh để lưu hoặc chia sẻ</p><img id="img" alt="Ảnh danh sách"></div>
+<div id="out"><button id="bClose">Đóng</button><p style="color:#fff">Nhấn giữ vào ảnh để lưu hoặc chia sẻ</p><img id="img" alt="Ảnh danh sách"></div>
 <script>
 const P=(n,p,h)=>({n,p,h});
 const GOC={title:"DANH SÁCH NHÂN VIÊN CÁC TOÀ NHÀ",b:[
@@ -88,7 +95,7 @@ function render(){
   L.append(box);
  });
  if(edit)L.append(btn("＋ Thêm toà nhà","p add",()=>D.b.push({t:"Toà mới",s:[]})));
- $("bEdit").textContent=edit?"✅ Xong":"✏️ Chỉnh sửa";
+ $("bEdit").textContent=edit?"Xong":"Chỉnh sửa";
  document.body.dataset.editing=edit?"1":"";
 }
 function draw(){

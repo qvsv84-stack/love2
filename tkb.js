@@ -1,7 +1,7 @@
 /* ---- Tab "TKB": lịch của từng nhân viên, tự cập nhật theo Excel TKB + Google Sheet + API lịch lớp + lịch phát sinh ---- */
 (()=>{
 const root=document.getElementById('tk');if(!root)return;
-const {esc,ls,toast}=Chung;
+const {esc,ls,toast,icon}=Chung;
 const pl=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase();
 const sq=s=>pl(s).replace(/[^a-z0-9]/g,'');
 const NS=()=>window.NhanSu;
@@ -83,11 +83,11 @@ function chTxt(x){const L={S:'Sáng',C:'Chiều',T:'Tối'}[x.ca],f=s=>{const m=
   return (x.type==='add'?'MỚI: '+L+f(x.new):x.type==='del'?'ĐÃ HUỶ: '+L+f(x.old):'ĐỔI: '+L+(f(x.old)&&f(x.new)?f(x.old)+' →'+f(x.new):''))+' ('+(SRC[x.src]||'')+')'}
 function roomRow(z,i){
   const c=z.cells[i],ct=c.C&&c.T,ch=z.ch[i];
-  return `<div class="tkr${ct?' ct':''}${ch.length?' nw':''}"><b class="rm">${esc(z.r)}</b><span class="cas">${c.S?ca('S',c.S):''}${c.C?ca('C',c.C):''}${c.T?ca('T',c.T):''}</span>${ct?'<span class="tkn">Có cả chiều và tối: để cửa cho ca tối</span>':''}${ch.map(x=>`<span class="tkn2">🔔 ${esc(chTxt(x))}</span>`).join('')}</div>`}
+  return `<div class="tkr${ct?' ct':''}${ch.length?' nw':''}"><b class="rm">${esc(z.r)}</b><span class="cas">${c.S?ca('S',c.S):''}${c.C?ca('C',c.C):''}${c.T?ca('T',c.T):''}</span>${ct?'<span class="tkn">Có cả chiều và tối: để cửa cho ca tối</span>':''}${ch.map(x=>`<span class="tkn2">${esc(chTxt(x))}</span>`).join('')}</div>`}
 function card(M,r,idxs){
   const ps=r.ps,n=ps.map(p=>p.name),title=n.length>1?n.slice(0,-1).join(', ')+' và '+n[n.length-1]:n[0],heads=[...new Set(ps.flatMap(p=>p.as.map(a=>a.b)).filter(Boolean))].join(' + '),multi=idxs.length>1;let any=false;
   const nch=idxs.reduce((a,i)=>a+r.rooms.reduce((b,z)=>b+z.ch[i].length,0),0);
-  let h=`<div class="tkc${nch?' nwc':''}"><div class="row"><div class="nm">${esc(title)}</div>${nch?`<span class="tkx">🔔 ${nch} thay đổi</span>`:''}${ps.length<2&&heads?`<span class="hrb">${esc(heads)}</span>`:''}${ps.filter(p=>NS().canImg(p)).map(p=>`<button type="button" class="btn s" data-t="img" data-id="${esc(p.id)}">🖼 ${ps.length>1?esc(p.name.split(' ').pop()):'Ảnh'}</button>`).join('')}${NS().canCopy&&NS().canCopy()?ps.filter(p=>NS().canImg(p)).map(p=>`<button type="button" class="btn s" data-t="cp" data-id="${esc(p.id)}">📋 ${ps.length>1?esc(p.name.split(' ').pop()):'Chép'}</button>`).join(''):''}</div>`;
+  let h=`<div class="tkc${nch?' nwc':''}"><div class="row"><div class="nm">${esc(title)}</div>${nch?`<span class="tkx">${nch} thay đổi</span>`:''}${ps.length<2&&heads?`<span class="hrb">${esc(heads)}</span>`:''}${ps.filter(p=>NS().canImg(p)).map(p=>`<button type="button" class="btn s" data-t="img" data-id="${esc(p.id)}">${icon('anh')}${ps.length>1?esc(p.name.split(' ').pop()):'Ảnh'}</button>`).join('')}${NS().canCopy&&NS().canCopy()?ps.filter(p=>NS().canImg(p)).map(p=>`<button type="button" class="btn s" data-t="cp" data-id="${esc(p.id)}">${icon('chep')}${ps.length>1?esc(p.name.split(' ').pop()):'Chép'}</button>`).join(''):''}</div>`;
   idxs.forEach(i=>{const rr=r.rooms.filter(z=>has(z,i));if(!rr.length)return;any=true;
     if(multi)h+=`<div class="tkw">${esc(M.days[i].l)} ${esc(M.days[i].d)}${M.days[i].iso===today?' · Hôm nay':''}</div>`;
     h+=rr.map(z=>roomRow(z,i)).join('')});
@@ -106,12 +106,12 @@ function drawSt(M){
   const s=root.querySelector('#tkSrc');if(!s)return;
   if(!M||!M.tk){s.hidden=true;return}s.hidden=false;
   const g=M.ps.filter(x=>x.src==='gs').length,o=M.ps.length-g;
-  s.innerHTML=`<h3>Nguồn dữ liệu</h3><div class="mut" style="line-height:1.7">Excel TKB: ${esc(M.tk.name||'đã nạp')} · tuần ${esc(M.tk.from)} – ${esc(M.tk.to)} · ${Object.keys(M.tk.rooms).length} phòng<br>Google Sheet: ${g} buổi phát sinh${st.gs==='ok'?' · vừa cập nhật':st.gs==='err'?' · lỗi, dùng bản đã lưu':''}<br>API lịch lớp: ${M.nApi} phòng có lịch${st.api==='err'?' · lỗi, dùng bản đã lưu':''}<br>Phát sinh nhập tay / đọc ảnh: ${o} buổi<br>Tự cập nhật mỗi 60 giây khi mở tab này, và ngay khi sửa bên Nhân sự.</div>`}
+  s.innerHTML=`<h3>Nguồn dữ liệu</h3><div class="mut" style="line-height:1.7">Excel TKB: ${esc(M.tk.name||'đã nạp')} · tuần ${esc(M.tk.from)} – ${esc(M.tk.to)} · ${Object.keys(M.tk.rooms).length} phòng<br>Google Sheet: ${g} buổi phát sinh${st.gs==='ok'?' · vừa cập nhật':st.gs==='err'?' · lỗi, dùng bản đã lưu':''}<br>API lịch lớp: ${M.nApi} phòng có lịch${st.api==='err'?' · lỗi, dùng bản đã lưu':''}<br>Phát sinh nhập tay: ${o} buổi<br>Tự cập nhật mỗi 60 giây khi mở tab này, và ngay khi sửa bên Nhân sự.</div>`}
 function draw(){
   const M=model(),sub=root.querySelector('#tkSub'),dEl=root.querySelector('#tkDays'),bEl=root.querySelector('#tkB'),L=root.querySelector('#tkList');
   root.querySelector('#tkMode').textContent=mode==='day'?'Cả tuần':'Theo ngày';
   if(!M||!M.tk){sub.textContent='Chưa nạp TKB';dEl.hidden=true;bEl.innerHTML='';
-    L.innerHTML='<div class="empty">Chưa có thời khoá biểu.<br>Vào tab <b>Nhân sự</b> → <b>📅 Nạp TKB</b> (file Excel), tab này sẽ tự hiện lịch từng người.</div>';drawSt(M);return}
+    L.innerHTML='<div class="empty">Chưa có thời khoá biểu.<br>Vào tab <b>Nhân sự</b> → <b>Nạp TKB</b> (file Excel), tab này sẽ tự hiện lịch từng người.</div>';drawSt(M);return}
   const {tk,days,rows}=M;
   if(!days.some(d=>d.iso===sel))sel=(days.find(d=>d.iso===today)||days[0]).iso;
   sub.textContent='Tuần '+tk.from.slice(0,5)+' – '+tk.to.slice(0,5)+' · '+uq(rows)+' người';
@@ -122,7 +122,7 @@ function draw(){
   bEl.innerHTML=['',...bs].map(b=>`<button type="button" class="tab${b===fb?' on':''}" data-t="fb" data-b="${esc(b)}">${esc(b)||'Tất cả'}</button>`).join('');
   const qq=pl(q).trim(),qs=sq(q);
   const fl=rows.filter(r=>(!fb||r.ps.some(p=>p.as.some(a=>a.b===fb)))&&(!qq||r.ps.some(p=>pl(p.name).includes(qq)||p.as.some(a=>pl(a.b).includes(qq)))||(qs&&r.rooms.some(z=>sq(z.r).includes(qs)))));
-  let h=cl.length?`<div class="tkb"><span>🔔 ${cl.length} thay đổi mới · Google Sheet ${cl.filter(x=>x.src==='gs').length} · API ${cl.filter(x=>x.src==='api').length}</span><button type="button" class="btn s" data-t="seen">Đã xem</button></div>`:'';
+  let h=cl.length?`<div class="tkb"><span>${cl.length} thay đổi mới · Google Sheet ${cl.filter(x=>x.src==='gs').length} · API ${cl.filter(x=>x.src==='api').length}</span><button type="button" class="btn s" data-t="seen">Đã xem</button></div>`:'';
   if(mode==='day'){
     const di=days.findIndex(d=>d.iso===sel),d=days[di],act=fl.filter(r=>r.rooms.some(z=>has(z,di))),aid=new Set(act.flatMap(r=>r.ps.map(p=>p.id))),idle=[...new Map(fl.flatMap(r=>r.ps).filter(p=>!aid.has(p.id)).map(p=>[NS().uname(p.name),p.name])).values()];
     h+=night(d.iso)+`<div class="hrh">${esc(d.l)} ${esc(d.d)}${d.iso===today?' · Hôm nay':''}<span>${uq(act)} người có lịch</span></div>`
@@ -151,7 +151,7 @@ async function refresh(manual){
   if(manual)toast(!navigator.onLine?'Đang ngoại tuyến, dùng dữ liệu đã lưu':st.gs==='err'||st.api==='err'?'Cập nhật xong, nhưng có nguồn bị lỗi (xem dòng trạng thái)':'Đã cập nhật lịch mới nhất');
 }
 
-root.innerHTML=`<div class="top"><div class="row"><div><h1>TKB nhân viên</h1><div class="sub" id="tkSub"></div></div><span class="sp"></span><button type="button" class="btn s" id="tkMode" data-t="mode"></button><button type="button" class="btn s p" data-t="ref" aria-label="Cập nhật ngay">🔄</button></div><div class="tkd" id="tkDays"></div></div>
+root.innerHTML=`<div class="top"><div class="row"><div><h1>TKB nhân viên</h1><div class="sub" id="tkSub"></div></div><span class="sp"></span><button type="button" class="btn s" id="tkMode" data-t="mode"></button><button type="button" class="btn s p" data-t="ref" aria-label="Cập nhật ngay">${icon('lamoi')}</button></div><div class="tkd" id="tkDays"></div></div>
 <div id="tkSt" class="mut" style="padding:6px 14px 0"></div>
 <div style="padding:0 14px"><input class="srch" id="tkQ" type="search" placeholder="Tìm tên, phòng (B5-101), toà" autocomplete="off" style="margin:8px 0;width:100%"><div class="hrf" id="tkB"></div></div>
 <div id="tkList"></div><div class="sec" id="tkSrc" hidden></div>`;

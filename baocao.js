@@ -71,26 +71,26 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #bct .wrap,#bct .bar{max-width:720px;margin:auto}
 #bct .days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:12px}
 #bct .days button{min-height:52px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-weight:700}
-#bct .days .has{background:var(--chip);border:2px solid var(--pri)}
+#bct .days .has{background:var(--chip);border-color:var(--pri);color:var(--pri)}
 #bct .days [aria-pressed=true]{background:var(--pri);color:var(--prit)}
 #bct .job{margin-bottom:12px}
-#bct .job label{font-size:17px;font-weight:700;color:var(--tx)}
-#bct textarea{font-size:20px;font-weight:700;resize:none}
+#bct .job label{font-size:16px;font-weight:700;color:var(--tx)}
+#bct textarea{font-size:18px;font-weight:600;resize:none}
 #bct .sug{display:flex;gap:6px;overflow-x:auto;margin-top:6px}
 #bct .view{overflow:auto}
 #bct .view canvas{display:block;width:100%}
 #bct .view.zoom canvas{width:280%}
 #bct .bar{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line)}
 #bctSig canvas{width:100%;margin:10px 0;background:#fff;border:2px dashed var(--line);border-radius:10px;touch-action:none}
-#nav.bct-on>button[role=tab][aria-selected=true]:not(#nv-bct){background:transparent;color:var(--tx)}
-#nav>#nv-bct.on{background:var(--pri);color:var(--prit)}
+#nav.bct-on>button[role=tab][aria-selected=true]:not(#nv-bct){background:transparent;color:var(--tx);box-shadow:none}
+#nav>#nv-bct.on{background:var(--chip);color:var(--pri)}
 </style>`);
 document.body.insertAdjacentHTML('beforeend',`<div id="bct" hidden><div class="wrap">
-<div class="sec"><div class="row"><button class="btn" data-w="-7" aria-label="Tuần trước">◀</button><b id="bctRange" style="flex:1;text-align:center;font-size:18px"></b><button class="btn" data-w="7" aria-label="Tuần sau">▶</button></div>
+<div class="sec"><div class="row"><button class="btn" data-w="-7" aria-label="Tuần trước">‹</button><b id="bctRange" style="flex:1;text-align:center;font-size:18px"></b><button class="btn" data-w="7" aria-label="Tuần sau">›</button></div>
 <div class="g2" style="margin-top:10px"><div><label for="bctDate">Chọn ngày trong tuần</label><input type="date" id="bctDate" class="in"></div>
 <div><label for="bctWeek">Tuần số</label><input id="bctWeek" class="in" inputmode="numeric"></div></div></div>
 <div class="sec"><div class="days"></div><div id="bctJobs"></div>
-<button class="btn p" id="bctNext" style="width:100%">Ngày tiếp theo ▶</button>
+<button class="btn p" id="bctNext" style="width:100%">Ngày tiếp theo</button>
 <button class="btn" id="bctCopy" style="width:100%;margin-top:8px">Chép nội dung tuần trước</button></div>
 <div class="sec"><h3>Xem trước (chạm để phóng to)</h3><div class="view"><canvas></canvas></div>
 <label for="bctName" style="margin-top:12px">Tên Giám sát Sky one</label><input id="bctName" class="in">
@@ -190,7 +190,7 @@ $('bctPng').onclick=()=>share(new Blob([render('image/png').b],{type:'image/png'
 /* ---- gắn vào menu ---- */
 const nav=$('nav'),btn=document.createElement('button');
 btn.id='nv-bct';btn.type='button';btn.setAttribute('role','tab');btn.setAttribute('aria-selected','false');
-btn.innerHTML='<span class="nav-icon">🧹</span><span>Báo cáo tuần</span>';
+btn.innerHTML='<span class="nav-icon">'+Chung.icon('baocao')+'</span><span>Báo cáo tuần</span>';
 nav.append(btn);
 const show=on=>{root.hidden=!on;btn.classList.toggle('on',on);nav.classList.toggle('bct-on',on)};
 btn.addEventListener('click',e=>{e.stopImmediatePropagation();nav.classList.remove('open');

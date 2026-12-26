@@ -3,9 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bảng công</title>
+<title>Sky One – Quản lý công trình</title>
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#19212b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
-<link rel="stylesheet" href="css/app.css?v=2">
+<link rel="stylesheet" href="css/app.css?v=3">
 </head>
 <body>
 
@@ -14,37 +18,26 @@
     <span></span><span></span><span></span>
   </button>
   <b id="pageTitle">Bảng công</b>
-  <span class="sp"></span>
-  <button class="sbtn" data-s="off" type="button" aria-label="Trạng thái đồng bộ">☁</button>
-  <button class="wbtn" type="button" aria-label="Thông báo">🔔</button>
+  <button class="sbtn" data-s="off" type="button" aria-label="Trạng thái đồng bộ"><span data-ic="may"></span></button>
+  <button class="wbtn" type="button" aria-label="Thông báo"><span data-ic="chuong"></span></button>
 </header>
 
 <nav id="nav" role="tablist" aria-label="Chọn màn hình">
   <div class="nav-head">
-    <b>Chọn màn hình</b>
-    <button id="menuClose" type="button" aria-label="Đóng">✕</button>
+    <img src="icon-192.png" width="36" height="36" alt="">
+    <b>Sky One</b>
+    <button id="menuClose" type="button" aria-label="Đóng"><span data-ic="dong"></span></button>
   </div>
-  <button id="nv-bc" role="tab" aria-selected="true" type="button">
-    <span class="nav-icon">📋</span><span>Bảng công</span>
-  </button>
-  <button id="nv-lich" role="tab" type="button">
-    <span class="nav-icon">📅</span><span>Lịch phòng</span>
-  </button>
-  <button id="nv-ns" role="tab" type="button">
-    <span class="nav-icon">👥</span><span>Nhân viên</span>
-  </button>
-  <button id="nv-hr" role="tab" type="button">
-    <span class="nav-icon">📊</span><span>Nhân sự</span>
-  </button>
-  <button id="nv-tk" role="tab" type="button">
-    <span class="nav-icon">🗓</span><span>Thời khóa biểu</span>
-  </button>
-  <button id="nv-luong" role="tab" type="button">
-    <span class="nav-icon">💰</span><span>Lương</span>
-  </button>
-  <button id="nv-cd" role="tab" type="button">
-    <span class="nav-icon">🌙</span><span>Ca đêm</span>
-  </button>
+  <div class="nav-g" role="presentation">Công và lương</div>
+  <button id="nv-bc" role="tab" type="button" aria-selected="true"><span class="nav-icon" data-ic="bang"></span><span>Bảng công</span></button>
+  <button id="nv-luong" role="tab" type="button" aria-selected="false"><span class="nav-icon" data-ic="luong"></span><span>Lương</span></button>
+  <button id="nv-cd" role="tab" type="button" aria-selected="false"><span class="nav-icon" data-ic="dem"></span><span>Ca đêm</span></button>
+  <div class="nav-g" role="presentation">Nhân sự và lịch</div>
+  <button id="nv-hr" role="tab" type="button" aria-selected="false"><span class="nav-icon" data-ic="nguoi"></span><span>Nhân sự</span></button>
+  <button id="nv-ns" role="tab" type="button" aria-selected="false"><span class="nav-icon" data-ic="toa"></span><span>Nhân viên các toà</span></button>
+  <button id="nv-tk" role="tab" type="button" aria-selected="false"><span class="nav-icon" data-ic="gio"></span><span>Thời khóa biểu</span></button>
+  <button id="nv-lich" role="tab" type="button" aria-selected="false"><span class="nav-icon" data-ic="lich"></span><span>Lịch phòng</span></button>
+  <div class="nav-g" role="presentation">Biểu mẫu</div>
 </nav>
 
 <div id="app"></div>
@@ -64,20 +57,28 @@
 <input type="file" id="hrTkb" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
 <input type="file" id="file" accept=".xlsx" hidden>
 
-<script src="chung.js?v=1"></script>
-<script src="bangcong.js?v=6"></script>
-<script src="nhansu.js?v=12"></script>
-<script src="tkb.js?v=7"></script>
-<script src="catoi.js?v=6"></script>
-<script src="luong.js?v=6"></script>
+<div id="quick" role="group" aria-label="Truy cập nhanh">
+  <button type="button" data-go="nv-bc"><span data-ic="bang"></span>Bảng công</button>
+  <button type="button" data-go="nv-hr"><span data-ic="nguoi"></span>Nhân sự</button>
+  <button type="button" data-go="nv-tk"><span data-ic="gio"></span>TKB</button>
+  <button type="button" data-go="nv-lich"><span data-ic="lich"></span>Lịch phòng</button>
+  <button type="button" data-go="nv-luong"><span data-ic="luong"></span>Lương</button>
+</div>
+
+<script src="chung.js?v=2"></script>
+<script src="bangcong.js?v=7"></script>
+<script src="nhansu.js?v=13"></script>
+<script src="tkb.js?v=8"></script>
+<script src="catoi.js?v=7"></script>
+<script src="luong.js?v=7"></script>
 <script src="tabs.js?v=7"></script>
-<script src="sync.js?v=7"></script>
-<script src="thongbao.js?v=7"></script>
-<script src="baocao.js?v=2"></script>
-<script src="dangkynghiphep.js?v=2"></script>
-<script src="thoivu.js?v=2"></script>
-<script src="vattu.js"></script>
-<script src="thongtinnhansu.js"></script>
+<script src="sync.js?v=8"></script>
+<script src="thongbao.js?v=8"></script>
+<script src="baocao.js?v=3"></script>
+<script src="dangkynghiphep.js?v=3"></script>
+<script src="thoivu.js?v=3"></script>
+<script src="vattu.js?v=2"></script>
+<script src="thongtinnhansu.js?v=2"></script>
   
 <script>
 (function () {
@@ -109,6 +110,24 @@
     }, 30);
   });
 
+  // Chạm vùng tối bên ngoài để đóng menu
+  document.addEventListener('click', (e) => {
+    if (e.target === document.body && nav.classList.contains('open')) closeMenu();
+  });
+
+  // Thanh truy cập nhanh (điện thoại): bấm hộ nút thật trong menu
+  const quick = document.getElementById('quick');
+  quick.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-go]');
+    if (b) document.getElementById(b.dataset.go).click();
+  });
+  const markQuick = () => {
+    const id = nav.querySelector('[role=tab][aria-selected="true"]')?.id;
+    quick.querySelectorAll('[data-go]').forEach((b) => {
+      if (b.dataset.go === id) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+  };
+
   // Escape key
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && nav.classList.contains('open')) {
@@ -118,6 +137,7 @@
 
   // Sync title with aria-selected changes (from tabs.js)
   new MutationObserver(() => {
+    markQuick();
     const sel = nav.querySelector('[role=tab][aria-selected="true"]');
     if (sel) {
       const txt = sel.querySelector('span:last-child')?.textContent || sel.textContent;
@@ -125,7 +145,7 @@
     }
   }).observe(nav, { subtree: true, attributes: true, attributeFilter: ['aria-selected'] });
 
-  // Nút ☁ và 🔔 trên thanh đầu trang: dùng chung với nút thật trong menu (sync.js, thongbao.js)
+  // Nút đồng bộ và thông báo trên thanh đầu trang: dùng chung với nút thật trong menu (sync.js, thongbao.js)
   const link = (top, real) => {
     if (!top || !real) return;
     const copy = () => {
@@ -141,6 +161,7 @@
   link(document.querySelector('#topbar .sbtn'), document.getElementById('sbBtn'));
   link(document.querySelector('#topbar .wbtn'), nav.querySelector('.wbtn'));
 
+  markQuick();
   // Initialize title from current selection
   const initSel = nav.querySelector('[role=tab][aria-selected="true"]');
   if (initSel) {

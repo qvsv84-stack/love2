@@ -160,12 +160,12 @@ window.TinhLuong={build,calc,canhBao,saveEmp,resetThang};
 (()=>{
 const CSS=`
 :root{
-  --bg:#f5f3ee; --card:#ffffff; --ink:#1c2430; --mute:#667085; --line:#e4e0d6;
-  --green:#166534; --green-soft:#e6f2e9; --red:#b42318; --red-soft:#fdecea;
-  --amber:#fff3bf; --accent:#166534; --shadow:0 1px 2px rgba(20,30,40,.06),0 4px 14px rgba(20,30,40,.05);
+  --bg:#f4f6f9; --card:#ffffff; --ink:#18222f; --mute:#5c6878; --line:#dfe4eb;
+  --green:#18703c; --green-soft:#e7f0fa; --red:#c62828; --red-soft:#fdecea;
+  --amber:#fff3bf; --accent:#1d5fa8; --shadow:0 0 0 1px #dfe4eb;
 }
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){--bg:#14171c;--card:#1d2229;--ink:#eef1f4;--mute:#9aa4b2;--line:#2d343d;--green:#6fcf8f;--green-soft:#1c2f23;--red:#ff8a80;--red-soft:#33201f;--amber:#3a3417;--accent:#6fcf8f;--shadow:none}
+  :root:not([data-theme="light"]){--bg:#10151c;--card:#19212b;--ink:#e6ebf2;--mute:#98a5b5;--line:#2a3542;--green:#6fcf8f;--green-soft:#1c3148;--red:#ff8a80;--red-soft:#33201f;--amber:#3a3417;--accent:#7db8f0;--shadow:0 0 0 1px #2a3542}
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:16px;line-height:1.4}
@@ -176,12 +176,12 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em}
 .sub{color:var(--mute);font-size:14px;margin-top:2px}
 .btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;font-weight:600;min-height:44px}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.primary{color:#0b1a10}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.primary,:root:not([data-theme="light"]) .btn.primary small{color:#08203a}}
 .btn.danger{color:var(--red)}
 .btn.sm{padding:6px 10px;min-height:36px;font-size:14px}
 .tabs{display:flex;gap:4px;background:var(--line);padding:4px;border-radius:12px;position:sticky;top:0;z-index:5;margin:6px 0 14px}
 .tabs button{flex:1;border:0;background:transparent;padding:10px 8px;border-radius:9px;font-weight:600;color:var(--mute);min-height:44px}
-.tabs button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
 @media(min-width:720px){.stats{grid-template-columns:repeat(4,1fr)}}
 .stat{background:var(--card);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow)}
@@ -204,7 +204,8 @@ tbody tr{cursor:pointer}
 tbody tr:hover td{background:var(--green-soft)}
 tbody tr:hover td.name{background:var(--green-soft)}
 tfoot td{position:sticky;bottom:0;background:var(--green-soft);font-weight:700;border-top:2px solid var(--line);z-index:2}
-tfoot td.name{z-index:3}
+tfoot td.name{z-index:3;background:var(--green-soft)}
+@media(min-width:720px) and (max-width:1130px){table{font-size:13px}th,td{padding:10px 6px}td.name,th.name{min-width:0}}
 .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--line);color:var(--mute);margin-left:6px;vertical-align:1px}
 .ok{color:var(--green);font-weight:700}
 .owe{color:var(--red);font-weight:700}
@@ -264,7 +265,7 @@ const BODY=`
 
 <div class="tabs" role="tablist">
   <button class="on" data-tab="bang">Bảng lương</button>
-  <button data-tab="phieu">Phiếu lương &amp; xuất PNG</button>
+  <button data-tab="phieu">Phiếu lương</button>
 </div>
 
 <section id="tab-bang">

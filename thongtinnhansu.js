@@ -95,14 +95,14 @@ async function render(){
 
 /* ===== Giao diện ===== */
 const CSS=`:host{all:initial}*{box-sizing:border-box;font-family:system-ui,sans-serif}[hidden]{display:none!important}
-.app{position:fixed;inset:0;z-index:99999;background:#eef1f5;color:#111;display:flex;flex-direction:column}
+.app{position:fixed;inset:0;z-index:99999;background:#f4f6f9;color:#111;display:flex;flex-direction:column}
 header,footer{display:flex;gap:8px;padding:10px;background:#fff;align-items:center}header{padding-top:calc(10px + env(safe-area-inset-top))}footer{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
-header b{flex:1;font-size:17px}button,.file{min-height:46px;padding:0 14px;border:1px solid #9aa4b2;border-radius:10px;background:#fff;color:#111;font-size:16px;font-weight:600}
-footer button{flex:1}.main{background:#0b57d0;border-color:#0b57d0;color:#fff}
-main{flex:1;overflow:auto;padding:10px}section,.pv{max-width:640px;margin:0 auto 10px}section{background:#fff;border-radius:12px;padding:4px 12px 14px}h3{font-size:17px;margin:10px 0}
-label,.lb{display:block;font-size:15px;font-weight:600;margin:12px 0 5px}input[type=text],input[type=tel],input[type=date]{width:100%;min-width:0;height:46px;font-size:16px;padding:0 10px;border:1px solid #9aa4b2;border-radius:8px;background:#fff;color:#111;-webkit-appearance:none}
-.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button[aria-pressed=true]{background:#0b57d0;color:#fff;border-color:#0b57d0}
-.file{display:inline-flex;align-items:center}.sig{display:block;width:100%;height:140px;border:2px dashed #9aa4b2;border-radius:8px;touch-action:none}
+header{border-bottom:1px solid #dfe4eb}footer{border-top:1px solid #dfe4eb;justify-content:center}header b{flex:1;font-size:18px;text-align:center}button,.file{min-height:46px;padding:0 14px;border:1px solid #c3ccd8;border-radius:10px;background:#fff;color:#111;font-size:16px;font-weight:600}
+footer button{flex:1;max-width:280px}.main{background:#1d5fa8;border-color:#1d5fa8;color:#fff}
+main{flex:1;overflow:auto;padding:10px}section,.pv{max-width:640px;margin:0 auto 10px}section{background:#fff;border:1px solid #dfe4eb;border-radius:12px;padding:4px 16px 16px}h3{font-size:17px;margin:10px 0}
+label,.lb{display:block;font-size:15px;font-weight:600;margin:12px 0 5px}input[type=text],input[type=tel],input[type=date]{width:100%;min-width:0;height:46px;font-size:16px;padding:0 10px;border:1px solid #c3ccd8;border-radius:8px;background:#fff;color:#111;-webkit-appearance:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button[aria-pressed=true]{background:#1d5fa8;color:#fff;border-color:#1d5fa8}
+.file{display:inline-flex;align-items:center}.sig{display:block;width:100%;height:140px;border:2px dashed #c3ccd8;border-radius:8px;touch-action:none}
 .pv canvas{display:block;width:100%;margin-bottom:12px;box-shadow:0 1px 6px #0004}
 .toast{position:fixed;left:16px;right:16px;bottom:90px;background:#111;color:#fff;padding:12px;border-radius:10px;text-align:center}`;
 
@@ -131,8 +131,8 @@ function field([k,label,type]){
 }
 function build(){
   const main=$('main .f');main.textContent='';
-  const ph=document.createElement('section');ph.innerHTML='<h3>Ảnh 3x4</h3><label class="file">📷 Chọn ảnh<input type="file" accept="image/*" hidden></label> <span></span>';
-  const st=ph.querySelector('span'),mark=()=>st.textContent=data.anh?'✅ Đã có ảnh':'';mark();
+  const ph=document.createElement('section');ph.innerHTML='<h3>Ảnh 3x4</h3><label class="file">Chọn ảnh<input type="file" accept="image/*" hidden></label> <span></span>';
+  const st=ph.querySelector('span'),mark=()=>st.textContent=data.anh?'Đã có ảnh':'';mark();
   ph.querySelector('input').onchange=async e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),i=await img(u);URL.revokeObjectURL(u);if(!i)return toast('Không đọc được ảnh này');
     const k=Math.min(1,600/i.height),cv=document.createElement('canvas');cv.width=i.width*k;cv.height=i.height*k;cv.getContext('2d').drawImage(i,0,0,cv.width,cv.height);data.anh=cv.toDataURL('image/jpeg',.85);save();mark()};
   main.append(ph);
@@ -151,8 +151,8 @@ function exportPNG(){ /* đồng bộ để iPhone còn cho mở bảng Chia s�
 async function open(){
   if(!root){
     const h=document.createElement('div');h.id='ttns-host';document.body.append(h);root=h.attachShadow({mode:'open'});
-    root.innerHTML=`<style>${CSS}</style><div class="app"><header><button class="x">← Đóng</button><b>Phiếu nhân sự</b><button class="new">Phiếu mới</button></header>
-<main><div class="f"></div><div class="pv" hidden></div></main><footer><button class="edit" hidden>✏️ Sửa</button><button class="see">👁 Xem trước</button><button class="main png">⬇️ Lưu ảnh PNG</button></footer><div class="toast" hidden></div></div>`;
+    root.innerHTML=`<style>${CSS}</style><div class="app"><header><button class="x">Đóng</button><b>Phiếu nhân sự</b><button class="new">Phiếu mới</button></header>
+<main><div class="f"></div><div class="pv" hidden></div></main><footer><button class="edit" hidden>Sửa</button><button class="see">Xem trước</button><button class="main png">Lưu ảnh PNG</button></footer><div class="toast" hidden></div></div>`;
     $('.x').onclick=()=>h.style.display='none';
     $('.see').onclick=()=>view(true);$('.edit').onclick=()=>view(false);
     $('.png').onclick=async()=>{if($('.pv').hidden){await view(true);toast('Kiểm tra rồi bấm Lưu ảnh lần nữa')}else exportPNG()};
@@ -168,13 +168,13 @@ function attach(){
   const ref=[...document.querySelectorAll('button,a,[role=tab],.tab')].find(e=>/^\W*nhân sự$/i.test(e.textContent.trim()));
   if(!ref)return false;
   const b=ref.cloneNode(false);['onclick','href','data-tab','data-page','data-target','aria-selected'].forEach(a=>b.removeAttribute(a));
-  b.classList.remove('active','on','selected','act','cur');b.id='ttns-btn';b.textContent='Phiếu NS';
+  b.classList.remove('active','on','selected','act','cur');b.id='ttns-btn';b.innerHTML='<span class="nav-icon">'+Chung.icon('nguoi')+'</span><span>Phiếu nhân sự</span>';
   b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();open()});ref.parentNode.append(b);return true;
 }
 function init(){
   let n=0;const t=setInterval(()=>{if(attach())clearInterval(t);else if(++n>10){clearInterval(t);
-    const b=document.createElement('button');b.id='ttns-btn';b.textContent='📄 Phiếu NS';b.onclick=open;
-    b.style.cssText='position:fixed;right:12px;bottom:80px;z-index:9999;padding:14px 16px;font:600 16px system-ui;border:0;border-radius:30px;background:#0b57d0;color:#fff';document.body.append(b)}},200);
+    const b=document.createElement('button');b.id='ttns-btn';b.textContent='Phiếu nhân sự';b.onclick=open;
+    b.style.cssText='position:fixed;right:12px;bottom:80px;z-index:9999;padding:14px 16px;font:600 16px system-ui;border:0;border-radius:30px;background:#1d5fa8;color:#fff';document.body.append(b)}},200);
 }
 window.ThongTinNhanSu={open,render};
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',init):init();

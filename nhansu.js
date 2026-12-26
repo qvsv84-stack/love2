@@ -37,7 +37,7 @@ window.NHANVIEN=[
 /* ---- Tab "Nhân sự" ---- */
 (()=>{
 const KEY='ns-hr',root=document.getElementById('hr'),ed=document.getElementById('hrEd'),file=document.getElementById('hrFile');
-const {esc,ls,toast}=Chung;
+const {esc,ls,toast,icon}=Chung;
 const low=s=>String(s??'').normalize('NFC').toLowerCase();
 const plain=s=>low(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
 const squash=s=>plain(s).replace(/[^a-z0-9]/g,'');
@@ -104,19 +104,19 @@ function areaHtml(a,hit){const rs=rooms(a);
   return `<div class="hra"><span class="hrb">${esc(a.b)||'Chưa có toà'}</span><span>${esc(floorText(a.f))}</span></div>`
     +(rs.length?`<div class="hrr">${rs.map(r=>`<i${hit&&hit(r)?' class="hit"':''}>${esc(r)}</i>`).join('')}</div>`:`<div class="mut" style="margin-top:4px">Chưa nhập phòng học</div>`)}
 function phoneHtml(p){const t=tel(p.phone);
-  return `<div class="hrp">`+(t?`<b>📞 ${esc(p.phone)}</b><button class="btn s" data-h="copy" data-id="${p.id}">Chép</button><a class="btn s p" href="tel:${esc(t)}">Gọi SIM</a><a class="btn s zl" href="https://zalo.me/${esc(zalo(p.phone))}" target="_blank" rel="noopener">Zalo</a>`
+  return `<div class="hrp">`+(t?`<b>${esc(p.phone)}</b><button class="btn s" data-h="copy" data-id="${p.id}">Chép</button><a class="btn s p" href="tel:${esc(t)}">Gọi SIM</a><a class="btn s zl" href="https://zalo.me/${esc(zalo(p.phone))}" target="_blank" rel="noopener">Zalo</a>`
     :`<span class="mut" style="flex:1">Chưa có số điện thoại</span><button class="btn s" data-h="edit" data-id="${p.id}">＋ Thêm SĐT</button>`)+`</div>`}
 function card(p,as,hit){
-  return `<div class="hrc"><div class="row"><div class="nm">${esc(p.name)}</div>${canImg(p)?`<button class="btn s" data-h="img" data-id="${p.id}">🖼 Ảnh TKB</button>`:''}${canImg(p)&&canCopy()?`<button class="btn s" data-h="cpimg" data-id="${p.id}">📋 Chép ảnh</button>`:''}<button class="btn s" data-h="edit" data-id="${p.id}">✏️ Sửa</button></div>`
-    +as.map(a=>areaHtml(a,hit)).join('')+phoneHtml(p)+`</div>`}
+  return `<div class="hrc"><div class="row"><div class="nm">${esc(p.name)}</div><button class="btn s i" data-h="edit" data-id="${p.id}" aria-label="Sửa ${esc(p.name)}" title="Sửa">${icon('sua')}</button></div>`
+    +as.map(a=>areaHtml(a,hit)).join('')+(canImg(p)?`<div class="row hri"><button class="btn s" data-h="img" data-id="${p.id}">${icon('anh')}Ảnh TKB</button>${canCopy()?`<button class="btn s" data-h="cpimg" data-id="${p.id}">${icon('chep')}Chép ảnh</button>`:''}</div>`:'')+phoneHtml(p)+`</div>`}
 /* nhiều người làm chung 1 khu vực: gộp thành 1 thẻ, tiêu đề "A và B", khu vực hiện 1 lần */
 function cardShared(u,hit){
   const n=u.ps.map(p=>p.name),title=n.slice(0,-1).join(', ')+' và '+n[n.length-1];
   return `<div class="hrc"><div class="nm">${esc(title)}</div>`+u.as.map(a=>areaHtml(a,hit)).join('')
     +u.ps.map(p=>{const t=tel(p.phone);
-      return `<div class="hrp"><b style="flex-basis:100%;white-space:normal">${esc(p.name)}${t?' · 📞 '+esc(p.phone):''}</b>`
+      return `<div class="hrp"><b style="flex-basis:100%;white-space:normal">${esc(p.name)}${t?' · '+esc(p.phone):''}</b>`
         +(t?`<button class="btn s" data-h="copy" data-id="${p.id}">Chép</button><a class="btn s p" href="tel:${esc(t)}">Gọi SIM</a><a class="btn s zl" href="https://zalo.me/${esc(zalo(p.phone))}" target="_blank" rel="noopener">Zalo</a>`:`<button class="btn s" data-h="edit" data-id="${p.id}">＋ SĐT</button>`)
-        +`<button class="btn s" data-h="edit" data-id="${p.id}">✏️ Sửa</button>`+(canImg(p)?`<button class="btn s" data-h="img" data-id="${p.id}">🖼 Ảnh</button>`:'')+(canImg(p)&&canCopy()?`<button class="btn s" data-h="cpimg" data-id="${p.id}">📋 Chép</button>`:'')+`</div>`}).join('')+`</div>`}
+        +`<button class="btn s" data-h="edit" data-id="${p.id}">Sửa</button>`+(canImg(p)?`<button class="btn s" data-h="img" data-id="${p.id}">Ảnh</button>`:'')+(canImg(p)&&canCopy()?`<button class="btn s" data-h="cpimg" data-id="${p.id}">Chép ảnh</button>`:'')+`</div>`}).join('')+`</div>`}
 const akey=a=>(String(a.f).trim()||String(a.r).trim())?[a.b,String(a.f).trim(),String(a.r).trim()].join('|'):'';
 function units(items){ /* khu vực có từ 2 người trở lên (tính trên cả danh sách) -> 1 thẻ chung */
   const by=new Map();
@@ -146,11 +146,11 @@ function render(){
   const bs=buildings();if(fb&&!bs.includes(fb))fb='';
   const np=list.filter(p=>tel(p.phone)).length;
   root.innerHTML=`<div class="top"><div class="row"><div><h1>Nhân sự</h1><div class="sub">${new Set(list.map(p=>uname(p.name))).size} người · ${bs.length} khu · ${np} có SĐT</div></div><span class="sp"></span><button class="btn s" data-h="backup">Sao lưu</button><button class="btn s" data-h="restore">Khôi phục</button></div>
-   <div class="hrbar"><button class="btn s p" data-h="tkb">📅 Nạp TKB</button><button class="btn s" data-h="imgall"${tkb?'':' disabled'}>🖼 Xuất ảnh</button><button class="btn s" data-h="ps">➕ Phát sinh${ps.length?' ('+ps.length+')':''}</button></div>
+   <div class="hrbar"><button class="btn s p" data-h="tkb">${icon('taifile')}Nạp TKB</button><button class="btn s" data-h="imgall"${tkb?'':' disabled'}>${icon('anh')}Xuất ảnh</button><button class="btn s" data-h="ps">${icon('lich')}Phát sinh${ps.length?' ('+ps.length+')':''}</button></div>
    <div class="mut" style="margin-top:6px">${tkb?`TKB tuần ${esc(tkb.from)} – ${esc(tkb.to)} · ${Object.keys(tkb.rooms).length} phòng`:'Chưa nạp thời khoá biểu — nạp file Excel để xuất ảnh'}</div>
    <input class="srch" id="hrQ" type="search" placeholder="Tìm tên, phòng (B5-101), toà, SĐT" value="${esc(q)}">
    <div class="hrf">${['',...bs].map(b=>`<button class="tab${b===fb?' on':''}" data-h="fb" data-b="${esc(b)}">${esc(b)||'Tất cả'}</button>`).join('')}</div></div>
-   <div id="hrList"></div><button class="btn p fab" data-h="add">＋ Thêm nhân viên</button>`;
+   <div id="hrList"></div><button class="btn p fab" data-h="add">${icon('them')}Thêm nhân viên</button>`;
   drawList();
 }
 function open(p){
@@ -291,7 +291,7 @@ const PH='ST3-8/12-B4-001\nCT5-10/12-B5-101, 102\nT6-11/12-B4-002';
 function drawPs(text){
   const sorted=[...ps].sort((a,b)=>a.y-b.y||a.m-b.m||a.d-b.d||a.ca-b.ca||a.room.localeCompare(b.room));
   psEl.innerHTML=`<div class="hd row"><button class="btn s" data-s="close">Đóng</button><b class="sp" style="text-align:center">Lịch phát sinh</b></div>
-  <div class="sec"><button class="btn p" data-s="gs" style="width:100%;margin-bottom:8px">🔄 Lấy lịch từ Google Sheet</button><button class="btn p" data-s="paste" style="width:100%;margin-bottom:10px">📋 Dán lịch vừa chép</button><label>Hoặc gõ tay, mỗi dòng một lịch</label><textarea class="in" id="psIn" rows="4" autocapitalize="characters" autocomplete="off" placeholder="${PH}">${esc(text||'')}</textarea>
+  <div class="sec"><button class="btn p" data-s="gs" style="width:100%;margin-bottom:8px">${icon('lamoi')}Lấy lịch từ Google Sheet</button><button class="btn p" data-s="paste" style="width:100%;margin-bottom:10px">${icon('chep')}Dán lịch vừa chép</button><label>Hoặc gõ tay, mỗi dòng một lịch</label><textarea class="in" id="psIn" rows="4" autocapitalize="characters" autocomplete="off" placeholder="${PH}">${esc(text||'')}</textarea>
   <div class="mut" style="margin:6px 0">ST5 = sáng thứ 5 · CT5 = chiều thứ 5 · TOI5 = tối thứ 5 · T5 = cả ngày. Chỉ thứ 2–7. Có thể thêm giờ ở cuối: 7:30-11:00</div>
   <div class="mut" id="psPv" style="white-space:pre-line;margin-bottom:8px"></div><button class="btn p" data-s="add" style="width:100%">＋ Thêm vào lịch</button></div>
   ${sorted.map(x=>{const o=owners(x),who=o.ps.map(p=>p.name).join(', ');

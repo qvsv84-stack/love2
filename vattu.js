@@ -197,7 +197,7 @@ document.head.insertAdjacentHTML('beforeend', `<link id="vtFont" rel="stylesheet
 #vt{max-width:720px;margin:auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 #vt .sec label{margin-bottom:10px}#vt textarea{resize:vertical}
 #vt .vtn{display:flex;gap:8px;align-items:center}#vt .vtn b{min-width:24px}
-#vt .row{margin-top:8px}#vt .u{width:76px}#vt .q{flex:1;min-width:48px;text-align:center}
+#vt .row{margin-top:8px;gap:5px}#vt .u{width:66px}#vt .q{flex:1;min-width:48px;text-align:center}
 #vt .row .btn{width:44px;padding:0;flex:none}#vt .g{margin-top:8px}
 #vt .vtw{display:block;width:calc(100% - 32px);margin:10px 16px}
 #vtView{padding:12px 16px 0}#vtView canvas{display:block;width:100%;margin-bottom:12px;box-shadow:0 2px 12px #0003}
@@ -207,7 +207,7 @@ document.head.insertAdjacentHTML('beforeend', `<link id="vtFont" rel="stylesheet
 
 const tab = document.createElement('button');
 tab.id = 'nv-vt'; tab.type = 'button'; tab.setAttribute('role', 'tab'); tab.setAttribute('aria-selected', 'false');
-tab.innerHTML = '<span class="nav-icon">📦</span><span>Vật tư</span>';
+tab.innerHTML = '<span class="nav-icon">' + Chung.icon('hop') + '</span><span>Vật tư</span>';
 nav.append(tab);
 
 const root = document.createElement('div');
@@ -289,7 +289,7 @@ function hide() {
 }
 nav.addEventListener('click', e => {
   const b = e.target.closest('[role=tab]');
-  if (!b) return;
+  if (!b || b.id === 'ttns-btn') return;
   if (b !== tab) return hide();
   e.stopPropagation();
   nav.classList.remove('open');

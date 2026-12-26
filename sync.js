@@ -18,7 +18,7 @@ const saveBase=()=>set(BK,JSON.stringify(base));
 
 /* ---------- nút trạng thái (nằm trong thanh tab, không che nội dung) ---------- */
 const LAB={ok:'Đã đồng bộ',sync:'Đang đồng bộ…',wait:'Chờ đồng bộ',off:'Ngoại tuyến',err:'Lỗi đồng bộ',conf:'Máy và mạng khác nhau, chạm để chọn bản giữ',new:'Có bản mới, sẽ tự cập nhật khi bạn sửa xong'};
-const b=document.createElement('button');b.type='button';b.id='sbBtn';b.className='sbtn';b.textContent='☁';
+const b=document.createElement('button');b.type='button';b.id='sbBtn';b.className='sbtn';b.innerHTML=Chung.icon('may');
 (document.getElementById('nav')||document.body).appendChild(b);
 let state='',detail='';
 const show=(s,t)=>{state=s;detail=t||'';b.dataset.s=s;const x=LAB[s]+(t?' ('+t+')':'');b.title=x;b.setAttribute('aria-label',x)};

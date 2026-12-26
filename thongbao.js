@@ -222,7 +222,7 @@ async function run(){
 /* ---------- thông báo ---------- */
 const toast=t=>Chung.toast(t,{ms:7000,dong:true});
 function alert_(t,ex){
-  toast('🔔 '+t);
+  toast(t);
   if(notif&&document.hidden&&window.Notification&&Notification.permission==='granted'){
     try{const n=new Notification('Bảng công',{body:t+(ex?'\n'+ex:''),tag:'wt-notify'});
       n.onclick=()=>{window.focus();try{sh.hidden=false;draw()}catch(e){}}
@@ -236,7 +236,7 @@ css.textContent='#nav .wbtn{flex:0 0 34px;padding:7px 0;font-size:16px;position:
 document.head.appendChild(css);
 const nav=document.getElementById('nav')||document.body;
 const bt=document.createElement('button');bt.type='button';bt.className='wbtn';bt.setAttribute('aria-label','Thông báo thay đổi dữ liệu');nav.appendChild(bt);
-function badge(){bt.innerHTML='🔔'+(unseen>0?'<b>'+(unseen>9?'9+':unseen)+'</b>':'')}
+function badge(){bt.innerHTML=Chung.icon('chuong')+(unseen>0?'<b>'+(unseen>9?'9+':unseen)+'</b>':'')}
 const sh=document.createElement('div');sh.id='wtS';sh.className='sheet';sh.hidden=true;document.body.appendChild(sh);
 function draw(){
   if(sh.hidden)return;

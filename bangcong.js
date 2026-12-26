@@ -1,7 +1,7 @@
 (()=>{
 const NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main',RNS='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const $=s=>document.querySelector(s);
-const {esc,loadZip}=Chung;
+const {esc,loadZip,icon}=Chung;
 const CN=n=>{let s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
 const CI=s=>[...s].reduce((a,c)=>a*26+c.charCodeAt(0)-64,0);
 const xml=s=>new DOMParser().parseFromString(s,'text/xml');
@@ -260,13 +260,13 @@ function listHtml(gs){
 function render(){
   const m=S.meta;let tc=0,tg=0;S.rows.forEach(r=>{if(r.J==='Giờ')tg+=ap(r);else tc+=ap(r)});
   let h=`<div class="top"><div class="row"><div><h1>Công T${m.m}/${m.y}</h1><div class="sub">${esc(m.name)||'Chưa mở file'} · ${esc(m.code)}</div></div><span class="sp"></span>`+
-   (S.rows.length||S.b64?`<button class="btn s" data-a="set">⚙</button>`:'')+`<button class="btn s" data-a="open">Mở file</button><button class="btn s" data-a="png"${S.b64?'':' disabled'}>PNG</button><button class="btn p s" data-a="exp"${S.b64?'':' disabled'}>Xuất xlsx</button></div></div>`;
+   (S.rows.length||S.b64?`<button class="btn s i" data-a="set" aria-label="Cài đặt" title="Cài đặt">${icon('caidat')}</button>`:'')+`<div class="acts"><button class="btn s" data-a="open">Mở file</button><button class="btn s" data-a="png"${S.b64?'':' disabled'}>Ảnh PNG</button><button class="btn p s" data-a="exp"${S.b64?'':' disabled'}>Xuất Excel</button></div></div></div>`;
   if(!S.b64){h+=`<div class="empty"><p><b>Chọn file Excel bảng công (.xlsx)</b></p><p>App đọc sheet bảng công, cho sửa/thêm, rồi xuất lại đúng mẫu gửi kế toán.</p><button class="btn p" data-a="open">Chọn file</button></div>`}
   else{
     const gs=groups();
     h+=`<div class="stats"><div class="stat"><b>${gs.length}</b><span>Nhân sự</span></div><div class="stat"><b>${fmt(tc)}</b><span>Tổng công</span></div><div class="stat"><b>${fmt(tg)}</b><span>Tổng giờ TC</span></div></div>
     <input class="srch" id="q" placeholder="Tìm tên hoặc mã nhân viên" value="${esc(q)}"><div id="list">${listHtml(gs)}`;
-    h+=`</div><button class="btn p fab" data-a="add">＋ Thêm nhân viên</button>`;
+    h+=`</div><button class="btn p fab" data-a="add">${icon('them')}Thêm nhân viên</button>`;
   }
   $('#app').innerHTML=h;
 }

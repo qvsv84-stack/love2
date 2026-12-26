@@ -144,7 +144,7 @@ function payDay() { // Thứ 4 đầu tiên sau ngày làm cuối
 function refresh(active) {
   ids.forEach(k => { if (k !== active) $(k).value = d[k]; });
   $('msg').textContent = warn();
-  [['kyNV', 'Nhân viên'], ['kyGS', 'Người tuyển']].forEach(([k, n]) => { root.querySelector(`[data-ky=${k}]`).textContent = d[k] ? `✓ ${n} đã ký` : `✍️ ${n} ký`; });
+  [['kyNV', 'Nhân viên'], ['kyGS', 'Người tuyển']].forEach(([k, n]) => { root.querySelector(`[data-ky=${k}]`).textContent = d[k] ? `✓ ${n} đã ký` : `${n} ký`; });
   $('dungky').hidden = !saved() || !!d.kyGS;
   draw(); save();
 }
@@ -189,6 +189,6 @@ root.addEventListener('click', e => {
   else if (b.dataset.act) out(b.dataset.act);
 });
 /* ---------- Gắn thành tab trong menu của app chính ---------- */
-ganTab('🧾', 'Thời vụ', showLogo);
+ganTab('hoso', 'Thời vụ', showLogo);
 showLogo();
 });

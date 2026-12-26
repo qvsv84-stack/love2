@@ -113,7 +113,7 @@ function check() {
 function refresh(active) {
   ids.forEach(k => { if (k !== active) $(k).value = d[k]; });
   $('msg').textContent = dateError();
-  [['kyNV', 'Người làm đơn'], ['kyGS', 'Giám sát']].forEach(([k, n]) => { root.querySelector(`[data-ky=${k}]`).textContent = d[k] ? `✓ ${n} đã ký` : `✍️ ${n} ký`; });
+  [['kyNV', 'Người làm đơn'], ['kyGS', 'Giám sát']].forEach(([k, n]) => { root.querySelector(`[data-ky=${k}]`).textContent = d[k] ? `✓ ${n} đã ký` : `${n} ký`; });
   $('dungky').hidden = !d.kyLuu || !!d.kyGS;
   draw(); save();
 }
@@ -163,6 +163,6 @@ root.addEventListener('click', e => {
   else if (b.dataset.act) out(b.dataset.act);
 });
 /* ---------- Gắn thành tab trong menu của app chính ---------- */
-ganTab('📝', 'Đơn nghỉ phép', refresh);
+ganTab('don', 'Đơn nghỉ phép', refresh);
 showLogo();
 });

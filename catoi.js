@@ -66,7 +66,7 @@ function drawCal(){
   root.querySelector('#cdMon').textContent='T'+vm+'/'+vy;
   const k=sel.size,b=root.querySelector('[data-c="assign"]');
   root.querySelector('#cdSel').textContent=k?'Đã chọn '+k+' ngày':'Chạm vào ngày để chọn (được nhiều ngày)';
-  b.disabled=!k;b.textContent=k?'👤 Chọn người ca đêm ('+k+' ngày)':'👤 Chọn người ca đêm'}
+  b.disabled=!k;b.textContent=k?'Chọn người ca đêm ('+k+' ngày)':'Chọn người ca đêm'}
 function render(g){
   root.innerHTML=`<div class="top"><div class="row"><div><h1>Ca đêm</h1><div class="sub">Ca tối 17h–21h · tối đa 2 người</div></div><span class="sp"></span><button type="button" class="btn s" data-c="prev" aria-label="Tháng trước">‹</button><b id="cdMon"></b><button type="button" class="btn s" data-c="next" aria-label="Tháng sau">›</button></div></div>
   <div class="sec"><div id="cdCal"></div>
@@ -76,7 +76,7 @@ function render(g){
    <div class="row"><button type="button" class="btn" data-c="dprev" aria-label="Ngày trước">‹</button><input class="in" type="date" id="cdDate" value="${nd}"><button type="button" class="btn" data-c="dnext" aria-label="Ngày sau">›</button></div>
    <textarea class="in" id="cdTx" rows="8" style="margin-top:8px" aria-label="Nội dung thông báo"></textarea>
    <div class="mut" id="cdInf" style="margin:6px 0"></div>
-   <div class="row" style="flex-wrap:wrap"><button type="button" class="btn p" data-c="copy">Chép</button><button type="button" class="btn" data-c="share">Chia sẻ</button><button type="button" class="btn" data-c="regen">🔄 Cập nhật lịch</button></div></div>`;
+   <div class="row" style="flex-wrap:wrap"><button type="button" class="btn p" data-c="copy">Chép</button><button type="button" class="btn" data-c="share">Chia sẻ</button><button type="button" class="btn" data-c="regen">Cập nhật lịch</button></div></div>`;
   drawCal();if(g)gen()}
 
 function openAssign(){
