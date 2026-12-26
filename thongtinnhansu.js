@@ -17,9 +17,9 @@ const FORM=[
 ['VI. Xác nhận',[['noi','Nơi ký'],['ngayky','Ngày ký','date'],['kynld','Người lao động ký','sign']]],
 ['Giám sát xác nhận',[['dp','Cấp đồng phục',DP],['size','Size số'],['dpngay','Thời điểm cấp đồng phục','date'],['the','Cấp thẻ tên',THE],['thengay','Thời điểm cấp thẻ','date'],['gs','Tên giám sát'],['kygs','Giám sát ký','sign']]]];
 
-let data={gs:Chung.toi}, root, pages=[];
+let data={gs:Chung.toi}, root, pages=[], cho=0, lan=0; // cho: còn thay đổi chưa vẽ lên tờ xem trước
 try{Object.assign(data,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){toast('Máy đầy bộ nhớ, chưa lưu được')}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){toast('Máy đầy bộ nhớ, chưa lưu được')}clearTimeout(cho);cho=setTimeout(ve,150)};
 const dmy=v=>v?v.split('-').reverse().join('/'):'';
 const $=s=>root.querySelector(s);
 function toast(m){const t=root&&$('.toast');if(!t)return;t.textContent=m;t.hidden=false;clearTimeout(t.h);t.h=setTimeout(()=>t.hidden=true,2500)}
@@ -35,10 +35,13 @@ function box(x,y,on,label){c.lineWidth=.9;c.strokeRect(x,y-9,9,9);if(on){c.lineW
 const head=(t,y)=>T(t,L,y,13,'bold');
 const img=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
 
+const giay=[0,1].map(()=>document.createElement('canvas')); // dùng lại canvas khi vẽ liên tục
 async function render(){
+  const n0=++lan;
   const [anh,s1,s2]=await Promise.all([img(data.anh),img(data.kynld),img(data.kygs)]);
-  const d=data,mk=()=>{const k=document.createElement('canvas');k.width=1654;k.height=2339;c=k.getContext('2d');c.scale(SC,SC);c.fillStyle='#fff';c.fillRect(0,0,W,H);c.strokeStyle='#000';return k};
-  const p1=mk();let y=70;
+  if(n0!==lan)return pages; // đã có lần vẽ mới hơn
+  const d=data,mk=i=>{const k=giay[i];k.width=1654;k.height=2339;c=k.getContext('2d');c.scale(SC,SC);c.fillStyle='#fff';c.fillRect(0,0,W,H);c.strokeStyle='#000';return k};
+  const p1=mk(0);let y=70;
   font(11.5,'bold');const a='CÔNG TY TNHH DỊCH VỤ SKY ONE',b='CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM';
   const x1=L+c.measureText(a).width/2,x2=R-c.measureText(b).width/2;
   T(a,x1,y,11.5,'bold','center');T(b,x2,y,11.5,'bold','center');
@@ -68,7 +71,7 @@ async function render(){
   T('1. Số tài khoản ngân hàng:',L,y+=n);TK.forEach((v,i)=>box(L+[180,300][i],y,d.tk===v,v));
   T('1',(L+R)/2,H-30,12,'','center');
 
-  const p2=mk();y=70;const m=20;
+  const p2=mk(1);y=70;const m=20;
   F('Tên tài khoản:',(d.tentk||'').toUpperCase(),L,L+240,y);F('Số tài khoản:',d.stk,L+245,R,y);
   F('Ngân hàng:',d.nh,L,L+240,y+=m);F('Chi nhánh:',d.cn,L+245,R,y);
   T('2. Bảo hiểm xã hội:',L,y+=m);
@@ -95,16 +98,18 @@ async function render(){
 
 /* ===== Giao diện ===== */
 const CSS=`:host{all:initial}*{box-sizing:border-box;font-family:system-ui,sans-serif}[hidden]{display:none!important}
-.app{position:fixed;inset:0;z-index:99999;background:#f4f6f9;color:#111;display:flex;flex-direction:column}
+.app{--line:#dfe4eb;--card:#fff;--tx:#111;--mut:#5c6878;position:fixed;inset:0;z-index:99999;background:#f4f6f9;color:#111;display:flex;flex-direction:column}
 header,footer{display:flex;gap:8px;padding:10px;background:#fff;align-items:center}header{padding-top:calc(10px + env(safe-area-inset-top))}footer{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 header{border-bottom:1px solid #dfe4eb}footer{border-top:1px solid #dfe4eb;justify-content:center}header b{flex:1;font-size:18px;text-align:center}button,.file{min-height:46px;padding:0 14px;border:1px solid #c3ccd8;border-radius:10px;background:#fff;color:#111;font-size:16px;font-weight:600}
 footer button{flex:1;max-width:280px}.main{background:#1d5fa8;border-color:#1d5fa8;color:#fff}
-main{flex:1;overflow:auto;padding:10px}section,.pv{max-width:640px;margin:0 auto 10px}section{background:#fff;border:1px solid #dfe4eb;border-radius:12px;padding:4px 16px 16px}h3{font-size:17px;margin:10px 0}
+.cuon{flex:1;overflow:auto}.wrap{max-width:1100px;margin:auto;padding:12px 12px 0}section,.pv,.seg{max-width:640px;margin:0 auto 12px}section{background:#fff;border:1px solid #dfe4eb;border-radius:12px;padding:4px 16px 16px}h3{font-size:17px;margin:10px 0}
 label,.lb{display:block;font-size:15px;font-weight:600;margin:12px 0 5px}input[type=text],input[type=tel],input[type=date]{width:100%;min-width:0;height:46px;font-size:16px;padding:0 10px;border:1px solid #c3ccd8;border-radius:8px;background:#fff;color:#111;-webkit-appearance:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips button[aria-pressed=true]{background:#1d5fa8;color:#fff;border-color:#1d5fa8}
 .file{display:inline-flex;align-items:center}.sig{display:block;width:100%;height:140px;border:2px dashed #c3ccd8;border-radius:8px;touch-action:none}
 .pv canvas{display:block;width:100%;margin-bottom:12px;box-shadow:0 1px 6px #0004}
-.toast{position:fixed;left:16px;right:16px;bottom:90px;background:#111;color:#fff;padding:12px;border-radius:10px;text-align:center}`;
+.toast{position:fixed;left:16px;right:16px;bottom:90px;background:#111;color:#fff;padding:12px;border-radius:10px;text-align:center}
+${Chung.haiCotCss('.app')}
+@media(min-width:800px){section,.pv{max-width:none}.pv{max-height:calc(100vh - 158px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto}}`;
 
 function field([k,label,type]){
   const w=document.createElement('div');
@@ -130,7 +135,7 @@ function field([k,label,type]){
   return w;
 }
 function build(){
-  const main=$('main .f');main.textContent='';
+  const main=$('.fm');main.textContent='';
   const ph=document.createElement('section');ph.innerHTML='<h3>Ảnh 3x4</h3><label class="file">Chọn ảnh<input type="file" accept="image/*" hidden></label> <span></span>';
   const st=ph.querySelector('span'),mark=()=>st.textContent=data.anh?'Đã có ảnh':'';mark();
   ph.querySelector('input').onchange=async e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),i=await img(u);URL.revokeObjectURL(u);if(!i)return toast('Không đọc được ảnh này');
@@ -138,10 +143,8 @@ function build(){
   main.append(ph);
   FORM.forEach(([t,fs])=>{const s=document.createElement('section');s.innerHTML=`<h3>${t}</h3>`;fs.forEach(f=>s.append(field(f)));main.append(s)});
 }
-async function view(preview){
-  if(preview){const p=await render(),v=$('.pv');v.textContent='';v.append(...p)}
-  $('.f').hidden=preview;$('.pv').hidden=!preview;$('.see').hidden=preview;$('.edit').hidden=!preview;$('main').scrollTop=0;
-}
+async function ve(){clearTimeout(cho);cho=cho||1;const n=lan+1;await render();if(n===lan)cho=0}
+function view(v){Chung.chuyenXem($('.app'),v);$('.cuon').scrollTop=0}
 function exportPNG(){ /* đồng bộ để iPhone còn cho mở bảng Chia sẻ */
   const ten=(data.ten||'moi').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').replace(/\W+/g,'_');
   const files=pages.map((p,i)=>{const b=atob(p.toDataURL('image/png').split(',')[1]);return new File([Uint8Array.from(b,x=>x.charCodeAt(0))],`PhieuNhanSu_${ten}_trang${i+1}.png`,{type:'image/png'})});
@@ -152,12 +155,13 @@ async function open(){
   if(!root){
     const h=document.createElement('div');h.id='ttns-host';document.body.append(h);root=h.attachShadow({mode:'open'});
     root.innerHTML=`<style>${CSS}</style><div class="app"><header><button class="x">Đóng</button><b>Phiếu nhân sự</b><button class="new">Phiếu mới</button></header>
-<main><div class="f"></div><div class="pv" hidden></div></main><footer><button class="edit" hidden>Sửa</button><button class="see">Xem trước</button><button class="main png">Lưu ảnh PNG</button></footer><div class="toast" hidden></div></div>`;
+<div class="cuon"><div class="wrap"><div class="seg"><button type="button" data-tab="" class="on">Điền phiếu</button><button type="button" data-tab="view">Xem phiếu</button></div>
+<main><div class="fm"></div><div class="pv" aria-label="Xem trước phiếu"></div></main></div></div><footer><button class="main png">Lưu ảnh PNG</button></footer><div class="toast" hidden></div></div>`;
     $('.x').onclick=()=>h.style.display='none';
-    $('.see').onclick=()=>view(true);$('.edit').onclick=()=>view(false);
-    $('.png').onclick=async()=>{if($('.pv').hidden){await view(true);toast('Kiểm tra rồi bấm Lưu ảnh lần nữa')}else exportPNG()};
-    $('.new').onclick=()=>{if(!confirm('Xoá phiếu đang nhập để làm phiếu mới?'))return;data={gs:data.gs,kygs:data.kygs,noi:data.noi,ct:data.ct};save();build();view(false)};
-    build();
+    $('.pv').append(...giay);root.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>view(b.dataset.tab));
+    $('.png').onclick=async()=>{if(cho)await ve();exportPNG()};
+    $('.new').onclick=()=>{if(!confirm('Xoá phiếu đang nhập để làm phiếu mới?'))return;data={gs:data.gs,kygs:data.kygs,noi:data.noi,ct:data.ct};save();build();view('')};
+    build();ve();
   }
   root.host.style.display='';
 }
