@@ -73,6 +73,18 @@ function trim(im) {
   o.getContext('2d').drawImage(a, l, t, o.width, o.height, 0, 0, o.width, o.height);
   return o.toDataURL();
 }
+/* Bố cục "điền bên trái, xem trước bên phải": từ 800px hiện song song, điện thoại chuyển bằng hai nút .seg.
+   Dùng cho mọi biểu mẫu; p là bộ chọn CSS của khung ngoài, bên trong có .seg và main > .fm + .pv */
+const haiCotCss = p => `${p} .seg{display:flex;gap:4px;margin-bottom:12px;padding:4px;background:var(--line);border-radius:12px}
+${p} .seg button{flex:1;min-height:44px;border:0;border-radius:9px;background:transparent;color:var(--mut);font-size:15px;font-weight:600;cursor:pointer}
+${p} .seg button.on{background:var(--card);color:var(--tx);box-shadow:0 1px 3px #0002}
+@media(max-width:799px){${p}:not(.view) .pv,${p}.view .fm{display:none}}
+@media(min-width:800px){${p} .seg{display:none}${p} main{display:grid;grid-template-columns:380px minmax(0,1fr);gap:16px;align-items:start}${p} .pv{position:sticky;top:12px}}`;
+/* điện thoại: v = '' (điền) hoặc 'view' (xem) */
+function chuyenXem(khung, v) {
+  khung.classList.toggle('view', v === 'view');
+  khung.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === v));
+}
 /* CSS và khung ký của phiếu; id là tiền tố, vd. 'dnp' */
 function phieuCss(id) {
 if (!document.querySelector('meta[name=viewport]'))
@@ -81,9 +93,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #${id}{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + var(--th,0px));bottom:0;z-index:20;overflow-y:auto;overscroll-behavior:contain;background:var(--bg,#eef1f5);color:var(--tx,#111);font:16px system-ui,sans-serif}
 #${id} *{box-sizing:border-box}
 #${id} .wrap{max-width:1100px;margin:auto;padding:12px 12px 0}
-#${id} .seg{display:flex;gap:4px;margin-bottom:12px;padding:4px;background:var(--line);border-radius:12px}#${id} .seg button{background:transparent;min-height:44px;border-radius:9px;color:var(--mut)}
 #${id} button{min-height:48px;border:0;border-radius:10px;padding:0 14px;font:600 15px system-ui;background:var(--card,#fff);color:var(--tx,#123);cursor:pointer}
-#${id} .seg button{flex:1}#${id} .seg button.on{background:var(--card);color:var(--tx);box-shadow:0 1px 3px #0002}#${id} footer .pri{background:var(--pri,#0b4f8a);color:var(--prit,#fff)}
+#${id} footer .pri{background:var(--pri,#0b4f8a);color:var(--prit,#fff)}
 #${id} section{background:var(--card,#fff);border:1px solid var(--line,#dfe4eb);border-radius:12px;padding:6px 16px 16px;margin-bottom:12px}
 #${id} label{display:block;font-weight:600;font-size:15px;color:var(--mut);font-size:14px;margin:12px 0 4px}
 #${id} input,#${id} textarea{width:100%;min-width:0;min-height:48px;font:16px system-ui;padding:10px;border:1px solid var(--line2,#99a);border-radius:10px;background:var(--card,#fff);color:var(--tx,#111)}
@@ -101,8 +112,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #${id} #${id}_nhoL{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 0 8px}#${id} #${id}_nho{width:24px;height:24px;min-height:0;flex:none}
 #${id}_pad .row button{background:var(--chip,#e6eef7)}#${id} #${id}_pad .pri{background:var(--pri,#0b4f8a);color:var(--prit,#fff)}
 #${id}_msg{color:#a0001c;background:#ffe9ec;border-radius:10px;padding:10px;font-weight:600}#${id}_msg:empty{display:none}
-@media(max-width:799px){#${id}:not(.view) .pv,#${id}.view .fm{display:none}}
-@media(min-width:800px){#${id} .seg{display:none}#${id} main{display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start}#${id} .pv{position:sticky;top:12px}}
+${haiCotCss('#' + id)}
 </style>`);
 }
 const phieuO = id => ({
@@ -163,10 +173,7 @@ function phieu({ id, root, draw }) {
     o.getContext('2d').drawImage(sc, x, y, o.width, o.height, 0, 0, o.width, o.height);
     return o.toDataURL();
   }
-  function tab(v) {
-    root.className = v;
-    root.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === v));
-  }
+  const tab = v => chuyenXem(root, v);
 
   function makePDF(jpg) {
     const parts = [], off = []; let len = 0;
@@ -229,5 +236,5 @@ function phieu({ id, root, draw }) {
 /* dữ liệu gốc (tên, mức lương) nằm trên Supabase, không viết trong mã */
 const doc = k => { try { return JSON.parse(ls(k)) || {}; } catch (e) { return {}; } };
 const goc = doc('goc'), toi = doc('sb-me').ho_ten || '';
-return { esc, ls, icon, doc, goc, toi, toast, loadZip, iso, today, ms, vn, trim, phieuCss, phieuO, phieu };
+return { esc, ls, icon, doc, goc, toi, toast, loadZip, iso, today, ms, vn, trim, haiCotCss, chuyenXem, phieuCss, phieuO, phieu };
 })();

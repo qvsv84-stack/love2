@@ -68,7 +68,8 @@ function paint(cv,S,hint){
 /* ---- giao diện (dùng lại class .sec .btn .in của app) ---- */
 document.head.insertAdjacentHTML('beforeend',`<style>
 #bct{position:fixed;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top,0px) + var(--th));z-index:20;background:var(--bg);overflow-y:auto;overscroll-behavior:contain}
-#bct .wrap,#bct .bar{max-width:720px;margin:auto}
+#bct .wrap{max-width:1400px;margin:auto;padding:12px 12px 0}
+#bct .sec{margin:0 0 12px}
 #bct .days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:12px}
 #bct .days button{min-height:52px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-weight:700}
 #bct .days .has{background:var(--chip);border-color:var(--pri);color:var(--pri)}
@@ -77,29 +78,33 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #bct .job label{font-size:16px;font-weight:700;color:var(--tx)}
 #bct textarea{font-size:18px;font-weight:600;resize:none}
 #bct .sug{display:flex;gap:6px;overflow-x:auto;margin-top:6px}
-#bct .view{overflow:auto}
-#bct .view canvas{display:block;width:100%}
-#bct .view.zoom canvas{width:280%}
-#bct .bar{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line)}
+#bct .pv{overflow:auto;margin-bottom:12px;box-shadow:0 2px 12px #0003}
+#bct .pv canvas{display:block;width:100%;cursor:zoom-in}
+#bct .pv.zoom canvas{width:280%;cursor:zoom-out}
+#bct .bar{position:sticky;bottom:0;display:flex;justify-content:center;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line)}
+#bct .bar .btn{flex:1;max-width:240px;padding:10px 8px}
+${Chung.haiCotCss('#bct')}
 #bctSig canvas{width:100%;margin:10px 0;background:#fff;border:2px dashed var(--line);border-radius:10px;touch-action:none}
 #nav.bct-on>button[role=tab][aria-selected=true]:not(#nv-bct){background:transparent;color:var(--tx);box-shadow:none}
 #nav>#nv-bct.on{background:var(--chip);color:var(--pri)}
 </style>`);
 document.body.insertAdjacentHTML('beforeend',`<div id="bct" hidden><div class="wrap">
+<div class="seg"><button type="button" data-tab="" class="on">Điền báo cáo</button><button type="button" data-tab="view">Xem báo cáo</button></div>
+<main><div class="fm">
 <div class="sec"><div class="row"><button class="btn" data-w="-7" aria-label="Tuần trước">‹</button><b id="bctRange" style="flex:1;text-align:center;font-size:18px"></b><button class="btn" data-w="7" aria-label="Tuần sau">›</button></div>
 <div class="g2" style="margin-top:10px"><div><label for="bctDate">Chọn ngày trong tuần</label><input type="date" id="bctDate" class="in"></div>
 <div><label for="bctWeek">Tuần số</label><input id="bctWeek" class="in" inputmode="numeric"></div></div></div>
 <div class="sec"><div class="days"></div><div id="bctJobs"></div>
 <button class="btn p" id="bctNext" style="width:100%">Ngày tiếp theo</button>
 <button class="btn" id="bctCopy" style="width:100%;margin-top:8px">Chép nội dung tuần trước</button></div>
-<div class="sec"><h3>Xem trước (chạm để phóng to)</h3><div class="view"><canvas></canvas></div>
-<label for="bctName" style="margin-top:12px">Tên Giám sát Sky one</label><input id="bctName" class="in">
+<div class="sec"><label for="bctName">Tên Giám sát Sky one</label><input id="bctName" class="in">
 <button class="btn d" id="bctClear" style="width:100%;margin-top:10px">Xoá nội dung tuần này</button></div></div>
+<div class="pv"><canvas aria-label="Xem trước báo cáo" title="Chạm để phóng to"></canvas></div></main></div>
 <div class="bar"><button class="btn" id="bctSign"></button><button class="btn p" id="bctPdf">Xuất PDF</button><button class="btn" id="bctPng">Xuất ảnh</button></div></div>
 <div id="bctSig" class="modal" hidden><div><b>Ký vào khung trắng</b><canvas width="1060" height="440"></canvas>
 <div class="row"><button class="btn" data-a="redo" style="flex:1">Ký lại</button><button class="btn d" data-a="del">Bỏ ký</button><button class="btn" data-a="close">Đóng</button><button class="btn p" data-a="ok" style="flex:1">Dùng</button></div></div></div>`);
 const $=id=>document.getElementById(id), root=$('bct'), modal=$('bctSig'), jobs=$('bctJobs');
-const pv=root.querySelector('.view canvas'), days=root.querySelector('.days');
+const pv=root.querySelector('.pv canvas'), days=root.querySelector('.days');
 const sigImg=new Image(); sigImg.onload=()=>draw(); if(data.sig)sigImg.src=data.sig;
 let day=(new Date().getDay()+6)%7; if(day>5)day=0;
 let raf; const draw=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>paint(pv,6))};
@@ -132,7 +137,8 @@ $('bctDate').onchange=e=>{const [y,m,d]=e.target.value.split('-').map(Number);if
 root.addEventListener('click',e=>{const b=e.target.closest('button');
   if(e.target===pv)return pv.parentNode.classList.toggle('zoom');
   if(!b)return;
-  if(b.dataset.w)goWeek(plus(parse(data.from),+b.dataset.w));
+  if('tab' in b.dataset){Chung.chuyenXem(root,b.dataset.tab);root.scrollTop=0}
+  else if(b.dataset.w)goWeek(plus(parse(data.from),+b.dataset.w));
   else if(b.dataset.d){day=+b.dataset.d;renderDay()}
   else if(b.dataset.s){const t=$('bct'+b.dataset.s);t.value=b.dataset.v;setCell(t.dataset.k,t.value)}
 });

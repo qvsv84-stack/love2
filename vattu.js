@@ -127,6 +127,7 @@ function layout(pt, pad) {
 }
 
 /* Thử thu gọn dần để vừa 1 trang (cỡ chữ không dưới 12), nếu vẫn dài thì sang trang */
+const trang = []; // dùng lại canvas: vẽ lại liên tục khi gõ mà không tốn thêm bộ nhớ
 function render() {
   let pages;
   for (const [pt, pad] of [[13,10],[13,5],[12.5,3],[12,2]]) {
@@ -134,7 +135,7 @@ function render() {
     if (pages.length === 1) break;
   }
   return pages.map((ops, n) => {
-    const cv = document.createElement('canvas');
+    const cv = trang[n] = trang[n] || document.createElement('canvas');
     cv.width = Math.round(210/25.4*DPI); cv.height = Math.round(297/25.4*DPI);
     const c = cv.getContext('2d');
     c.scale(cv.width/W, cv.height/H);
@@ -194,15 +195,17 @@ const nav = document.getElementById('nav');
 if (!nav) return;
 document.head.insertAdjacentHTML('beforeend', `<link id="vtFont" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap">
 <style>
-#vt{max-width:720px;margin:auto;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
-#vt .sec label{margin-bottom:10px}#vt textarea{resize:vertical}
+#vt{max-width:1100px;margin:auto;padding:12px 12px 0;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+#vt .sec{margin:0 0 12px}#vt .sec label{margin-bottom:10px}#vt textarea{resize:vertical}
 #vt .vtn{display:flex;gap:8px;align-items:center}#vt .vtn b{min-width:24px}
 #vt .row{margin-top:8px;gap:5px}#vt .u{width:66px}#vt .q{flex:1;min-width:48px;text-align:center}
 #vt .row .btn{width:44px;padding:0;flex:none}#vt .g{margin-top:8px}
-#vt .vtw{display:block;width:calc(100% - 32px);margin:10px 16px}
-#vtView{padding:12px 16px 0}#vtView canvas{display:block;width:100%;margin-bottom:12px;box-shadow:0 2px 12px #0003}
+#vt .vtw{display:block;width:100%;margin:0 0 10px}
+#vtView canvas{display:block;width:100%;margin-bottom:12px;box-shadow:0 2px 12px #0003}
 #vtBar{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;gap:10px;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
 #vtBar .btn{flex:1;max-width:320px}
+${Chung.haiCotCss('#vt')}
+@media(min-width:800px){#vt .pv{--tr:calc(env(safe-area-inset-top,0px) + var(--th) + 12px);top:var(--tr);max-height:calc(100vh - var(--tr) - var(--bb) - 81px);overflow-y:auto}}
 </style>`);
 
 const tab = document.createElement('button');
@@ -212,14 +215,14 @@ nav.append(tab);
 
 const root = document.createElement('div');
 root.id = 'vt'; root.hidden = true;
-root.innerHTML = `<div class="top"><div class="tabs"><button type="button" class="tab on" data-view="edit">Nhập liệu</button><button type="button" class="tab" data-view="view">Xem trước A4</button></div></div>
-<div id="vtEdit"></div><div id="vtView" hidden></div>
+root.innerHTML = `<div class="seg"><button type="button" data-tab="" class="on">Điền phiếu</button><button type="button" data-tab="view">Xem phiếu</button></div>
+<main><div id="vtEdit" class="fm"></div><div id="vtView" class="pv" aria-label="Xem trước phiếu"></div></main>
 <div id="vtBar"><button type="button" class="btn p" data-export="png">Xuất ảnh PNG</button><button type="button" class="btn p" data-export="pdf">Xuất PDF</button></div>`;
 (document.getElementById('app') || nav).after(root);
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} clearTimeout(cho); cho = setTimeout(preview, 120); };
 const field = (k, t, type='text') => `<label>${t}${type === 'area' ? `<textarea class="in" rows="3" data-k="${k}">${esc(S[k])}</textarea>` : `<input class="in" type="${type}" data-k="${k}" value="${esc(S[k])}">`}</label>`;
 let infoOpen = false;
 function form() {
@@ -231,7 +234,8 @@ function form() {
   <button type="button" class="btn vtw" data-add>Thêm vật tư</button><button type="button" class="btn d vtw" data-reset>Khôi phục mẫu gốc</button>`;
   $('vtEdit').querySelector('details').ontoggle = e => infoOpen = e.target.open;
 }
-const preview = () => $('vtView').replaceChildren(...render());
+let cho; // chờ ngừng gõ một chút rồi mới vẽ lại
+const preview = () => { clearTimeout(cho); $('vtView').replaceChildren(...render()); };
 
 root.addEventListener('input', e => {
   const el = e.target, k = el.dataset.k;
@@ -243,12 +247,7 @@ let armed;
 root.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset, i = Number(b.closest('.vti')?.dataset.i);
-  if (d.view) {
-    root.querySelectorAll('[data-view]').forEach(x => x.classList.toggle('on', x === b));
-    $('vtEdit').hidden = d.view !== 'edit'; $('vtView').hidden = d.view !== 'view';
-    if (d.view === 'view') preview();
-    scrollTo(0, 0); return;
-  }
+  if ('tab' in d) { Chung.chuyenXem(root, d.tab); scrollTo(0, 0); return; }
   if (d.export) return exportAs(d.export);
   if ((d.del !== undefined || d.reset !== undefined) && armed !== b) {
     armed = b; const old = b.textContent; b.textContent = d.reset !== undefined ? 'Bấm lần nữa để khôi phục' : 'Xóa?';
@@ -276,7 +275,7 @@ function show() {
   nav.querySelectorAll('[role=tab]').forEach(b => b.setAttribute('aria-selected', String(b === tab)));
   root.hidden = false;
   form();
-  if (!$('vtView').hidden) preview();
+  preview();
   scrollTo(0, 0);
 }
 /* Trả lại màn hình cũ, sau đó tabs.js chuyển tiếp như bình thường */
@@ -298,7 +297,7 @@ nav.addEventListener('click', e => {
 }, true);
 window.VatTu = {show, hide};
 
-const redraw = () => { if (!root.hidden && !$('vtView').hidden) preview(); };
+const redraw = () => { if (!root.hidden) preview(); };
 logo.onload = sign.onload = redraw;
 $('vtFont').onload = () => Promise.all(['', 'bold', 'italic', 'bold italic'].map(s => document.fonts.load(`${s} 40px Tinos`, 'Đề xuất'))).then(redraw);
 })();
