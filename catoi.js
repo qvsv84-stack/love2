@@ -1,11 +1,9 @@
 /* ---- Tab "Ca đêm": chọn người trực ca tối theo ngày + thông báo LỊCH HỌC TỐI ---- */
 (()=>{
 const KEY='cd-ca',root=document.getElementById('cd');
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const {esc,ls,toast}=Chung;
 const NS=()=>window.NhanSu;
 const people=()=>NS()?NS().people():[];
-function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2400)}
 let data={};try{const x=JSON.parse(ls(KEY));if(x&&x.d&&typeof x.d==='object')data=x.d}catch(e){}
 function saveD(){try{localStorage.setItem(KEY,JSON.stringify({v:1,d:data}));return true}catch(e){toast('Máy không cho lưu ca đêm');return false}}
 const pad=n=>String(n).padStart(2,'0');

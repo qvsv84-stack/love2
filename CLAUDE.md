@@ -1,0 +1,5 @@
+# Lưu ý dự án
+- Web tĩnh, không có bước build. Mỗi tab là một file JS; `tabs.js` (`show()`) chuyển các tab chính, các tab phiếu tự chèn nút vào `#nav`.
+- Trong `luong.js`, hàm `app()` được chuyển thành chuỗi để chạy trong iframe: không dùng biến/hàm bên ngoài, chỉ lấy qua `parent.TinhLuong`.
+- Sửa file JS/CSS thì tăng `?v=` trong `index.html`; mỗi lần deploy tăng `CACHE_VERSION` trong `sw.js`.
+- `chung.js` nạp đầu tiên: `esc`, `ls`, `toast`, `loadZip` và phần dùng chung của hai phiếu A4 (`thoivu.js`, `dangkynghiphep.js`).

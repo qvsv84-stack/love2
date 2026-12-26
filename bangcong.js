@@ -1,7 +1,7 @@
 (()=>{
 const NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main',RNS='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const $=s=>document.querySelector(s);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const {esc,loadZip}=Chung;
 const CN=n=>{let s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
 const CI=s=>[...s].reduce((a,c)=>a*26+c.charCodeAt(0)-64,0);
 const xml=s=>new DOMParser().parseFromString(s,'text/xml');
@@ -15,13 +15,7 @@ const dm=()=>new Date(S.meta.y,S.meta.m,0).getDate();
 const ap=r=>r.d.reduce((a,v)=>a+(v||0),0);
 const asum=r=>ap(r)+(r.AQ||0)+(r.AR||0);
 const key=r=>str(r.D)+'|'+str(r.E).trim();
-function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.classList.add('out'),2400);setTimeout(()=>e.remove(),2700)}
-let zipP=null;
-function loadZip(){
-  if(typeof JSZip!=='undefined')return Promise.resolve();
-  return zipP||(zipP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
-    s.onload=()=>ok();s.onerror=()=>{s.remove();zipP=null;no(new Error('chưa tải được thư viện, hãy bật mạng'))};document.head.appendChild(s)}));
-}
+const toast=t=>Chung.toast(t,{mo:true});
 const idle=window.requestIdleCallback||(f=>setTimeout(f,300));
 addEventListener('load',()=>idle(()=>loadZip().catch(()=>{})));
 const timers=new WeakMap();

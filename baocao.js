@@ -195,5 +195,6 @@ nav.append(btn);
 const show=on=>{root.hidden=!on;btn.classList.toggle('on',on);nav.classList.toggle('bct-on',on)};
 btn.addEventListener('click',e=>{e.stopImmediatePropagation();nav.classList.remove('open');
   $('menuBtn').setAttribute('aria-expanded','false');$('pageTitle').textContent='Báo cáo tuần';show(true);fill()});
-nav.addEventListener('click',e=>{const t=e.target.closest('[role=tab]');if(t&&t!==btn)show(false)});
+// bắt ở window (capture) vì các tab tự chèn khác chặn sự kiện trước khi tới nav; Phiếu NS chỉ mở đè lên nên giữ nguyên
+addEventListener('click',e=>{const t=e.target.closest?.('#nav [role=tab]');if(t&&t!==btn&&t.id!=='ttns-btn')show(false)},true);
 })();

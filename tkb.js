@@ -1,15 +1,13 @@
 /* ---- Tab "TKB": lịch của từng nhân viên, tự cập nhật theo Excel TKB + Google Sheet + API lịch lớp + lịch phát sinh ---- */
 (()=>{
 const root=document.getElementById('tk');if(!root)return;
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const {esc,ls,toast}=Chung;
 const pl=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase();
 const sq=s=>pl(s).replace(/[^a-z0-9]/g,'');
 const NS=()=>window.NhanSu;
 const pad=n=>String(n).padStart(2,'0');
 const isoOf=(y,m,d)=>y+'-'+pad(m)+'-'+pad(d);
 const cmp=(a,b)=>a.localeCompare(b,'vi',{numeric:true});
-function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2400)}
 const T0=new Date(),today=isoOf(T0.getFullYear(),T0.getMonth()+1,T0.getDate());
 const AK='tk-api'; /* bản API gần nhất tải được, để mất mạng vẫn xem được lịch tối */
 let cache=null;try{const x=JSON.parse(ls(AK));if(x&&x.key&&x.map&&typeof x.map==='object')cache=x}catch(e){}

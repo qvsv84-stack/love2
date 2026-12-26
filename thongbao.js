@@ -220,7 +220,7 @@ async function run(){
 }
 
 /* ---------- thông báo ---------- */
-function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.style.whiteSpace='pre-line';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),7000)}
+const toast=t=>Chung.toast(t,{ms:7000,dong:true});
 function alert_(t,ex){
   toast('🔔 '+t);
   if(notif&&document.hidden&&window.Notification&&Notification.permission==='granted'){

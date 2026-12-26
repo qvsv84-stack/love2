@@ -1,12 +1,47 @@
+window.NHANVIEN=[
+{"id": "mxb95loeeef5j", "name": "Lê Nguyễn Tiến Lợi", "phone": "", "as": [{"b": "Giám sát", "f": "Giám sát chính", "r": ""}]},
+{"id": "mxb95loe36wqf", "name": "Loan", "phone": "", "as": [{"b": "Giám sát", "f": "Giám sát hỗ trợ", "r": ""}]},
+{"id": "mxb95loegho2k", "name": "Nguyễn Thị Thuỳ", "phone": "", "as": [{"b": "A + Thư viện", "f": "Tổ trưởng", "r": ""}]},
+{"id": "mxb95loe42awo", "name": "Trần Thị Huệ", "phone": "0983736272", "as": [{"b": "A1", "f": "1, 2, 3", "r": ""}]},
+{"id": "mxb95loeh84xy", "name": "Trần Thị Định", "phone": "", "as": [{"b": "A1", "f": "4, 5, 10", "r": ""}]},
+{"id": "mxb95loe8rs8h", "name": "Nguyễn Thị Kim Huấn", "phone": "", "as": [{"b": "A1", "f": "6, 7, 8, 9", "r": ""}]},
+{"id": "mxb95loee1rop", "name": "Phạm Thị Vân", "phone": "", "as": [{"b": "B1", "f": "", "r": ""}]},
+{"id": "mxb95loefx9qh", "name": "Lâm Ngọc Huệ", "phone": "", "as": [{"b": "Nhà thi đấu", "f": "", "r": ""}]},
+{"id": "mxb95loe3h7fz", "name": "Trần Thị Cúc", "phone": "", "as": [{"b": "B5", "f": "Trệt", "r": "001-003"}]},
+{"id": "mxb95loealfm7", "name": "Phan Thị Chi", "phone": "", "as": [{"b": "B5", "f": "1, 4", "r": "101-105, 401-405"}]},
+{"id": "mxb95lofqti6u", "name": "Phạm Thi Thu Hà", "phone": "", "as": [{"b": "B5", "f": "2, 3", "r": "201-205, 301-305"}]},
+{"id": "mxb95lofq3ifx", "name": "Lê Thị Thuỷ", "phone": "", "as": [{"b": "B3.1", "f": "Trệt", "r": "001-004"}]},
+{"id": "mxb95lofpgito", "name": "Dương Thị Thu Hà", "phone": "", "as": [{"b": "B3.1", "f": "1, 2", "r": "101-104, 201-205"}]},
+{"id": "mxb95lofugeso", "name": "Nguyễn Thị Ngọc Thu", "phone": "", "as": [{"b": "B3.1", "f": "3, 4", "r": "301-305, 401-405"}]},
+{"id": "mxb95lofkomgg", "name": "Nguyễn Trần Mỹ Hiếu", "phone": "", "as": [{"b": "B3.2", "f": "Trệt", "r": "005-007"}]},
+{"id": "mxb95lofjh08y", "name": "Lưu Thị Nụ", "phone": "", "as": [{"b": "B3.2", "f": "1, 2", "r": "105-109, 206-211"}]},
+{"id": "mxb95lofr97bo", "name": "Trần Thị Thu Mai", "phone": "", "as": [{"b": "B3.2", "f": "3, 4", "r": "306-311, 406-411"}]},
+{"id": "mxb95lofsamlz", "name": "Đàm Thị Nga ( choàng )", "phone": "", "as": [{"b": "B4.1", "f": "1", "r": "101-108"}]},
+{"id": "mxb95lofvbcfg", "name": "Trần Thị Hạnh Nguyên", "phone": "", "as": [{"b": "B4.1", "f": "2", "r": "201-210"}]},
+{"id": "mxb95lof6tcy3", "name": "Đặng Thị Thu", "phone": "", "as": [{"b": "B4.1", "f": "3", "r": "301-310"}]},
+{"id": "mxb95lof0pjx6", "name": "Hồ Thị Yến", "phone": "", "as": [{"b": "B4.1", "f": "4", "r": "401-410"}, {"b": "B4.2", "f": "4", "r": "411-419"}]},
+{"id": "mxb95loflpfdm", "name": "Đỗ Thị Như Ý", "phone": "", "as": [{"b": "B4.2", "f": "Trệt", "r": "002, 004"}]},
+{"id": "mxb95lof8rjmf", "name": "Châu Thị Ngọc Tuyến", "phone": "", "as": [{"b": "B4.2", "f": "1", "r": "108-116"}]},
+{"id": "mxb95lofpmo6f", "name": "Trần Thị Hiên", "phone": "", "as": [{"b": "B4.2", "f": "2", "r": "211-219"}, {"b": "B4.2", "f": "4", "r": "411-419"}]},
+{"id": "mxb95lofgw27g", "name": "Đàm Thị Nga", "phone": "", "as": [{"b": "B4.2", "f": "3", "r": "311-319"}]},
+{"id": "mxb95lofc7jt1", "name": "Nhân viên ca đêm 1", "phone": "", "as": [{"b": "Ca đêm", "f": "", "r": ""}]},
+{"id": "mxb95lofiyqrj", "name": "Nhân viên ca đêm 2", "phone": "", "as": [{"b": "Ca đêm", "f": "", "r": ""}]},
+{"id": "mxb95lofk078u", "name": "La Quang Hải", "phone": "", "as": [{"b": "Ngoại cảnh + Định Kỳ", "f": "", "r": ""}]},
+{"id": "mxb95lofskm85", "name": "Nguyễn Thị Thanh Phụng", "phone": "", "as": [{"b": "Ngoại cảnh + Định Kỳ", "f": "", "r": ""}]},
+{"id": "mxb95lofbig81", "name": "La Thị Kiều Duyên", "phone": "", "as": [{"b": "Ngoại cảnh + Định Kỳ", "f": "", "r": ""}]},
+{"id": "mxb95lofdcdoi", "name": "La Quang Phận", "phone": "", "as": [{"b": "Ngoại cảnh + Định Kỳ", "f": "", "r": ""}]},
+{"id": "mxb95lofmdom3", "name": "Nguyễn Thị Thu Trang", "phone": "", "as": [{"b": "Ngoại cảnh + Định Kỳ", "f": "", "r": ""}]},
+{"id": "mxb95lof1mxuc", "name": "Tăng ca 1", "phone": "", "as": [{"b": "Tăng ca CN 64h / tháng", "f": "", "r": ""}]},
+{"id": "mxb95loff08ko", "name": "Tăng ca 2", "phone": "", "as": [{"b": "Tăng ca CN 64h / tháng", "f": "", "r": ""}]}
+];
 /* ---- Tab "Nhân sự" ---- */
 (()=>{
 const KEY='ns-hr',root=document.getElementById('hr'),ed=document.getElementById('hrEd'),file=document.getElementById('hrFile');
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const {esc,ls,toast}=Chung;
 const low=s=>String(s??'').normalize('NFC').toLowerCase();
 const plain=s=>low(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
 const squash=s=>plain(s).replace(/[^a-z0-9]/g,'');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const chg=()=>{try{dispatchEvent(new Event('ns-change'))}catch(e){}};
 function source(){return JSON.parse(JSON.stringify(NHANVIEN))}
 function stored(){try{const x=JSON.parse(ls(KEY));if(x&&Array.isArray(x.list))return x.list}catch(e){}return null}
@@ -23,7 +58,6 @@ function fixBroken(l){let ch=false;
   return ch}
 if(fixBroken(list))save();
 function save(){try{localStorage.setItem(KEY,JSON.stringify({v:1,list}));chg();return true}catch(e){toast('Máy không cho lưu, hãy bấm Sao lưu');return false}}
-function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2400)}
 const prefix=b=>String(b).split(/\s*\+\s*/)[0].split('.')[0].trim();
 function rooms(a){
   const out=[],pre=prefix(a.b),full=n=>pre?pre+'-'+n:n;
@@ -257,7 +291,7 @@ const PH='ST3-8/12-B4-001\nCT5-10/12-B5-101, 102\nT6-11/12-B4-002';
 function drawPs(text){
   const sorted=[...ps].sort((a,b)=>a.y-b.y||a.m-b.m||a.d-b.d||a.ca-b.ca||a.room.localeCompare(b.room));
   psEl.innerHTML=`<div class="hd row"><button class="btn s" data-s="close">Đóng</button><b class="sp" style="text-align:center">Lịch phát sinh</b></div>
-  <div class="sec"><button class="btn p" data-s="gs" style="width:100%;margin-bottom:8px">🔄 Lấy lịch từ Google Sheet</button><button class="btn p" data-s="paste" style="width:100%;margin-bottom:8px">📋 Dán lịch vừa chép</button><button class="btn p" data-s="img" style="width:100%;margin-bottom:10px">📷 Đọc lịch học tối từ ảnh</button><label>Hoặc gõ tay, mỗi dòng một lịch</label><textarea class="in" id="psIn" rows="4" autocapitalize="characters" autocomplete="off" placeholder="${PH}">${esc(text||'')}</textarea>
+  <div class="sec"><button class="btn p" data-s="gs" style="width:100%;margin-bottom:8px">🔄 Lấy lịch từ Google Sheet</button><button class="btn p" data-s="paste" style="width:100%;margin-bottom:10px">📋 Dán lịch vừa chép</button><label>Hoặc gõ tay, mỗi dòng một lịch</label><textarea class="in" id="psIn" rows="4" autocapitalize="characters" autocomplete="off" placeholder="${PH}">${esc(text||'')}</textarea>
   <div class="mut" style="margin:6px 0">ST5 = sáng thứ 5 · CT5 = chiều thứ 5 · TOI5 = tối thứ 5 · T5 = cả ngày. Chỉ thứ 2–7. Có thể thêm giờ ở cuối: 7:30-11:00</div>
   <div class="mut" id="psPv" style="white-space:pre-line;margin-bottom:8px"></div><button class="btn p" data-s="add" style="width:100%">＋ Thêm vào lịch</button></div>
   ${sorted.map(x=>{const o=owners(x),who=o.ps.map(p=>p.name).join(', ');
@@ -279,7 +313,6 @@ psEl.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)ret
   else if(k==='del'){ps=ps.filter(x=>x.id!==b.dataset.id);savePs();drawPs(psEl.querySelector('#psIn').value)}
   else if(k==='add')addPs();
   else if(k==='paste')pastePs();
-  else if(k==='img')psImg.click();
   else if(k==='gs'){syncGs(false).then(()=>drawPs(psEl.querySelector('#psIn').value))}});
 function addPs(){const rs=readPs();if(!rs.length)return toast('Hãy nhập lịch phát sinh');
   let n=0;rs.forEach(r=>(r.items||[]).forEach(x=>{const old=ps.find(v=>v.room===x.room&&v.ca===x.ca&&v.d===x.d&&v.m===x.m&&v.y===x.y);
@@ -293,60 +326,11 @@ async function pastePs(){
   if(!t.trim())return toast('Chưa chép nội dung nào');
   if(/\t/.test(t)&&/(^|\n)\s*ng[àa]y\s*\t/i.test(t)){const res=parseGs(t);if(!res.err){const a=applyGs(res);drawPs(box.value);return toast('Đã dán từ Google Sheet: '+a.total+' buổi phát sinh')}}
   box.value=[box.value.trim(),t.trim()].filter(Boolean).join('\n');addPs()}
-/* ===== Đọc lịch học tối từ ảnh (cần mạng, gọi /api/doc-lich) ===== */
-const psImg=document.createElement('input');psImg.type='file';psImg.accept='image/*';psImg.hidden=true;document.body.appendChild(psImg);
-async function shrink(f){
-  const url=URL.createObjectURL(f);
-  try{const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('không mở được ảnh'));i.src=url});
-    const k=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
-    c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
-    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
-    return c.toDataURL('image/jpeg',.9).split(',')[1]}
-  finally{URL.revokeObjectURL(url)}}
-function isEvening(t){ /* "11 - 14" = tiết 11–14 (tối); "17:30-21:00" = giờ; không rõ thì coi là tối */
-  t=String(t||'');let m=/(\d{1,2})\s*[:h]\s*\d{0,2}\s*[-–]\s*(\d{1,2})\s*[:h]/i.exec(t);
-  if(m)return +m[2]>17;
-  m=/^\s*(\d{1,2})\s*[-–]\s*(\d{1,2})\s*$/.exec(t);
-  return m?+m[1]>=11:true}
-function importImgRows(rows){
-  const s={n:0,dup:0,onl:0,cn:0,nt:0,bad:0,warn:0},seen=new Set();
-  rows.forEach(r=>{
-    const D=/(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})/.exec(String((r&&r.date)||''));if(!D){s.bad++;return}
-    const d=+D[1],m=+D[2],y=+D[3],dt=new Date(y,m-1,d);if(dt.getMonth()!==m-1||dt.getDate()!==d){s.bad++;return}
-    const R=/([A-Za-z]\d?)\s*[-. ]?\s*(\d{3,4})(?!\d)/.exec(String(r.room||'').replace(/\(.*?\)/g,' '));
-    if(!R){s.onl++;return}
-    if(dt.getDay()===0){s.cn++;return}
-    if(!isEvening(r.time)){s.nt++;return}
-    const th=String(r.thu||'').replace(/\D/g,'');if(th&&+th!==dt.getDay()+1)s.warn++;
-    const room=R[1].toUpperCase()+'-'+R[2],k=[room,d,m,y].join('|');
-    if(seen.has(k)||ps.some(v=>v.ca===2&&v.room===room&&v.d===d&&v.m===m&&v.y===y)){s.dup++;return}
-    seen.add(k);ps.push({id:uid(),who:'',src:'img',ca:2,d,m,y,room,s:'',e:''});s.n++});
-  return s}
-psImg.addEventListener('change',async()=>{const f=psImg.files[0];psImg.value='';if(!f)return;
-  toast('Đang đọc ảnh…');
-  try{const b64=await shrink(f);
-    const r=await fetch('/api/doc-lich-anh',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:b64,media_type:'image/jpeg'})});
-    const raw=await r.text();let data=null;try{data=JSON.parse(raw)}catch(_){}
-    if(!r.ok)throw new Error((data&&data.error)||'máy chủ báo lỗi HTTP '+r.status+(data?'':' — chưa có api/doc-lich-anh.js trên Vercel?'));
-    if(!data)throw new Error('/api/doc-lich-anh không trả về JSON — chưa thêm api/doc-lich-anh.js hoặc chưa deploy lại');
-    if(!Array.isArray(data.rows))throw new Error('chưa có hàm api/doc-lich-anh.js trên Vercel (máy chủ trả về nội dung khác, khoá: '+Object.keys(data).slice(0,4).join(',')+'). Thêm file vào thư mục api/ rồi deploy lại');
-    if(!data.rows.length)throw new Error('AI không thấy dòng nào trong ảnh, hãy chụp rõ và cắt sát bảng');
-    const s=importImgRows(data.rows);savePs();
-    if(!psEl.hidden){const b=psEl.querySelector('#psIn');drawPs(b?b.value:'')}
-    const skip=[s.dup&&s.dup+' đã có',s.onl&&s.onl+' online/không phòng',s.cn&&s.cn+' chủ nhật',s.nt&&s.nt+' không phải tối',s.bad&&s.bad+' lỗi ngày'].filter(Boolean).join(', ');
-    toast(`Đọc ảnh: thêm ${s.n} buổi tối`+(skip?'; bỏ '+skip:'')+(s.warn?`; ${s.warn} dòng lệch thứ`:''))}
-  catch(e){toast('Không đọc được ảnh: '+(e&&e.message||e)+(navigator.onLine===false?' (cần có mạng)':''))}});
 const TKEY='ns-tkb';
 let tkb=null;try{const x=JSON.parse(ls(TKEY));if(x&&x.v===2&&x.rooms&&Array.isArray(x.days))tkb=x}catch(e){}
-let zipP=null;
-function needZip(){
-  if(typeof JSZip!=='undefined')return Promise.resolve();
-  return zipP||(zipP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
-    s.onload=()=>ok();s.onerror=()=>{s.remove();zipP=null;no(new Error('Chưa tải được thư viện đọc Excel, hãy bật mạng'))};document.head.appendChild(s)}));
-}
 const colN=s=>[...s].reduce((a,c)=>a*26+c.charCodeAt(0)-64,0);
 async function parseTkb(buf,fname){
-  await needZip();
+  await Chung.loadZip('Chưa tải được thư viện đọc Excel, hãy bật mạng');
   const X=s=>new DOMParser().parseFromString(s,'text/xml'),zip=await JSZip.loadAsync(buf);
   const sf=zip.file('xl/sharedStrings.xml');
   const sst=sf?[...X(await sf.async('string')).getElementsByTagName('si')].map(si=>[...si.getElementsByTagName('t')].map(t=>t.textContent).join('')):[];

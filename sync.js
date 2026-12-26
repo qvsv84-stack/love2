@@ -22,7 +22,7 @@ const b=document.createElement('button');b.type='button';b.id='sbBtn';b.classNam
 (document.getElementById('nav')||document.body).appendChild(b);
 let state='',detail='';
 const show=(s,t)=>{state=s;detail=t||'';b.dataset.s=s;const x=LAB[s]+(t?' ('+t+')':'');b.title=x;b.setAttribute('aria-label',x)};
-function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2600)}
+const toast=t=>Chung.toast(t,{ms:2600});
 show('sync');
 try{if(sessionStorage.getItem('sb-note')){sessionStorage.removeItem('sb-note');toast('Đã cập nhật dữ liệu từ máy khác')}}catch(e){}
 
