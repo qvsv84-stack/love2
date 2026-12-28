@@ -111,7 +111,7 @@ function render(){
   const np=list.filter(p=>tel(p.phone)).length;
   root.innerHTML=`<div class="top"><div class="row"><div><h1>Nhân sự</h1><div class="sub">${new Set(list.map(p=>uname(p.name))).size} người · ${bs.length} khu · ${np} có SĐT</div></div><span class="sp"></span><button class="btn s" data-h="backup">Sao lưu</button><button class="btn s" data-h="restore">Khôi phục</button></div>
    <div class="hrbar"><button class="btn s p" data-h="tkb">${icon('taifile')}Nạp TKB</button><button class="btn s" data-h="imgall"${tkb?'':' disabled'}>${icon('anh')}Xuất ảnh</button><button class="btn s" data-h="ps">${icon('lich')}Phát sinh${ps.length?' ('+ps.length+')':''}</button></div>
-   <div class="mut" style="margin-top:6px">${tkb?`TKB tuần ${esc(tkb.from)} – ${esc(tkb.to)} · ${Object.keys(tkb.rooms).length} phòng`:'Chưa nạp thời khoá biểu — nạp file Excel để xuất ảnh'}</div>
+   <div class="mut" style="margin-top:6px">${tkb?`TKB ${esc(spanTkb(tkb))} · ${Object.keys(tkb.rooms).length} phòng`:'Chưa nạp thời khoá biểu — nạp file Excel để xuất ảnh'}</div>
    <input class="srch" id="hrQ" type="search" placeholder="Tìm tên, phòng (B5-101), toà, SĐT" value="${esc(q)}">
    <div class="hrf">${['',...bs].map(b=>`<button class="tab${b===fb?' on':''}" data-h="fb" data-b="${esc(b)}">${esc(b)||'Tất cả'}</button>`).join('')}</div></div>
    <div id="hrList"></div><button class="btn p fab" data-h="add">${icon('them')}Thêm nhân viên</button>`;
@@ -260,7 +260,7 @@ function drawPs(text){
   <div class="mut" id="psPv" style="white-space:pre-line;margin-bottom:8px"></div><button class="btn p" data-s="add" style="width:100%">＋ Thêm vào lịch</button></div>
   ${sorted.map(x=>{const o=owners(x),who=o.ps.map(p=>p.name).join(', ');
     return `<div class="sec"><div class="row"><b class="sp">${CA[x.ca]||'Chiều'} ${wd(x)} · ${dm(x)} · ${esc(x.room)}</b><button class="btn s d" data-s="del" data-id="${x.id}">Xoá</button></div>
-    <div class="mut">${x.s?x.s+' – '+x.e+' · ':''}${who?esc(who)+' ('+o.how+')':'<b style="color:var(--cn)">Chưa ai nhận — hãy chọn người bên dưới</b>'}${tkb&&!inWeek(x)?' · ngoài tuần TKB đang nạp':''}</div>
+    <div class="mut">${x.s?x.s+' – '+x.e+' · ':''}${who?esc(who)+' ('+o.how+')':'<b style="color:var(--cn)">Chưa ai nhận — hãy chọn người bên dưới</b>'}${tkb&&!inWeek(x)?' · ngoài ngày TKB đang nạp':''}</div>
     <select class="in" data-id="${x.id}" aria-label="Người nhận phòng ${esc(x.room)}"><option value="">Tự động chọn người</option>${list.map(p=>`<option value="${p.id}"${p.id===x.who?' selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`}).join('')}
   <div style="height:40px"></div>`;
   previewPs();
@@ -293,6 +293,53 @@ async function pastePs(){
 const TKEY='ns-tkb';
 let tkb=null;try{const x=JSON.parse(ls(TKEY));if(x&&x.v===2&&x.rooms&&Array.isArray(x.days))tkb=x}catch(e){}
 const colN=s=>[...s].reduce((a,c)=>a*26+c.charCodeAt(0)-64,0);
+/* File TKB dạng danh sách: mỗi dòng một buổi, có cột Ngày học / Thời gian / Phòng (thường chỉ 1 ngày) */
+const H12='12:00';
+function buoiOf(txt){ /* -> {S,C}: phần giờ/tiết rơi vào buổi sáng, chiều; null nếu không đọc được */
+  const t=plain(txt).replace(/[\u2010-\u2015\u2212]/g,'-').trim();
+  let m=/^(\d{1,2})[:hg](\d{2})?\s*-\s*(\d{1,2})[:hg](\d{2})?$/.exec(t);
+  if(m){const f=(h,p)=>hm(+h<6?+h+12:+h,p),s=f(m[1],m[2]),e=f(m[3],m[4]); /* 1:00–5:00 không ghi buổi là giờ chiều */
+    if(s>=H12)return {C:{s,e}};
+    if(e<='12:30')return {S:{s,e}}; /* tan trễ ít phút vẫn chỉ là buổi sáng */
+    return {S:{s,e:H12},C:{s:H12,e}}}
+  m=/^(?:tiet\s*)?(\d{1,2})(?:\s*-\s*(\d{1,2}))?$/.exec(t);if(!m)return null;
+  const a=+m[1],b=+(m[2]||a);if(a<1||b<a||b>17)return null;
+  return {S:a<6?{a,b:Math.min(b,5)}:null,C:b>5?{a:Math.max(a,6),b}:null};
+}
+function parseList(g,rows,hr,col,fname){
+  const recs=[],half={};let sec=0,prev=hr,gap=false,last='',bad=0;
+  for(const r of rows){if(r<=hr)continue;
+    const v=k=>String(g[r][col[k]]||'').trim(),ph=v('phong'),tg=v('gio');
+    if(!ph&&!tg){gap=true;continue}
+    if(plain(ph)==='phong')continue; /* dòng tiêu đề lặp lại */
+    if((gap||r>prev+1)&&recs.length)sec++;gap=false;prev=r; /* hàng trống ngăn buổi sáng và buổi chiều */
+    const nd=v('ngay');let iso='';
+    if(!nd)iso=last; /* ô ngày gộp */
+    else{let y,mo,d;const m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/.exec(nd);
+      if(m){d=+m[1];mo=+m[2];y=+m[3]}
+      else if(/^\d{5}(\.\d+)?$/.test(nd)){const x=new Date(Math.floor(+nd)*864e5-22091616e5);d=x.getUTCDate();mo=x.getUTCMonth()+1;y=x.getUTCFullYear()} /* ngày kiểu số của Excel */
+      const x=new Date(y,mo-1,d);if(x.getMonth()===mo-1&&x.getDate()===d)iso=y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
+    last=iso;
+    const rs=[...ph.replace(/\([^)]*\)/g,' ').matchAll(/([A-Za-z]\d*)\s*-\s*(\d+)/g)].map(m=>m[1].toUpperCase()+'-'+m[2]);
+    if(!iso||!rs.length){bad++;continue}
+    const b=buoiOf(tg),lc=plain(v('loai'));
+    if(b){const h=half[sec]||(half[sec]=[0,0]);if(b.S)h[0]++;if(b.C)h[1]++}
+    recs.push({iso,rs,b,sec,t:/\bthi\b/.test(lc)?'thi':/su kien/.test(lc)?'sk':'hoc'})}
+  if(!recs.length)throw new Error('Không đọc được dòng lịch nào trong file');
+  const days=[...new Set(recs.map(x=>x.iso))].sort(),out={},rank={hoc:0,sk:1,thi:2};
+  if((new Date(days[days.length-1])-new Date(days[0]))/864e5>6)throw new Error('File có lịch dài hơn 1 tuần, hãy tách theo từng tuần');
+  recs.forEach(x=>{
+    let b=x.b;if(!b){const h=half[x.sec]||[0,0],pm=h[0]===h[1]?x.sec%2:h[1]>h[0];b=pm?{C:{}}:{S:{}}} /* không rõ giờ: theo phần trên/dưới hàng trống */
+    const i=days.indexOf(x.iso);
+    x.rs.forEach(r=>{const cs=(out[r]||(out[r]=days.map(()=>[null,null])))[i];
+      [b.S,b.C].forEach((z,k)=>{if(!z)return;const c=cs[k]||(cs[k]={s:'',e:'',t:x.t});
+        if(z.s){if(!c.s||z.s<c.s)c.s=z.s;if(z.e>c.e)c.e=z.e}
+        if(z.a)c.p=c.p?[Math.min(c.p[0],z.a),Math.max(c.p[1],z.b)]:[z.a,z.b]; /* tiết đầu, tiết cuối */
+        if(rank[x.t]>rank[c.t])c.t=x.t})})});
+  const D=days.map(iso=>{const [y,m,d]=iso.split('-');return {l:wd({y:+y,m:+m,d:+d}),d:d+'/'+m,y}}),z=D[D.length-1];
+  return {tk:{v:2,name:fname||'',from:D[0].d+'/'+D[0].y,to:z.d+'/'+z.y,days:D,rooms:out},bad};
+}
+const spanTkb=t=>t.from===t.to?'ngày '+t.from:'tuần '+t.from+' – '+t.to;
 async function parseTkb(buf,fname){
   await Chung.loadZip('Chưa tải được thư viện đọc Excel, hãy bật mạng');
   const X=s=>new DOMParser().parseFromString(s,'text/xml'),zip=await JSZip.loadAsync(buf);
@@ -308,6 +355,10 @@ async function parseTkb(buf,fname){
     if(t==='s'&&v)s=sst[+v.textContent]||'';else if(t==='inlineStr')s=[...c.getElementsByTagName('t')].map(x=>x.textContent).join('');else if(v)s=v.textContent;
     if(s!=='')(g[+m[2]]||(g[+m[2]]={}))[colN(m[1])]=s}
   const rows=Object.keys(g).map(Number).sort((a,b)=>a-b);
+  /* file dạng danh sách: nhận ra nhờ có đủ 3 cột Ngày học, Thời gian, Phòng trên cùng một dòng */
+  for(const r of rows.slice(0,30)){const col={};
+    for(const c in g[r]){const n=plain(g[r][c]).replace(/\s+/g,' ').trim(),k={'phong':'phong','phong hoc':'phong','ngay':'ngay','ngay hoc':'ngay','thoi gian':'gio','tiet':'gio','tiet hoc':'gio','tinh chat':'loai'}[n];if(k&&!col[k])col[k]=c}
+    if(col.phong&&col.ngay&&col.gio)return parseList(g,rows,r,col,fname)}
   const hr=rows.find(r=>g[r][1]&&plain(g[r][1]).trim()==='phong');
   if(!hr)throw new Error('Không thấy dòng tiêu đề "PHÒNG" — đây có phải file thời khoá biểu phòng?');
   const days=[];
@@ -324,7 +375,7 @@ async function parseTkb(buf,fname){
     const m=/^\s*([A-Za-z]\d*)\s*-\s*(\d+)/.exec(String(g[r][1]||'').split('\n')[0]);if(!m)return;
     out[m[1].toUpperCase()+'-'+m[2]]=days.map(d=>[cellOf(g[r][d.c]),cellOf(g[r][d.c+1])])});
   if(!Object.keys(out).length)throw new Error('Không có phòng nào trong file');
-  return {v:2,name:fname||'',from:days[0].d+'/'+days[0].y,to:days[days.length-1].d+'/'+days[days.length-1].y,days:days.map(d=>({l:d.l,d:d.d,y:d.y})),rooms:out};
+  return {tk:{v:2,name:fname||'',from:days[0].d+'/'+days[0].y,to:days[days.length-1].d+'/'+days[days.length-1].y,days:days.map(d=>({l:d.l,d:d.d,y:d.y})),rooms:out},bad:0};
 }
 const hasRooms=p=>p.as.some(a=>rooms(a).length);
 const canImg=p=>hasRooms(p)||extraOf(p).length>0;
@@ -448,7 +499,7 @@ async function makePng(p, weekMap){
   }
 
   const psAt=(r,d,si)=>extra.find(x=>x.room===r&&x.ca===si&&dm(x)===d.d);
-  const days = tkb.days.map((d,i)=>({...d,i})).filter(d=>{
+  const allDays = tkb.days.map((d,i)=>({...d,i})), shown = allDays.filter(d=>{
     if(d.l !== 'CN') return true;
     return rs.some(r=>{
       const c = tkb.rooms[r];
@@ -457,8 +508,10 @@ async function makePng(p, weekMap){
       return false;
     }) || extra.some(x=>dm(x)===d.d);
   });
+  const days = shown.length ? shown : allDays; /* file chỉ có chủ nhật: vẫn phải có cột */
 
-  const M=20, ROOMW=170, CW=150, H1=110, H2=72, RH=140, HEAD=130;
+  /* ít ngày: ô rộng hơn để đủ chỗ cho tiêu đề */
+  const M=20, ROOMW=170, CW=days.length<3?300/days.length+50:150, H1=110, H2=72, RH=140, HEAD=130;
   const FOOT = M;
 
   const PW=ROOMW+days.length*2*CW, W=PW+2*M, bodyH=H1+H2+rs.length*RH, H=HEAD+bodyH+FOOT;
@@ -475,7 +528,7 @@ async function makePng(p, weekMap){
   const nm = p.name.replace(/[()]/g,' ').replace(/\s+/g,' ').trim();
   /* Tiêu đề đúng 1 dòng, tự thu nhỏ cho vừa */
   const dmy=s=>s.split('/').slice(0,2).join('/');
-  const head=[nm,heads?'Toà '+heads+flo:'',dmy(tkb.from)+' – '+dmy(tkb.to)].filter(Boolean).join('  ·  ');
+  const head=[nm,heads?'Toà '+heads+flo:'',tkb.from===tkb.to?dmy(tkb.from):dmy(tkb.from)+' – '+dmy(tkb.to)].filter(Boolean).join('  ·  ');
   let tf=60;ctx.font='800 '+tf+'px '+FNT;
   while(tf>28&&ctx.measureText(head).width>PW-20){tf-=2;ctx.font='800 '+tf+'px '+FNT}
   ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.fillText(head, M+10, (HEAD-20)/2, PW-20);ctx.textBaseline='alphabetic';
@@ -605,11 +658,11 @@ function copyImg(p){
     .catch(async e=>{try{const b=await mk;toast('Máy không cho chép ảnh, đang tải ảnh về…');await deliver([new File([b],fileName(p),{type:'image/png'})])}catch(x){toast('Không chép được ảnh: '+(x&&x.message||x))}});
 }
 async function loadTkb(f){
-  try{const t=await parseTkb(await f.arrayBuffer(),f.name);tkb=t;
+  try{const {tk:t,bad}=await parseTkb(await f.arrayBuffer(),f.name);tkb=t;
     try{localStorage.setItem(TKEY,JSON.stringify(t))}catch(e){}
     list=[...list.filter(hasRooms),...list.filter(p=>!hasRooms(p))];save();
     const all=new Set(list.flatMap(p=>p.as.flatMap(a=>rooms(a))));const miss=[...all].filter(r=>!t.rooms[r]).length;
-    render();toast(`Đã nạp TKB ${t.from} – ${t.to}: ${Object.keys(t.rooms).length} phòng`+(miss?`; ${miss} phòng của nhân viên không có trong file`:''))}
+    render();toast(`Đã nạp TKB ${spanTkb(t)}: ${Object.keys(t.rooms).length} phòng`+(bad?`; ${bad} dòng không đọc được phòng hoặc ngày`:'')+(miss?`; ${miss} phòng của nhân viên không có trong file`:''))}
   catch(e){toast('Không đọc được file: '+(e&&e.message||e))}
 }
 const tkFile=document.getElementById('hrTkb');

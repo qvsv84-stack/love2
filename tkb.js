@@ -76,7 +76,7 @@ const chList=()=>chg?Object.values(chg.items):[];
 
 /* ===== Vẽ ===== */
 function ca(k,c){
-  const lab=k==='S'?'Sáng':k==='C'?'Chiều':'Tối',tm=c.s&&c.e?c.s+'–'+c.e:'',mk=c.t==='thi'?'THI':c.t==='sk'?'SK':'';
+  const lab=k==='S'?'Sáng':k==='C'?'Chiều':'Tối',tm=[c.p?'tiết '+(c.p[0]===c.p[1]?c.p[0]:c.p[0]+'–'+c.p[1]):'',c.s&&c.e?c.s+'–'+c.e:''].filter(Boolean).join(' · '),mk=c.t==='thi'?'THI':c.t==='sk'?'SK':'';
   return `<span class="ca ${k.toLowerCase()}">${lab}${tm?`<small>${esc(tm)}</small>`:''}${mk?`<em>${mk}</em>`:''}</span>`}
 const SRC={gs:'Google Sheet',api:'API'};
 function chTxt(x){const L={S:'Sáng',C:'Chiều',T:'Tối'}[x.ca],f=s=>{const m=/^(.*)-(.*)\|/.exec(s||'');return m&&m[1]&&m[2]?' '+m[1]+'–'+m[2]:''};
@@ -106,7 +106,7 @@ function drawSt(M){
   const s=root.querySelector('#tkSrc');if(!s)return;
   if(!M||!M.tk){s.hidden=true;return}s.hidden=false;
   const g=M.ps.filter(x=>x.src==='gs').length,o=M.ps.length-g;
-  s.innerHTML=`<h3>Nguồn dữ liệu</h3><div class="mut" style="line-height:1.7">Excel TKB: ${esc(M.tk.name||'đã nạp')} · tuần ${esc(M.tk.from)} – ${esc(M.tk.to)} · ${Object.keys(M.tk.rooms).length} phòng<br>Google Sheet: ${g} buổi phát sinh${st.gs==='ok'?' · vừa cập nhật':st.gs==='err'?' · lỗi, dùng bản đã lưu':''}<br>API lịch lớp: ${M.nApi} phòng có lịch${st.api==='err'?' · lỗi, dùng bản đã lưu':''}<br>Phát sinh nhập tay: ${o} buổi<br>Tự cập nhật mỗi 60 giây khi mở tab này, và ngay khi sửa bên Nhân sự.</div>`}
+  s.innerHTML=`<h3>Nguồn dữ liệu</h3><div class="mut" style="line-height:1.7">Excel TKB: ${esc(M.tk.name||'đã nạp')} · ${M.tk.from===M.tk.to?'ngày '+esc(M.tk.from):'tuần '+esc(M.tk.from)+' – '+esc(M.tk.to)} · ${Object.keys(M.tk.rooms).length} phòng<br>Google Sheet: ${g} buổi phát sinh${st.gs==='ok'?' · vừa cập nhật':st.gs==='err'?' · lỗi, dùng bản đã lưu':''}<br>API lịch lớp: ${M.nApi} phòng có lịch${st.api==='err'?' · lỗi, dùng bản đã lưu':''}<br>Phát sinh nhập tay: ${o} buổi<br>Tự cập nhật mỗi 60 giây khi mở tab này, và ngay khi sửa bên Nhân sự.</div>`}
 function draw(){
   const M=model(),sub=root.querySelector('#tkSub'),dEl=root.querySelector('#tkDays'),bEl=root.querySelector('#tkB'),L=root.querySelector('#tkList');
   root.querySelector('#tkMode').textContent=mode==='day'?'Cả tuần':'Theo ngày';
@@ -114,7 +114,7 @@ function draw(){
     L.innerHTML='<div class="empty">Chưa có thời khoá biểu.<br>Vào tab <b>Nhân sự</b> → <b>Nạp TKB</b> (file Excel), tab này sẽ tự hiện lịch từng người.</div>';drawSt(M);return}
   const {tk,days,rows}=M;
   if(!days.some(d=>d.iso===sel))sel=(days.find(d=>d.iso===today)||days[0]).iso;
-  sub.textContent='Tuần '+tk.from.slice(0,5)+' – '+tk.to.slice(0,5)+' · '+uq(rows)+' người';
+  sub.textContent=(tk.from===tk.to?'Ngày '+tk.from.slice(0,5):'Tuần '+tk.from.slice(0,5)+' – '+tk.to.slice(0,5))+' · '+uq(rows)+' người';
   dEl.hidden=mode!=='day';
   const cl=chList(),cd=new Set(cl.map(x=>x.iso));
   dEl.innerHTML=days.map(d=>`<button type="button" class="${d.iso===sel?'on ':''}${d.iso===today?'td ':''}${d.l==='CN'?'cn ':''}${cd.has(d.iso)?'ch':''}" data-t="day" data-d="${d.iso}"><b>${esc(d.l)}</b><span>${esc(d.d.slice(0,2))}</span></button>`).join('');
