@@ -106,11 +106,17 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #${id} footer button{flex:1;max-width:240px;background:var(--chip,#e6eef7)}
 #${id} [hidden]{display:none!important}
 #${id} button[data-ky]{background:var(--chip,#e6eef7)}
-#${id}_pad{position:fixed;inset:0;z-index:5;background:#0008;display:flex;align-items:flex-end;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}
-#${id}_pad>div{width:100%;max-width:640px;background:var(--card,#fff);border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
-#${id} #${id}_sig{touch-action:none;background:#fff;border:2px dashed #789;border-radius:10px;box-shadow:none;margin:10px 0}
-#${id} #${id}_nhoL{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 0 8px}#${id} #${id}_nho{width:24px;height:24px;min-height:0;flex:none}
-#${id}_pad .row button{background:var(--chip,#e6eef7)}#${id} #${id}_pad .pri{background:var(--pri,#0b4f8a);color:var(--prit,#fff)}
+/* khung ký nằm ngoài khung cuộn #id: Safari trên iPhone cắt phần tử fixed theo khung cuộn chứa nó, làm mất hàng nút */
+#${id}_pad{position:fixed;inset:0;z-index:45;background:#0008;color:var(--tx,#111);font:16px system-ui,sans-serif;display:flex;align-items:flex-end;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}
+#${id}_pad[hidden],#${id}_pad [hidden]{display:none!important}
+#${id}_pad *{box-sizing:border-box}
+#${id}_pad>div{width:100%;max-width:640px;max-height:100%;overflow-y:auto;background:var(--card,#fff);border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))}
+#${id}_sig{--cao:calc(100vh - 200px - env(safe-area-inset-bottom,0px));display:block;width:min(100%,var(--cao)*900/460);height:auto;margin:10px auto;touch-action:none;background:#fff;border:2px dashed #789;border-radius:10px}
+@supports(height:100dvh){#${id}_sig{--cao:calc(100dvh - 200px - env(safe-area-inset-bottom,0px))}}
+#${id}_nhoL{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 0 8px;font-weight:600;font-size:14px;color:var(--mut)}#${id}_nho{width:24px;height:24px;flex:none}
+#${id}_pad .row{display:flex;gap:8px}
+#${id}_pad button{flex:1;min-width:0;min-height:48px;border:0;border-radius:10px;padding:0 14px;font:600 15px system-ui;background:var(--chip,#e6eef7);color:var(--tx,#123);cursor:pointer}
+#${id}_pad .pri{background:var(--pri,#0b4f8a);color:var(--prit,#fff)}
 #${id}_msg{color:#a0001c;background:#ffe9ec;border-radius:10px;padding:10px;font-weight:600}#${id}_msg:empty{display:none}
 ${haiCotCss('#' + id)}
 </style>`);
@@ -119,14 +125,18 @@ const phieuO = id => ({
   f: (k, label, type = 'text', extra = '') => `<label for="${id}_${k}">${label}</label><input id="${id}_${k}" type="${type}" ${extra}>`,
   chips: (k, list) => `<div class="chips" data-for="${k}">${list.map(v => `<button type="button">${v}</button>`).join('')}</div>`
 });
-/* Gắn khung ký và trả về công cụ vẽ, ký, xuất của một phiếu */
-function phieu({ id, root, draw }) {
-  root.insertAdjacentHTML('beforeend', `<div id="${id}_pad" hidden><div><b id="${id}_ptit"></b>
+/* Gắn khung ký và trả về công cụ vẽ, ký, xuất của một phiếu; khiKy(nút) nhận 'huy' | 'xoa' | 'xong' */
+function phieu({ id, root, draw, khiKy }) {
+  document.body.appendChild(root);
+  root.insertAdjacentHTML('afterend', `<div id="${id}_pad" role="dialog" aria-modal="true" aria-labelledby="${id}_ptit" hidden><div><b id="${id}_ptit"></b>
   <canvas id="${id}_sig" width="900" height="460" aria-label="Vùng ký"></canvas>
   <label id="${id}_nhoL"><input type="checkbox" id="${id}_nho">Nhớ chữ ký này trên máy</label>
   <div class="row"><button type="button" data-sig="huy">Huỷ</button><button type="button" data-sig="xoa">Xoá nét</button><button type="button" class="pri" data-sig="xong">Xong</button></div></div></div>`);
-  document.body.appendChild(root);
-  const $ = k => root.querySelector(`#${id}_${k}`);
+  const $ = k => document.getElementById(`${id}_${k}`);
+  const pad = $('pad');
+  const hienPad = on => { if (on) document.activeElement?.blur(); pad.hidden = !on; }; // blur: cất bàn phím để không che nút
+  pad.addEventListener('input', e => e.stopPropagation());
+  pad.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-sig]'); if (b) khiKy(b.dataset.sig); });
   const cv = root.querySelector('canvas'), c = cv.getContext('2d');
   function T(s, x, y, { pt = 13.5, b, i, al = 'left', max, u } = {}) {
     c.font = `${i ? 'italic ' : ''}${b ? 'bold ' : ''}${pt * .3528 * S}px "Times New Roman",Tinos,"Liberation Serif",serif`;
@@ -217,7 +227,7 @@ function phieu({ id, root, draw }) {
       btn.innerHTML = `<span class="nav-icon">${icon(bieuTuong)}</span><span>${ten}</span>`;
       hostNav.appendChild(btn);
       const select = b => hostNav.querySelectorAll('[role=tab]').forEach(t => t.setAttribute('aria-selected', String(t === b)));
-      const active = on => { root.hidden = !on; printCss.disabled = !on; };
+      const active = on => { root.hidden = !on; if (!on) hienPad(false); printCss.disabled = !on; };
       active(false);
       // Bắt ở window (capture) để tabs.js không nhận nút này
       addEventListener('click', e => {
@@ -231,7 +241,7 @@ function phieu({ id, root, draw }) {
       }, true);
     }
   }
-  return { $, cv, c, T, dots, wrap, img, clearPad, sigData, tab, xuat, ganTab };
+  return { $, cv, c, T, dots, wrap, img, clearPad, hienPad, sigData, tab, xuat, ganTab };
 }
 /* dữ liệu gốc (tên, mức lương) nằm trên Supabase, không viết trong mã */
 const doc = k => { try { return JSON.parse(ls(k)) || {}; } catch (e) { return {}; } };

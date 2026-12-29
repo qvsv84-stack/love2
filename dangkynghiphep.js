@@ -36,7 +36,7 @@ ${f('giamsat', 'Tổ trưởng / Giám sát')}
 <div class="chips"><button id="dnp_moi" type="button">Viết đơn mới</button></div></section></div>
 <div class="pv"><canvas width="1680" height="2376" aria-label="Xem trước đơn"></canvas></div></main>
 <footer><button class="pri" data-act="pdf">Lưu PDF</button><button data-act="png">Lưu ảnh</button><button data-act="in">In</button></footer></div>`;
-const { $, cv, c, T, dots, wrap, img, clearPad, sigData, tab, xuat, ganTab } = Chung.phieu({ id: 'dnp', root, draw });
+const { $, cv, c, T, dots, wrap, img, clearPad, hienPad, sigData, tab, xuat, ganTab } = Chung.phieu({ id: 'dnp', root, draw, khiKy: padAction });
 const ids = ['ten', 'chucvu', 'tu', 'den', 'songay', 'lydo', 'bangiao', 'noi', 'ngay', 'giamsat'];
 let logo = null;
 
@@ -93,7 +93,7 @@ function openPad(k) {
   who = k; clearPad();
   $('ptit').textContent = k === 'kyNV' ? 'Người làm đơn ký vào khung' : 'Tổ trưởng / Giám sát ký vào khung';
   $('nhoL').hidden = k !== 'kyGS'; $('nho').checked = !!d.kyLuu;
-  $('pad').hidden = false;
+  hienPad(true);
 }
 function padAction(a) {
   if (a === 'xoa') return clearPad();
@@ -101,7 +101,7 @@ function padAction(a) {
     d[who] = sigData();
     if (who === 'kyGS' && d.kyGS) d.kyLuu = $('nho').checked ? d.kyGS : '';
   }
-  $('pad').hidden = true; refresh();
+  hienPad(false); refresh();
 }
 
 /* ---------- Dữ liệu ---------- */
@@ -160,7 +160,6 @@ root.addEventListener('click', e => {
   else if ('tab' in b.dataset) tab(b.dataset.tab);
   else if (b.id === 'dnp_moi') { if (confirm('Xoá nội dung để viết đơn mới?')) { Object.assign(d, blankForm()); refresh(); root.scrollTop = 0; } }
   else if (b.dataset.ky) openPad(b.dataset.ky);
-  else if (b.dataset.sig) padAction(b.dataset.sig);
   else if (b.id === 'dnp_dungky') { d.kyGS = d.kyLuu; refresh(); }
   else if (b.dataset.act) out(b.dataset.act);
 });

@@ -245,7 +245,6 @@ body:has(#nav.open)::before {
 #quick .ic { width: 22px; height: 22px; }
 #quick [aria-current] { color: var(--pri); }
 @media (max-height: 480px) { #quick { display: none; } }
-body:has(#dnp:not([hidden]) > #dnp_pad:not([hidden]), #tvu:not([hidden]) > #tvu_pad:not([hidden])) #quick { display: none; } /* nhường chỗ khung ký */
 
 /* màn hình phủ của các biểu mẫu: chừa menu trái và thanh dưới */
 body > #dnp, body > #tvu, body > #bct { left: var(--sw); bottom: var(--bb); }
