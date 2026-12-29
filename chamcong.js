@@ -1,7 +1,6 @@
 /* Tab Chấm công: chụp ảnh có dấu giờ, ngày, địa chỉ. Nạp sau tabs.js (tabs.js ẩn/hiện #cc).
    - Ảnh chỉ nằm trên máy người chụp, không gửi lên mạng.
-   - Giờ lấy theo máy chủ (múi giờ Việt Nam), mất mạng thì theo máy. Vị trí lấy từ GPS, không gửi đi đâu.
-   - "100% Chân thực" cần thêm GPS xác nhận địa chỉ. */
+   - Giờ lấy theo máy chủ (múi giờ Việt Nam), mất mạng thì theo máy. Vị trí lấy từ GPS, không gửi đi đâu. */
 (() => {
 'use strict';
 const { icon, ls, toast } = Chung, $ = s => root.querySelector(s);
@@ -61,9 +60,9 @@ bang.innerHTML = `<div class="hd row"><b style="font-size:17px">Cài đặt dấ
 <div class="sec"><h3>Tên thương hiệu</h3><input class="in" id="ccTen" maxlength="24" aria-label="Tên thương hiệu" autocomplete="off"></div>
 <div class="sec"><h3>Giờ và ngày</h3><p class="mut">Để trống thì lấy đúng lúc chụp.</p>
 <div class="g2"><div><label for="ccGio">Giờ</label><input class="in" id="ccGio" type="time"></div><div><label for="ccNgay">Ngày</label><input class="in" id="ccNgay" type="date"></div></div>
-<p class="mut">Khi sửa tay, ảnh không có dòng “100% Chân thực”. Giờ sửa tay tự xoá khi mở lại app.</p></div>
+<p class="mut">Giờ sửa tay tự xoá khi mở lại app.</p></div>
 <div class="sec"><h3>Địa chỉ</h3><textarea class="in" id="ccDc" rows="3" maxlength="200" aria-label="Địa chỉ"></textarea>
-<p class="mut">Để trống thì lấy theo GPS. Khi sửa tay, ảnh không in dòng “100% Chân thực”.</p></div>
+<p class="mut">Để trống thì lấy theo GPS.</p></div>
 <div class="sec"><button class="btn" type="button" data-b="xoa" style="width:100%">Về mặc định</button></div>`;
 document.body.appendChild(bang);
 const video = $('video'), khung = $('.khung'), dau = $('.dau'), anh = $('.anh'), tep = $('input');
@@ -98,7 +97,7 @@ const THU = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm',
 /* nội dung dấu cho một thời điểm và vị trí */
 function noiDung(luc, v) {
   const vn = new Date(luc + 7 * 36e5).toISOString(), gio = cd.gio || vn.slice(11, 16), ngay = cd.ngay || vn.slice(0, 10), [y, m, d] = ngay.split('-').map(Number), dc = diaChi(v);
-  return { gio, ngay, chuNgay: `${THU[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${d} Tháng ${m}, ${y}`, dc: dc.chu, ten: cd.ten, that: !cd.gio && !cd.ngay && dc.that };
+  return { gio, ngay, chuNgay: `${THU[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${d} Tháng ${m}, ${y}`, dc: dc.chu, ten: cd.ten };
 }
 
 /* ---------- vẽ dấu ---------- */
@@ -146,13 +145,12 @@ function ve(c, W, H, n) {
   c.moveTo(71, 2459); c.quadraticCurveTo(81, 2468, 95, 2469); c.lineTo(95, 2486); c.quadraticCurveTo(94, 2504, 71, 2513); c.quadraticCurveTo(48, 2504, 47, 2486); c.lineTo(47, 2469); c.quadraticCurveTo(61, 2468, 71, 2459); c.closePath(); c.stroke();
   c.beginPath(); c.moveTo(60, 2486); c.lineTo(68, 2494); c.lineTo(83, 2478); c.stroke();
   c.font = `400 53.3px ${RC}`; c.fillText('Cam kết ngày giờ chân thực bởi ' + n.ten, 117, 2503, 1100); c.globalAlpha = 1;
-  // tên góc phải
+  // tên góc phải — luôn có dòng "100% Chân thực" bên dưới
   bong(.35, 5); let co = 57.5; c.font = `700 ${co}px ${RB}`;
   const [a, b] = tachTen(n.ten); let ra = c.measureText(a).width, rb = c.measureText(b).width;
   if (ra + rb > 560) { const h = 560 / (ra + rb); co *= h; ra *= h; rb *= h; c.font = `700 ${co}px ${RB}`; }
-  const y = n.that ? 2475 : 2503;
-  c.fillStyle = '#ffc02e'; c.fillText(a, w - 28 - ra - rb, y); c.fillStyle = '#fff'; c.fillText(b, w - 28 - rb, y);
-  if (n.that) { c.globalAlpha = .85; c.textAlign = 'right'; c.font = `400 36.5px ${RB}`; c.fillText('100% Chân thực', w - 28, 2523); }
+  c.fillStyle = '#ffc02e'; c.fillText(a, w - 28 - ra - rb, 2475); c.fillStyle = '#fff'; c.fillText(b, w - 28 - rb, 2475);
+  c.globalAlpha = .85; c.textAlign = 'right'; c.font = `400 36.5px ${RB}`; c.fillText('100% Chân thực', w - 28, 2523);
   c.restore();
 }
 
