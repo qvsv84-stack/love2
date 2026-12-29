@@ -1,7 +1,7 @@
 /* Tab Chấm công: chụp ảnh có dấu giờ, ngày, địa chỉ. Nạp sau tabs.js (tabs.js ẩn/hiện #cc).
    - Ảnh chỉ nằm trên máy người chụp, không gửi lên mạng.
    - Giờ lấy theo máy chủ (múi giờ Việt Nam), mất mạng thì theo máy. Vị trí lấy từ GPS, không gửi đi đâu.
-   - Dòng "Cam kết ngày giờ" chỉ in khi giờ và ngày là tự động, sửa tay thì ghi "nhập thủ công"; "100% Chân thực" cần thêm GPS xác nhận địa chỉ. */
+   - "100% Chân thực" cần thêm GPS xác nhận địa chỉ. */
 (() => {
 'use strict';
 const { icon, ls, toast } = Chung, $ = s => root.querySelector(s);
@@ -61,7 +61,7 @@ bang.innerHTML = `<div class="hd row"><b style="font-size:17px">Cài đặt dấ
 <div class="sec"><h3>Tên thương hiệu</h3><input class="in" id="ccTen" maxlength="24" aria-label="Tên thương hiệu" autocomplete="off"></div>
 <div class="sec"><h3>Giờ và ngày</h3><p class="mut">Để trống thì lấy đúng lúc chụp.</p>
 <div class="g2"><div><label for="ccGio">Giờ</label><input class="in" id="ccGio" type="time"></div><div><label for="ccNgay">Ngày</label><input class="in" id="ccNgay" type="date"></div></div>
-<p class="mut">Khi sửa tay, dòng cam kết đổi thành “Thời gian nhập thủ công” và ảnh không có dòng “100% Chân thực”. Giờ sửa tay tự xoá khi mở lại app.</p></div>
+<p class="mut">Khi sửa tay, ảnh không có dòng “100% Chân thực”. Giờ sửa tay tự xoá khi mở lại app.</p></div>
 <div class="sec"><h3>Địa chỉ</h3><textarea class="in" id="ccDc" rows="3" maxlength="200" aria-label="Địa chỉ"></textarea>
 <p class="mut">Để trống thì lấy theo GPS. Khi sửa tay, ảnh không in dòng “100% Chân thực”.</p></div>
 <div class="sec"><button class="btn" type="button" data-b="xoa" style="width:100%">Về mặc định</button></div>`;
@@ -98,7 +98,7 @@ const THU = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm',
 /* nội dung dấu cho một thời điểm và vị trí */
 function noiDung(luc, v) {
   const vn = new Date(luc + 7 * 36e5).toISOString(), gio = cd.gio || vn.slice(11, 16), ngay = cd.ngay || vn.slice(0, 10), [y, m, d] = ngay.split('-').map(Number), dc = diaChi(v);
-  return { gio, ngay, chuNgay: `${THU[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${d} Tháng ${m}, ${y}`, dc: dc.chu, ten: cd.ten, tay: cd.gio || cd.ngay ? cd.dc ? 'Thời gian, địa điểm nhập thủ công' : 'Thời gian nhập thủ công' : '', that: !cd.gio && !cd.ngay && dc.that };
+  return { gio, ngay, chuNgay: `${THU[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${d} Tháng ${m}, ${y}`, dc: dc.chu, ten: cd.ten, that: !cd.gio && !cd.ngay && dc.that };
 }
 
 /* ---------- vẽ dấu ---------- */
@@ -143,12 +143,9 @@ function ve(c, W, H, n) {
   c.font = `700 62.1px ${RC}`; c.fillText(n.chuNgay, 78, 2163 + len);
   c.font = `400 62.4px ${RC}`; dong.forEach((t, i) => c.fillText(t, 76, 2272 + len + i * 73.5));
   bong(.25, 4); c.globalAlpha = .66; c.strokeStyle = '#fff'; c.lineWidth = 5; c.lineJoin = c.lineCap = 'round'; c.beginPath();
-  if (n.tay) { c.arc(71, 2486, 25, 0, 7); c.moveTo(71, 2484); c.lineTo(71, 2498); c.moveTo(71, 2473); c.lineTo(71, 2473.5); c.stroke(); } // chữ i
-  else {
-    c.moveTo(71, 2459); c.quadraticCurveTo(81, 2468, 95, 2469); c.lineTo(95, 2486); c.quadraticCurveTo(94, 2504, 71, 2513); c.quadraticCurveTo(48, 2504, 47, 2486); c.lineTo(47, 2469); c.quadraticCurveTo(61, 2468, 71, 2459); c.closePath(); c.stroke();
-    c.beginPath(); c.moveTo(60, 2486); c.lineTo(68, 2494); c.lineTo(83, 2478); c.stroke();
-  }
-  c.font = `400 53.3px ${RC}`; c.fillText(n.tay || 'Cam kết ngày giờ chân thực bởi ' + n.ten, 117, 2503, 1100); c.globalAlpha = 1;
+  c.moveTo(71, 2459); c.quadraticCurveTo(81, 2468, 95, 2469); c.lineTo(95, 2486); c.quadraticCurveTo(94, 2504, 71, 2513); c.quadraticCurveTo(48, 2504, 47, 2486); c.lineTo(47, 2469); c.quadraticCurveTo(61, 2468, 71, 2459); c.closePath(); c.stroke();
+  c.beginPath(); c.moveTo(60, 2486); c.lineTo(68, 2494); c.lineTo(83, 2478); c.stroke();
+  c.font = `400 53.3px ${RC}`; c.fillText('Cam kết ngày giờ chân thực bởi ' + n.ten, 117, 2503, 1100); c.globalAlpha = 1;
   // tên góc phải
   bong(.35, 5); let co = 57.5; c.font = `700 ${co}px ${RB}`;
   const [a, b] = tachTen(n.ten); let ra = c.measureText(a).width, rb = c.measureText(b).width;
