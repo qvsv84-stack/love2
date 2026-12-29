@@ -7,7 +7,8 @@ const T={bc:{b:el('nv-bc'),v:el('app')},
   hr:{b:el('nv-hr'),v:el('hr')},
   tk:{b:el('nv-tk'),v:el('tk'),open:()=>window.TkbTab&&window.TkbTab.open()},
   luong:{b:el('nv-luong'),v:el('luong'),open:()=>window.LuongTab&&window.LuongTab.open()},
-  cd:{b:el('nv-cd'),v:el('cd')}};
+  cd:{b:el('nv-cd'),v:el('cd')},
+  cc:{b:el('nv-cc'),v:el('cc')}}; /* camera tự bật/tắt theo tab: chamcong.js */
 const ld=el('ld');let cur='',bcY=0;
 function prep(o){if(!o.src||o.v.dataset.ok)return;o.v.dataset.ok='1';o.v.onload=()=>{o.v.classList.add('ready');if(!o.v.hidden)ld.hidden=true};o.v.src=o.src}
 function show(t){
