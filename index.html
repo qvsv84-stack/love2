@@ -30,6 +30,7 @@
   </div>
   <div class="nav-g" role="presentation">Công và lương</div>
   <button id="nv-bc" role="tab" type="button" aria-selected="true"><span class="nav-icon" data-ic="bang"></span><span>Bảng công</span></button>
+  <button id="nv-cc" role="tab" type="button" aria-selected="false"><span class="nav-icon" data-ic="mayanh"></span><span>Chấm công</span></button>
   <button id="nv-luong" role="tab" type="button" aria-selected="false"><span class="nav-icon" data-ic="luong"></span><span>Lương</span></button>
   <button id="nv-cd" role="tab" type="button" aria-selected="false"><span class="nav-icon" data-ic="dem"></span><span>Ca đêm</span></button>
   <div class="nav-g" role="presentation">Nhân sự và lịch</div>
@@ -51,6 +52,7 @@
 <div id="hr" hidden></div>
 <div id="cd" hidden></div>
 <div id="tk" hidden></div>
+<div id="cc" hidden></div>
 <div id="hrEd" class="sheet" hidden></div>
 <div id="hrPs" class="sheet" hidden></div>
 <input type="file" id="hrFile" accept=".json,application/json" hidden>
@@ -65,7 +67,7 @@
   <button type="button" data-go="nv-luong"><span data-ic="luong"></span>Lương</button>
 </div>
 
-<script src="chung.js?v=6"></script>
+<script src="chung.js?v=7"></script>
 <script src="vendor/supabase-2.121.0.js"></script>
 <script src="taikhoan.js?v=1"></script>
 <script src="bangcong.js?v=8"></script>
@@ -73,8 +75,9 @@
 <script src="tkb.js?v=9"></script>
 <script src="catoi.js?v=7"></script>
 <script src="luong.js?v=8"></script>
-<script src="tabs.js?v=8"></script>
-<script src="sync.js?v=9"></script>
+<script src="tabs.js?v=9"></script>
+<script src="sync.js?v=10"></script>
+<script src="chamcong.js?v=1"></script>
 <script src="thongbao.js?v=8"></script>
 <script src="baocao.js?v=6"></script>
 <script src="dangkynghiphep.js?v=6"></script>

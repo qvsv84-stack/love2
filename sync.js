@@ -38,7 +38,7 @@ function listen(){ /* Realtime chỉ để báo "có thay đổi"; nếu không 
 /* ---------- có đang sửa dở không (kể cả trong các khung iframe) ---------- */
 const typing=d=>{try{return /^(INPUT|TEXTAREA|SELECT)$/.test(d.activeElement&&d.activeElement.tagName)}catch(e){return false}};
 function editing(){
-  if(typing(document)||document.querySelector('.sheet:not([hidden]),.modal:not([hidden])'))return true;
+  if(typing(document)||'editing' in document.body.dataset||document.querySelector('.sheet:not([hidden]),.modal:not([hidden])'))return true;
   for(const f of document.querySelectorAll('iframe')){
     try{const d=f.contentDocument;if(d&&(typing(d)||d.querySelector('.mask.show')||(d.body&&d.body.dataset.editing)))return true}catch(e){}
   }
