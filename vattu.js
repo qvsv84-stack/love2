@@ -28,8 +28,18 @@ Bình xịt thơm loại lớn|Chai|25|Bắt buộc có theo yêu cầu trườn
 Bàn chà để chà tải|Cái|15`.split('\n').map(l => { const [n,u,q,g=''] = l.split('|'); return {n,u,q,g}; })
 };
 const clone = o => JSON.parse(JSON.stringify(o));
-let S = clone(DEF);
+/* S.gia: bảng giá [{n, u, p}], S.inGia: in đơn giá lên phiếu. Nằm chung khoá với phiếu để được đồng bộ sau đăng nhập. */
+let S = {...clone(DEF), gia: [], inGia: false};
 try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.items) S = {...S, ...v}; } catch (e) {}
+
+const N = VatTuNhanh, dong = n => Math.round(n).toLocaleString('vi-VN');
+const danhMuc = () => S.gia.length ? S.gia : DEF.items; // chưa nạp giá thì vẫn lập nhanh được bằng danh sách mẫu
+const giaCua = n => { const k = N.khoa(n); return k && S.gia.find(x => N.khoa(x.n) === k)?.p || 0; };
+function tongTien() {
+  let t = 0, thieu = 0;
+  S.items.forEach(it => { const p = giaCua(it.n); if (p) t += p * N.so(it.q); else thieu++; });
+  return {t, thieu};
+}
 
 /* ===== Vẽ trang A4: đơn vị 0,1 mm; lề trên 20, dưới 20, trái 30, phải 15 ===== */
 const W = 2100, H = 2970, L = 300, R = 1950, T = 200, B = 2770, CW = R - L, DPI = 200;
@@ -92,23 +102,37 @@ function layout(pt, pad) {
   para('Nội dung: ' + S.content, L, CW);
   y += 10;
 
-  const cols = [120, 640, 170, 190, 530];
+  const cg = S.inGia && S.gia.length;
+  const cols = cg ? [125, 480, 135, 150, 220, 260, 280] : [120, 640, 170, 190, 530];
+  const dau = ['STT','Nội dung','ĐVT','Số lượng', ...(cg ? ['Đơn giá','Thành tiền'] : []), 'Ghi chú'];
   const row = (cells, head) => {
     const st = head ? 'bold' : '';
     const lines = cells.map((v, i) => wrap(v, cols[i]-30, pt, st));
     const h = Math.max(...lines.map(a => a.length)) * lh + pad*2;
-    if (!head && y + h > B) { newPage(); row(['STT','Nội dung','ĐVT','Số lượng','Ghi chú'], true); }
+    if (!head && y + h > B) { newPage(); row(dau, true); }
     let x = L; const y0 = y;
     lines.forEach((a, i) => {
-      const w = cols[i], xx = x, center = head || i === 0 || i === 2 || i === 3;
+      const w = cols[i], xx = x, center = head || i === 0 || i === 2 || i === 3, phai = !head && cg && (i === 4 || i === 5);
       put(c => c.strokeRect(xx, y0, w, h));
-      a.forEach((l, k) => text(l, center ? xx+w/2 : xx+15, y0 + (h - a.length*lh)/2 + k*lh + 3, pt, st, center ? 'center' : 'left'));
+      a.forEach((l, k) => text(l, center ? xx+w/2 : phai ? xx+w-15 : xx+15, y0 + (h - a.length*lh)/2 + k*lh + 3, pt, st, center ? 'center' : phai ? 'right' : 'left'));
       x += w;
     });
     y += h;
   };
-  row(['STT','Nội dung','ĐVT','Số lượng','Ghi chú'], true);
-  S.items.forEach((it, i) => row([i+1, it.n, it.u, it.q, it.g], false));
+  row(dau, true);
+  S.items.forEach((it, i) => {
+    const p = cg && giaCua(it.n);
+    row([i+1, it.n, it.u, it.q, ...(cg ? [p ? dong(p) : '', p ? dong(p * N.so(it.q)) : ''] : []), it.g], false);
+  });
+  if (cg) {
+    const h = lh + pad*2, w = cols.slice(0, 5).reduce((a, b) => a + b), {t} = tongTien();
+    if (y + h > B) { newPage(); row(dau, true); }
+    const y0 = y;
+    put(c => { c.strokeRect(L, y0, w, h); c.strokeRect(L+w, y0, cols[5], h); c.strokeRect(L+w+cols[5], y0, cols[6], h); });
+    text('Tổng cộng', L+w-15, y0+pad+3, pt, 'bold', 'right');
+    text(dong(t), L+w+cols[5]-15, y0+pad+3, pt, 'bold', 'right');
+    y += h;
+  }
 
   const tail = wrap(S.closing, CW-125, pt).length * lh + 500;
   if (y + tail > B) newPage(); else y += 25;
@@ -201,6 +225,12 @@ document.head.insertAdjacentHTML('beforeend', `<link id="vtFont" rel="stylesheet
 #vt .row{margin-top:8px;gap:5px}#vt .u{width:66px}#vt .q{flex:1;min-width:48px;text-align:center}
 #vt .row .btn{width:44px;padding:0;flex:none}#vt .g{margin-top:8px}
 #vt .vtw{display:block;width:100%;margin:0 0 10px}
+#vt .mut{font-size:14px;margin:0 0 8px}#vt .vtt{font-size:14px;color:var(--mut);margin-top:8px}#vt .vtt b{color:var(--tx)}
+#vt .vtc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#vt .vtc button{min-height:44px;padding:0 12px;border:0;border-radius:10px;background:var(--chip);color:var(--pri);font-size:14px;font-weight:600;cursor:pointer}
+#vt .vtk{border-top:1px solid var(--line);padding:10px 0}#vt .vtk .row{margin-top:0}#vt .vtk select{flex:1;min-width:0}#vt .vtk .q{flex:none;width:64px}
+#vt .vtk .er,#vt .vtk .wa{font-size:14px;margin-top:4px}#vt .wa{color:var(--warn)}
+#vt .vtp{border-top:1px solid var(--line);padding:10px 0}#vt .vtp .p1{flex:1;min-width:0;text-align:right}
+#vtTong{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 #vtView canvas{display:block;width:100%;margin-bottom:12px;box-shadow:0 2px 12px #0003}
 #vtBar{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;gap:10px;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
 #vtBar .btn{flex:1;max-width:320px}
@@ -224,24 +254,133 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} clearTimeout(cho); cho = setTimeout(preview, 120); };
 const field = (k, t, type='text') => `<label>${t}${type === 'area' ? `<textarea class="in" rows="3" data-k="${k}">${esc(S[k])}</textarea>` : `<input class="in" type="${type}" data-k="${k}" value="${esc(S[k])}">`}</label>`;
+/* ----- Lập nhanh: gõ hoặc dán, app tự nhận món ----- */
+let nhanh = '', kq = [], suaKq = {}, cu = null; // suaKq: chỗ người dùng sửa trên kết quả, nhớ theo dòng đã gõ; cu: danh sách trước khi thay
+try { nhanh = sessionStorage.getItem('vt-nhanh') || ''; } catch (e) {}
+const hoaDau = s => s.charAt(0).toUpperCase() + s.slice(1);
+function docNhanh() {
+  try { sessionStorage.setItem('vt-nhanh', nhanh); } catch (e) {}
+  const dem = {};
+  kq = N.doc(nhanh, danhMuc()).map(x => {
+    const id = x.goc + '#' + (dem[x.goc] = (dem[x.goc] || 0) + 1), s = suaKq[id] || {};
+    return {...x, id, nghi: x.nghi && !('chon' in s), q: s.q ?? x.q, chon: 'chon' in s ? x.goiY[s.chon] || null : x.chon};
+  });
+}
+function monMoi(x) { // không có trong danh mục: giữ chữ đã gõ, bỏ chữ đơn vị ở đầu
+  const t = x.u && x.t.toLowerCase().startsWith(x.u + ' ') ? x.t.slice(x.u.length + 1) : x.t;
+  return {n: hoaDau(t), u: x.u ? hoaDau(x.u) : 'Cái'};
+}
+function kqTong() {
+  const t = kq.reduce((a, x) => a + (x.chon ? giaCua(x.chon.n) * N.so(x.q) : 0), 0);
+  return `Nhận được <b>${kq.length}</b> món${t ? `, tạm tính <b>${dong(t)} đ</b>` : ''}`;
+}
+function kqHtml() {
+  if (!kq.length) return '';
+  const h = kq.map((x, i) => {
+    const m = monMoi(x);
+    return `<div class="vtk" data-r="${i}"><div class="row"><input class="in q" data-rq inputmode="decimal" value="${esc(x.q)}" aria-label="Số lượng">
+<select class="in" data-rc aria-label="Món">${x.goiY.map((g, j) => `<option value="${j}"${g === x.chon ? ' selected' : ''}>${esc(g.n)} (${esc(g.u)})</option>`).join('')}<option value="-1"${x.chon ? '' : ' selected'}>Món mới: ${esc(m.n)} (${esc(m.u)})</option></select></div>
+${x.nghi ? '<div class="wa">Có món gần giống, xem lại giúp</div>' : !x.chon ? '<div class="wa">Chưa có trong danh mục</div>' : ''}${x.coSo ? '' : '<div class="wa">Chưa ghi số lượng, tạm để 1</div>'}</div>`;
+  }).join('');
+  return h + `<p class="vtt" id="vtKqT">${kqTong()}</p>
+<button type="button" class="btn p vtw" data-thay>Lập danh sách mới từ ${kq.length} món này</button><button type="button" class="btn vtw" data-cong>Cộng vào danh sách đang có</button>`;
+}
+const veKq = () => { docNhanh(); $('vtKq').innerHTML = kqHtml(); };
+function dungKq(thay) {
+  const truoc = S.items, moi = thay ? [] : clone(S.items);
+  kq.forEach(x => {
+    const m = x.chon || monMoi(x), k = N.khoa(m.n), co = moi.find(i => N.khoa(i.n) === k);
+    if (co) { co.q = String(N.so(co.q) + N.so(x.q)); if (x.g) co.g = x.g; return; }
+    const ghi = [...truoc, ...DEF.items].find(i => N.khoa(i.n) === k && i.g)?.g || ''; // giữ ghi chú quen dùng của món
+    moi.push({n: m.n, u: m.u, q: String(x.q), g: x.g || ghi});
+  });
+  cu = truoc; S.items = moi; nhanh = ''; suaKq = {};
+  save(); form();
+  Chung.toast(thay ? 'Đã lập danh sách mới' : 'Đã cộng vào danh sách');
+}
+function themNhanh(ten) { // chạm tên món: thêm dòng, chạm nữa thì tăng số lượng
+  const ds = nhanh.split('\n').filter(l => l.trim()), i = ds.findIndex(l => l.replace(/^\d+ /, '') === ten && /^\d+ /.test(l));
+  if (i < 0) ds.push('1 ' + ten); else ds[i] = parseInt(ds[i]) + 1 + ' ' + ten;
+  $('vtNhanh').value = nhanh = ds.join('\n'); veKq();
+}
+
+/* ----- Bảng giá ----- */
+let giaOpen = false;
+const giaHtml = () => `<details class="sec" id="vtGia"${giaOpen ? ' open' : ''}><summary><b>Bảng giá</b> <span class="mut">${S.gia.length ? S.gia.length + ' món' : 'chưa nạp'}</span></summary>
+<p class="mut" style="margin-top:8px">Dán từ Excel hoặc tin nhắn, mỗi dòng một món: tên, đơn vị, đơn giá. Món đã có sẽ được cập nhật giá.</p>
+<textarea class="in" id="vtDan" rows="4" aria-label="Dán bảng giá" placeholder="Tên vật tư | Đơn vị | Đơn giá"></textarea>
+<button type="button" class="btn p vtw" data-nap style="margin-top:8px">Nạp bảng giá</button>
+${S.gia.map((x, i) => `<div class="vtp" data-p="${i}"><input class="in" data-g="n" value="${esc(x.n)}" aria-label="Tên vật tư"><div class="row"><input class="in u" data-g="u" value="${esc(x.u)}" aria-label="Đơn vị tính"><input class="in p1" data-g="p" inputmode="numeric" value="${x.p ? dong(x.p) : ''}" placeholder="Đơn giá" aria-label="Đơn giá"><button type="button" class="btn s d" data-xoagia aria-label="Xóa">✕</button></div></div>`).join('')}
+</details>`;
+function napGia() {
+  const ds = N.docGia($('vtDan').value);
+  if (!ds.length) return Chung.toast('Chưa đọc được món nào. Mỗi dòng cần có tên và đơn giá.', {ms: 3500});
+  let moi = 0;
+  ds.forEach(x => {
+    const co = S.gia.find(g => N.khoa(g.n) === N.khoa(x.n));
+    if (co) { co.p = x.p; if (x.u) co.u = x.u; } else { S.gia.push(x); moi++; }
+  });
+  giaOpen = true; save(); form();
+  Chung.toast(`Đã nạp ${ds.length} món: ${moi} món mới, ${ds.length - moi} món cập nhật`, {ms: 3500});
+}
+const dongTien = it => {
+  if (!S.gia.length) return '';
+  const p = giaCua(it.n);
+  return p ? `${dong(p)} đ × ${esc(it.q || 0)} = <b>${dong(p * N.so(it.q))} đ</b>` : 'Chưa có trong bảng giá';
+};
+function veTien() { // cập nhật tiền mà không vẽ lại ô đang gõ
+  root.querySelectorAll('.vti').forEach(r => { r.querySelector('.vtt').innerHTML = dongTien(S.items[r.dataset.i]); });
+  const {t, thieu} = tongTien();
+  $('vtTong').hidden = !S.gia.length;
+  $('vtTong').innerHTML = `<b>Tổng cộng</b><b>${dong(t)} đ</b>${thieu ? `<span class="wa" style="width:100%">${thieu} món chưa có giá, chưa tính vào tổng</span>` : ''}`;
+}
+
 let infoOpen = false;
 function form() {
-  $('vtEdit').innerHTML = `<details class="sec"${infoOpen ? ' open' : ''}><summary><b>Thông tin phiếu</b></summary>${field('title','Tiêu đề')}${field('to','Kính gửi (mỗi dòng một nơi nhận)','area')}${field('name','Người đề xuất')}${field('role','Chức vụ')}${field('staff','Số nhân viên','number')}${field('phone','SĐT người nhận hàng','tel')}${field('content','Nội dung','area')}${field('closing','Lời kết','area')}${field('date','Ngày lập (để trống để ghi tay)','date')}
-  <label><input type="checkbox" data-k="sign" ${S.sign ? 'checked' : ''}> Chèn chữ ký người lập biểu</label></details>
-  ${S.items.map((it, i) => `<div class="sec vti" data-i="${i}"><div class="vtn"><b>${i+1}</b><input class="in" data-f="n" value="${esc(it.n)}" placeholder="Tên vật tư" aria-label="Tên vật tư"></div>
+  $('vtEdit').innerHTML = `<div class="sec"><b>Lập nhanh</b><p class="mut">Gõ, đọc hoặc dán danh sách. App tự nhận món, đơn vị và giá.</p>
+  <textarea class="in" id="vtNhanh" rows="4" aria-label="Lập nhanh" placeholder="15 nước tẩy, 5 chổi cỏ, lau kính 2 can">${esc(nhanh)}</textarea>
+  <details><summary class="mut" style="margin-top:8px">Chọn từ danh mục</summary><div class="vtc">${danhMuc().map((x, i) => `<button type="button" data-chon="${i}">${esc(x.n)}</button>`).join('')}</div></details>
+  <div id="vtKq"></div>${cu ? '<button type="button" class="btn vtw" data-hoan style="margin-top:8px">Hoàn tác, lấy lại danh sách trước</button>' : ''}</div>
+  ${giaHtml()}<details class="sec"${infoOpen ? ' open' : ''}><summary><b>Thông tin phiếu</b></summary>${field('title','Tiêu đề')}${field('to','Kính gửi (mỗi dòng một nơi nhận)','area')}${field('name','Người đề xuất')}${field('role','Chức vụ')}${field('staff','Số nhân viên','number')}${field('phone','SĐT người nhận hàng','tel')}${field('content','Nội dung','area')}${field('closing','Lời kết','area')}${field('date','Ngày lập (để trống để ghi tay)','date')}
+  <label><input type="checkbox" data-k="sign" ${S.sign ? 'checked' : ''}> Chèn chữ ký người lập biểu</label>
+  <label><input type="checkbox" data-k="inGia" ${S.inGia ? 'checked' : ''}> In đơn giá và thành tiền trên phiếu${S.gia.length ? '' : ' (cần nạp bảng giá)'}</label></details>
+  <datalist id="vtDm">${danhMuc().map(x => `<option value="${esc(x.n)}">`).join('')}</datalist>
+  ${S.items.map((it, i) => `<div class="sec vti" data-i="${i}"><div class="vtn"><b>${i+1}</b><input class="in" data-f="n" value="${esc(it.n)}" placeholder="Tên vật tư" aria-label="Tên vật tư" list="vtDm" autocomplete="off"></div>
   <div class="row"><input class="in u" data-f="u" value="${esc(it.u)}" aria-label="Đơn vị tính" placeholder="ĐVT"><button type="button" class="btn s" data-step="-1" aria-label="Giảm">−</button><input class="in q" data-f="q" inputmode="decimal" value="${esc(it.q)}" aria-label="Số lượng"><button type="button" class="btn s" data-step="1" aria-label="Tăng">+</button><button type="button" class="btn s" data-up aria-label="Chuyển lên">↑</button><button type="button" class="btn s d" data-del aria-label="Xóa">✕</button></div>
-  <input class="in g" data-f="g" value="${esc(it.g)}" placeholder="Ghi chú" aria-label="Ghi chú"></div>`).join('')}
+  <input class="in g" data-f="g" value="${esc(it.g)}" placeholder="Ghi chú" aria-label="Ghi chú"><div class="vtt"></div></div>`).join('')}
+  <div class="sec" id="vtTong"></div>
   <button type="button" class="btn vtw" data-add>Thêm vật tư</button><button type="button" class="btn d vtw" data-reset>Khôi phục mẫu gốc</button>`;
-  $('vtEdit').querySelector('details').ontoggle = e => infoOpen = e.target.open;
+  $('vtGia').ontoggle = e => giaOpen = e.target.open;
+  $('vtGia').nextElementSibling.ontoggle = e => infoOpen = e.target.open;
+  veKq(); veTien();
 }
 let cho; // chờ ngừng gõ một chút rồi mới vẽ lại
 const preview = () => { clearTimeout(cho); $('vtView').replaceChildren(...render()); };
 
 root.addEventListener('input', e => {
   const el = e.target, k = el.dataset.k;
-  if (k) S[k] = el.type === 'checkbox' ? el.checked : el.value;
+  if (el.id === 'vtDan') return;
+  if (el.id === 'vtNhanh') { nhanh = el.value; veKq(); return; }
+  const kr = kq[el.closest('.vtk')?.dataset.r];
+  if (kr) {
+    const s = suaKq[kr.id] = suaKq[kr.id] || {};
+    if ('rq' in el.dataset) { kr.q = s.q = el.value; $('vtKqT').innerHTML = kqTong(); return; }
+    s.chon = Number(el.value); veKq(); return;
+  }
+  if (el.dataset.g) {
+    const g = S.gia[el.closest('.vtp').dataset.p], v = el.dataset.g;
+    g[v] = v === 'p' ? N.tien(el.value) : el.value;
+  } else if (k) S[k] = el.type === 'checkbox' ? el.checked : el.value;
   else if (el.dataset.f) S.items[el.closest('.vti').dataset.i][el.dataset.f] = el.value;
+  if (el.dataset.f === 'n') { // chọn đúng tên trong danh mục thì điền luôn đơn vị
+    const it = S.items[el.closest('.vti').dataset.i], m = danhMuc().find(x => x.n === el.value);
+    if (m) el.closest('.vti').querySelector('.u').value = it.u = m.u;
+  }
+  veTien();
   save();
+});
+root.addEventListener('change', e => {
+  if (e.target.dataset.g === 'p') e.target.value = N.tien(e.target.value) ? dong(N.tien(e.target.value)) : '';
 });
 let armed;
 root.addEventListener('click', e => {
@@ -249,15 +388,20 @@ root.addEventListener('click', e => {
   const d = b.dataset, i = Number(b.closest('.vti')?.dataset.i);
   if ('tab' in d) { Chung.chuyenXem(root, d.tab); scrollTo(0, 0); return; }
   if (d.export) return exportAs(d.export);
-  if ((d.del !== undefined || d.reset !== undefined) && armed !== b) {
+  if (d.chon) return themNhanh(danhMuc()[d.chon].n);
+  if (d.thay !== undefined || d.cong !== undefined) return dungKq(d.thay !== undefined);
+  if (d.nap !== undefined) return napGia();
+  if (d.hoan !== undefined) { S.items = cu; cu = null; save(); return form(); }
+  if ((d.del !== undefined || d.xoagia !== undefined || d.reset !== undefined) && armed !== b) {
     armed = b; const old = b.textContent; b.textContent = d.reset !== undefined ? 'Bấm lần nữa để khôi phục' : 'Xóa?';
     setTimeout(() => { b.textContent = old; if (armed === b) armed = null; }, 2500); return;
   }
-  if (d.step) { b.parentNode.querySelector('.q').value = S.items[i].q = String(Math.max(0, (parseFloat(String(S.items[i].q).replace(',','.')) || 0) + Number(d.step))); return save(); }
+  if (d.step) { b.parentNode.querySelector('.q').value = S.items[i].q = String(Math.max(0, (parseFloat(String(S.items[i].q).replace(',','.')) || 0) + Number(d.step))); veTien(); return save(); }
   if (d.up !== undefined && i > 0) [S.items[i-1], S.items[i]] = [S.items[i], S.items[i-1]];
   else if (d.del !== undefined) S.items.splice(i, 1);
+  else if (d.xoagia !== undefined) S.gia.splice(b.closest('.vtp').dataset.p, 1);
   else if (d.add !== undefined) S.items.push({n:'', u:'Cái', q:'1', g:''});
-  else if (d.reset !== undefined) S = clone(DEF);
+  else if (d.reset !== undefined) S = {...clone(DEF), gia: S.gia, inGia: S.inGia}; // giữ bảng giá
   else return;
   save(); form();
   if (d.add !== undefined) [...root.querySelectorAll('[data-f="n"]')].pop().focus();
