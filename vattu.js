@@ -28,8 +28,8 @@ Bình xịt thơm loại lớn|Chai|25|Bắt buộc có theo yêu cầu trườn
 Bàn chà để chà tải|Cái|15`.split('\n').map(l => { const [n,u,q,g=''] = l.split('|'); return {n,u,q,g}; })
 };
 const clone = o => JSON.parse(JSON.stringify(o));
-/* S.gia: bảng giá [{n, u, p}], S.inGia: in đơn giá lên phiếu. Nằm chung khoá với phiếu để được đồng bộ sau đăng nhập. */
-let S = {...clone(DEF), gia: [], inGia: false};
+/* S.gia: bảng giá [{n, u, p}], chỉ để tính tiền trên màn hình, không in lên phiếu. Nằm chung khoá với phiếu để được đồng bộ sau đăng nhập. */
+let S = {...clone(DEF), gia: []};
 try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.items) S = {...S, ...v}; } catch (e) {}
 
 const N = VatTuNhanh, dong = n => Math.round(n).toLocaleString('vi-VN');
@@ -102,37 +102,23 @@ function layout(pt, pad) {
   para('Nội dung: ' + S.content, L, CW);
   y += 10;
 
-  const cg = S.inGia && S.gia.length;
-  const cols = cg ? [125, 480, 135, 150, 220, 260, 280] : [120, 640, 170, 190, 530];
-  const dau = ['STT','Nội dung','ĐVT','Số lượng', ...(cg ? ['Đơn giá','Thành tiền'] : []), 'Ghi chú'];
+  const cols = [120, 640, 170, 190, 530];
   const row = (cells, head) => {
     const st = head ? 'bold' : '';
     const lines = cells.map((v, i) => wrap(v, cols[i]-30, pt, st));
     const h = Math.max(...lines.map(a => a.length)) * lh + pad*2;
-    if (!head && y + h > B) { newPage(); row(dau, true); }
+    if (!head && y + h > B) { newPage(); row(['STT','Nội dung','ĐVT','Số lượng','Ghi chú'], true); }
     let x = L; const y0 = y;
     lines.forEach((a, i) => {
-      const w = cols[i], xx = x, center = head || i === 0 || i === 2 || i === 3, phai = !head && cg && (i === 4 || i === 5);
+      const w = cols[i], xx = x, center = head || i === 0 || i === 2 || i === 3;
       put(c => c.strokeRect(xx, y0, w, h));
-      a.forEach((l, k) => text(l, center ? xx+w/2 : phai ? xx+w-15 : xx+15, y0 + (h - a.length*lh)/2 + k*lh + 3, pt, st, center ? 'center' : phai ? 'right' : 'left'));
+      a.forEach((l, k) => text(l, center ? xx+w/2 : xx+15, y0 + (h - a.length*lh)/2 + k*lh + 3, pt, st, center ? 'center' : 'left'));
       x += w;
     });
     y += h;
   };
-  row(dau, true);
-  S.items.forEach((it, i) => {
-    const p = cg && giaCua(it.n);
-    row([i+1, it.n, it.u, it.q, ...(cg ? [p ? dong(p) : '', p ? dong(p * N.so(it.q)) : ''] : []), it.g], false);
-  });
-  if (cg) {
-    const h = lh + pad*2, w = cols.slice(0, 5).reduce((a, b) => a + b), {t} = tongTien();
-    if (y + h > B) { newPage(); row(dau, true); }
-    const y0 = y;
-    put(c => { c.strokeRect(L, y0, w, h); c.strokeRect(L+w, y0, cols[5], h); c.strokeRect(L+w+cols[5], y0, cols[6], h); });
-    text('Tổng cộng', L+w-15, y0+pad+3, pt, 'bold', 'right');
-    text(dong(t), L+w+cols[5]-15, y0+pad+3, pt, 'bold', 'right');
-    y += h;
-  }
+  row(['STT','Nội dung','ĐVT','Số lượng','Ghi chú'], true);
+  S.items.forEach((it, i) => row([i+1, it.n, it.u, it.q, it.g], false));
 
   const tail = wrap(S.closing, CW-125, pt).length * lh + 500;
   if (y + tail > B) newPage(); else y += 25;
@@ -291,8 +277,9 @@ function dungKq(thay) {
   kq.forEach(x => {
     const m = x.chon || monMoi(x), k = N.khoa(m.n), co = moi.find(i => N.khoa(i.n) === k);
     if (co) { co.q = String(N.so(co.q) + N.so(x.q)); if (x.g) co.g = x.g; return; }
-    const ghi = [...truoc, ...DEF.items].find(i => N.khoa(i.n) === k && i.g)?.g || ''; // giữ ghi chú quen dùng của món
-    moi.push({n: m.n, u: m.u, q: String(x.q), g: x.g || ghi});
+    const quen = [...truoc, ...DEF.items].filter(i => N.khoa(i.n) === k); // giữ tên và ghi chú vẫn ghi trên phiếu
+    const ghi = quen.find(i => i.g)?.g || '';
+    moi.push({n: quen[0]?.n || m.n, u: m.u, q: String(x.q), g: x.g || ghi});
   });
   cu = truoc; S.items = moi; nhanh = ''; suaKq = {};
   save(); form();
@@ -342,8 +329,7 @@ function form() {
   <details><summary class="mut" style="margin-top:8px">Chọn từ danh mục</summary><div class="vtc">${danhMuc().map((x, i) => `<button type="button" data-chon="${i}">${esc(x.n)}</button>`).join('')}</div></details>
   <div id="vtKq"></div>${cu ? '<button type="button" class="btn vtw" data-hoan style="margin-top:8px">Hoàn tác, lấy lại danh sách trước</button>' : ''}</div>
   ${giaHtml()}<details class="sec"${infoOpen ? ' open' : ''}><summary><b>Thông tin phiếu</b></summary>${field('title','Tiêu đề')}${field('to','Kính gửi (mỗi dòng một nơi nhận)','area')}${field('name','Người đề xuất')}${field('role','Chức vụ')}${field('staff','Số nhân viên','number')}${field('phone','SĐT người nhận hàng','tel')}${field('content','Nội dung','area')}${field('closing','Lời kết','area')}${field('date','Ngày lập (để trống để ghi tay)','date')}
-  <label><input type="checkbox" data-k="sign" ${S.sign ? 'checked' : ''}> Chèn chữ ký người lập biểu</label>
-  <label><input type="checkbox" data-k="inGia" ${S.inGia ? 'checked' : ''}> In đơn giá và thành tiền trên phiếu${S.gia.length ? '' : ' (cần nạp bảng giá)'}</label></details>
+  <label><input type="checkbox" data-k="sign" ${S.sign ? 'checked' : ''}> Chèn chữ ký người lập biểu</label></details>
   <datalist id="vtDm">${danhMuc().map(x => `<option value="${esc(x.n)}">`).join('')}</datalist>
   ${S.items.map((it, i) => `<div class="sec vti" data-i="${i}"><div class="vtn"><b>${i+1}</b><input class="in" data-f="n" value="${esc(it.n)}" placeholder="Tên vật tư" aria-label="Tên vật tư" list="vtDm" autocomplete="off"></div>
   <div class="row"><input class="in u" data-f="u" value="${esc(it.u)}" aria-label="Đơn vị tính" placeholder="ĐVT"><button type="button" class="btn s" data-step="-1" aria-label="Giảm">−</button><input class="in q" data-f="q" inputmode="decimal" value="${esc(it.q)}" aria-label="Số lượng"><button type="button" class="btn s" data-step="1" aria-label="Tăng">+</button><button type="button" class="btn s" data-up aria-label="Chuyển lên">↑</button><button type="button" class="btn s d" data-del aria-label="Xóa">✕</button></div>
@@ -401,7 +387,7 @@ root.addEventListener('click', e => {
   else if (d.del !== undefined) S.items.splice(i, 1);
   else if (d.xoagia !== undefined) S.gia.splice(b.closest('.vtp').dataset.p, 1);
   else if (d.add !== undefined) S.items.push({n:'', u:'Cái', q:'1', g:''});
-  else if (d.reset !== undefined) S = {...clone(DEF), gia: S.gia, inGia: S.inGia}; // giữ bảng giá
+  else if (d.reset !== undefined) S = {...clone(DEF), gia: S.gia}; // giữ bảng giá
   else return;
   save(); form();
   if (d.add !== undefined) [...root.querySelectorAll('[data-f="n"]')].pop().focus();
