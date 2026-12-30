@@ -6,10 +6,10 @@ const {esc,toast,icon}=Chung,root=document.documentElement,$=(s,o=document)=>o.q
 const KEY='sb_publishable_jgRKlQFfL09zN_uU3P6SnQ_F_1UAJx9',DIRECT='https://cjswxglxyyqrcfbyyjer.supabase.co';
 const CHUNG=['bc1','ns-hr','ns-tkb','ns-ps','cd-ca','ds-toa-nha','zonesText','wt-cfg','goc'];        /* bảng app_store */
 const LUONG=['luong_goc','luong_hoso_v1','luong_thang_v1','luong-nhanvan-cs2-2026-11'];                      /* app_store, chỉ Quản lý */
-const RIENG=['bcTuanSkyOne','dnp.v1','tvu.v1','de-xuat-vat-tu-v1','ttns'];                       /* bảng bieu_mau, riêng từng người */
+const RIENG=['bcTuanSkyOne','dnp.v1','tvu.v1','de-xuat-vat-tu-v1','ttns','vat-tu-truong-v1'];                       /* bảng bieu_mau, riêng từng người */
 const TEN={'goc':'Danh sách gốc','luong_goc':'Mức lương gốc','bc1':'Bảng công','ns-hr':'Nhân sự','ns-tkb':'Thời khóa biểu','ns-ps':'Lịch phát sinh','cd-ca':'Ca đêm','ds-toa-nha':'Nhân viên các toà',
   'zonesText':'Khu vực','wt-cfg':'Link Google Sheet','luong_hoso_v1':'Hồ sơ lương','luong_thang_v1':'Lương theo tháng','luong-nhanvan-cs2-2026-11':'Bảng lương cũ',
-  'bcTuanSkyOne':'Báo cáo tuần','dnp.v1':'Đơn nghỉ phép','tvu.v1':'Thời vụ','de-xuat-vat-tu-v1':'Vật tư','ttns':'Phiếu nhân sự'};
+  'bcTuanSkyOne':'Báo cáo tuần','dnp.v1':'Đơn nghỉ phép','tvu.v1':'Thời vụ','de-xuat-vat-tu-v1':'Vật tư','ttns':'Phiếu nhân sự','vat-tu-truong-v1':'Vật tư trường cấp'};
 const VAI={quan_ly:'Quản lý',giam_sat:'Giám sát'};
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const sb=supabase.createClient(location.origin+'/sb',KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'sb-auth'}});

@@ -43,30 +43,9 @@ function tongTien() {
 
 /* ===== Vẽ trang A4: đơn vị 0,1 mm; lề trên 20, dưới 20, trái 30, phải 15 ===== */
 const W = 2100, H = 2970, L = 300, R = 1950, T = 200, B = 2770, CW = R - L, DPI = 200;
-const FONT = '"Times New Roman", Tinos, "Liberation Serif", serif';
 const img = src => Object.assign(new Image(), {src});
 const logo = img(LOGO), sign = img(SIGN);
-const probe = document.createElement('canvas').getContext('2d');
-const font = (c, pt, st='') => c.font = `${st} ${pt*3.528}px ${FONT}`;
-function wrap(text, width, pt, st='') {
-  font(probe, pt, st);
-  const out = [];
-  String(text).split('\n').forEach(par => {
-    let line = '';
-    par.split(/\s+/).forEach(word => {
-      const t = line ? line + ' ' + word : word;
-      if (probe.measureText(t).width <= width) { line = t; return; }
-      if (line) out.push(line);
-      line = '';
-      for (const ch of word) {
-        if (probe.measureText(line + ch).width > width) { out.push(line); line = ''; }
-        line += ch;
-      }
-    });
-    out.push(line);
-  });
-  return out;
-}
+const {probe, font, wrap, bytes, makePDF, deliver} = Chung.giay;
 
 function layout(pt, pad) {
   const lh = pt * 3.528 * 1.25, pages = [[]];
@@ -158,45 +137,9 @@ function render() {
 }
 
 /* ===== Xuất file ===== */
-const bytes = url => Uint8Array.from(atob(url.split(',')[1]), ch => ch.charCodeAt(0));
-function makePDF(canvases) {
-  const enc = new TextEncoder(), parts = [], off = [];
-  let len = 0;
-  const add = d => { const b = typeof d === 'string' ? enc.encode(d) : d; parts.push(b); len += b.length; };
-  const obj = (id, dict, stream) => {
-    off[id] = len; add(`${id} 0 obj\n${dict}\n`);
-    if (stream) { add('stream\n'); add(stream); add('\nendstream\n'); }
-    add('endobj\n');
-  };
-  add('%PDF-1.4\n');
-  obj(1, '<</Type/Catalog/Pages 2 0 R>>');
-  obj(2, `<</Type/Pages/Count ${canvases.length}/Kids[${canvases.map((_, i) => `${3+i*3} 0 R`).join(' ')}]>>`);
-  canvases.forEach((cv, i) => {
-    const p = 3+i*3, jpg = bytes(cv.toDataURL('image/jpeg', .95)), draw = 'q 595.28 0 0 841.89 0 0 cm /I Do Q';
-    obj(p, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I ${p+2} 0 R>>>>/Contents ${p+1} 0 R>>`);
-    obj(p+1, `<</Length ${draw.length}>>`, draw);
-    obj(p+2, `<</Type/XObject/Subtype/Image/Width ${cv.width}/Height ${cv.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>`, jpg);
-  });
-  const x = len, n = off.length;
-  add(`xref\n0 ${n}\n0000000000 65535 f \n` + off.slice(1).map(o => String(o).padStart(10,'0') + ' 00000 n \n').join(''));
-  add(`trailer\n<</Size ${n}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
-  return new Blob(parts, {type: 'application/pdf'});
-}
-async function deliver(files) {
-  if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({files})) {
-    try { await navigator.share({files}); return; }
-    catch (e) { if (e.name === 'AbortError') return; }
-  }
-  files.forEach(f => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(f); a.download = f.name;
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-  });
-}
 function exportAs(type) {
   const cvs = render(), base = 'De-xuat-vat-tu';
-  if (type === 'pdf') return deliver([new File([makePDF(cvs)], base + '.pdf', {type: 'application/pdf'})]);
+  if (type === 'pdf') return deliver([new File([makePDF(cvs.map(cv => ({w: cv.width, h: cv.height, jpg: bytes(cv.toDataURL('image/jpeg', .95))})))], base + '.pdf', {type: 'application/pdf'})]);
   deliver(cvs.map((cv, i) => new File([bytes(cv.toDataURL('image/png'))], `${base}${cvs.length > 1 ? '-trang-' + (i+1) : ''}.png`, {type: 'image/png'})));
 }
 
@@ -418,7 +361,7 @@ root.addEventListener('click', e => {
 });
 
 /* ===== Chuyển màn hình ===== */
-const OTHERS = ['app','hr','cd','tk','ed','st','pop','hrEd','hrPs','lich','ns','luong','ld'];
+const OTHERS = ['app','hr','cd','tk','ed','st','pop','hrEd','hrPs','cc','vtt','lich','ns','luong','ld'];
 let hiddenByMe = [], prevTab = null;
 function show() {
   if (!root.hidden) return;
