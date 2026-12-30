@@ -42,6 +42,36 @@ function toast(t, { ms = 2400, mo, dong } = {}) {
   if (mo) setTimeout(() => e.classList.add('out'), ms);
   setTimeout(() => e.remove(), mo ? ms + 300 : ms);
 }
+/* lưu tệp về máy. iPhone, iPad: app mở từ Màn hình chính không có chỗ xem tệp tải về nên mở bảng Chia sẻ
+   (Lưu hình ảnh, Lưu vào Tệp, Zalo…). Bảng này chỉ mở được ngay sau một cú chạm: chờ lâu quá thì hiện nút để chạm lại.
+   Trả về false khi người dùng huỷ. */
+const laIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function taiVe(f) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+async function luuTep(files) {
+  if (laIOS && navigator.canShare?.({ files })) {
+    try { await navigator.share({ files }); return true; }
+    catch (e) { if (e.name === 'AbortError') return false; if (e.name === 'NotAllowedError') return hoiLuu(files); }
+  }
+  for (const [i, f] of files.entries()) { if (i) await new Promise(r => setTimeout(r, 350)); taiVe(f); }
+  return true;
+}
+function hoiLuu(files) {
+  return new Promise(xong => {
+    const m = document.createElement('div'); m.className = 'modal';
+    m.innerHTML = `<div class="in" role="dialog" aria-modal="true" aria-label="Lưu tệp"><b style="font-size:18px">${files.length > 1 ? files.length + ' tệp' : 'Tệp'} đã sẵn sàng</b><p class="mut" style="margin:4px 0 14px;overflow-wrap:anywhere">${esc(files.length > 1 ? 'Chạm nút dưới để chọn nơi lưu hoặc gửi.' : files[0].name)}</p><div class="row"><button class="btn" type="button" data-l="0" style="flex:1">Đóng</button><button class="btn p" type="button" data-l="1" style="flex:2">Lưu hoặc gửi</button></div></div>`;
+    const dong = kq => { m.remove(); xong(kq); };
+    m.addEventListener('click', async e => {
+      const b = e.target.closest('[data-l]'); if (!b) { if (e.target === m) dong(false); return; }
+      if (b.dataset.l === '0') return dong(false);
+      try { await navigator.share({ files }); dong(true); }
+      catch (x) { if (x.name === 'AbortError') return; files.forEach(taiVe); dong(true); } // huỷ thì giữ nút để chọn lại
+    });
+    document.body.appendChild(m); m.querySelector('.p').focus();
+  });
+}
 /* thư viện đọc/ghi Excel: chỉ tải một lần, lỗi mạng thì lần sau tải lại */
 let zipP = null;
 function loadZip(loi = 'chưa tải được thư viện, hãy bật mạng') {
@@ -223,10 +253,7 @@ function phieu({ id, root, draw, khiKy }) {
     const blob = pdf ? makePDF(bytes) : new Blob([bytes], { type });
     const slug = ten.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^a-zA-Z0-9]/g, '');
     const file = new File([blob], `${loai}_${slug}_${vn(ngay).replace(/\//g, '-')}.${act}`, { type: blob.type });
-    const download = () => {
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    };
+    const download = () => luuTep([file]);
     if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] }))
       navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') download(); });
     else download();
@@ -314,17 +341,12 @@ async function deliver(files) {
     try { await navigator.share({files}); return; }
     catch (e) { if (e.name === 'AbortError') return; }
   }
-  files.forEach(f => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(f); a.download = f.name;
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-  });
+  await luuTep(files);
 }
 return {probe, font, wrap, bytes, makePDF, deliver};
 })();
 /* dữ liệu gốc (tên, mức lương) nằm trên Supabase, không viết trong mã */
 const doc = k => { try { return JSON.parse(ls(k)) || {}; } catch (e) { return {}; } };
 const goc = doc('goc'), toi = doc('sb-me').ho_ten || '';
-return { esc, ls, icon, doc, goc, toi, toast, loadZip, iso, today, ms, vn, trim, haiCotCss, chuyenXem, phieuCss, phieuO, phieu, khungKyCss, khungKy, giay };
+return { esc, ls, icon, doc, goc, toi, toast, luuTep, loadZip, iso, today, ms, vn, trim, haiCotCss, chuyenXem, phieuCss, phieuO, phieu, khungKyCss, khungKy, giay };
 })();

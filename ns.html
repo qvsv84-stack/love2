@@ -109,7 +109,7 @@ function draw(){
 }
 const FILE="danh-sach-nhan-vien.png";
 function show(url){$("img").src=url;$("out").style.display="block"}
-$("bPng").onclick=()=>{const url=draw().toDataURL("image/png");const a=el("a");a.href=url;a.download=FILE;document.body.append(a);a.click();a.remove();show(url)};
+$("bPng").onclick=()=>{const url=draw().toDataURL("image/png");show(url);const bin=atob(url.split(",")[1]);parent.Chung.luuTep([new File([Uint8Array.from(bin,c=>c.charCodeAt(0))],FILE,{type:"image/png"})])};
 $("bShare").onclick=()=>{const url=draw().toDataURL("image/png"),bin=atob(url.split(",")[1]);const f=new File([Uint8Array.from(bin,c=>c.charCodeAt(0))],FILE,{type:"image/png"});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(e=>{if(e.name!=="AbortError")show(url)});else show(url)};
 $("bClose").onclick=()=>$("out").style.display="none";
 function enter(){const m=document.querySelector("main");m.classList.remove("enter");void m.offsetWidth;m.classList.add("enter");setTimeout(()=>m.classList.remove("enter"),500)}

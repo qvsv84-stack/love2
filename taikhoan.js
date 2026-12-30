@@ -129,8 +129,7 @@ async function khoiPhuc(id){
 }
 async function saoLuu(){
   const r=await sb.from('app_store').select('k,v,updated_at');if(r.error)throw r.error;
-  const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify({luc:new Date().toISOString(),du_lieu:r.data})],{type:'application/json'}));
-  a.href=u;a.download='skyone-sao-luu-'+new Date().toLocaleDateString('sv')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);
+  await Chung.luuTep([new File([JSON.stringify({luc:new Date().toISOString(),du_lieu:r.data})],'skyone-sao-luu-'+new Date().toLocaleDateString('sv')+'.json',{type:'application/json'})]);
 }
 async function lam(b,fn){if(b.disabled)return;b.disabled=true;try{await fn()}catch(e){toast(loi(e))}finally{b.disabled=false}}
 sh.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,x=ds.find(y=>y.user_id===b.dataset.id);

@@ -623,7 +623,7 @@ async function deliver(files){
   let d=null;try{d=await claude.use('downloads')}catch(e){}
   if(d){for(const f of files)await d.save({filename:f.name,data:new Uint8Array(await f.arrayBuffer())});return}
   if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files});return}catch(e){if(e&&e.name==='AbortError')return}}
-  for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);await new Promise(r=>setTimeout(r,350))}
+  await Chung.luuTep(files);
 }
 async function exportImgs(who){
   if(!tkb){toast('Hãy nạp file thời khoá biểu (Excel) trước');tkFile.click();return}
@@ -677,7 +677,7 @@ async function copy(t){
 async function backup(){
   const name='nhan-su-sao-luu.json',text=JSON.stringify({v:1,list,ps},null,1),f=new File([text],name,{type:'application/json'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
-  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  await Chung.luuTep([f]);
 }
 file.addEventListener('change',async()=>{const f=file.files[0];file.value='';if(!f)return;
   try{const x=JSON.parse(await f.text());
