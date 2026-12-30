@@ -7,6 +7,6 @@
 - Đăng nhập và quyền: `taikhoan.js` (nạp sau `chung.js`), đồng bộ: `sync.js`. Dữ liệu chung ở bảng `app_store`, khoá bắt đầu bằng `luong` chỉ Quản lý xem; biểu mẫu riêng từng người ở `bieu_mau`. Thêm khoá localStorage cần đồng bộ thì khai báo trong `taikhoan.js`.
 - Không ghi localStorage lúc mở trang khi nội dung chưa đổi (sẽ đè dữ liệu trên mạng).
 - Vật tư: `vattu-nhanh.js` đọc chữ gõ tay và tìm món (không đụng giao diện), nạp trước `vattu.js`. Đơn giá nằm trong dữ liệu `de-xuat-vat-tu-v1`, không ghi vào mã nguồn vì ai cũng xem được.
-- Vật tư trường cấp: `vattruong.js`, mỗi ngày một bảng và một chỗ ký tay, lưu riêng từng người ở khoá `vat-tu-truong-v1`. Phần vẽ A4 nhiều trang, xuất PDF dùng chung với `vattu.js` nằm ở `Chung.giay`.
+- Vật tư trường cấp: `vattruong.js`, mỗi ngày một bảng và một chữ ký tay trên màn hình (nét vector, `Chung.khungKy`), lưu riêng từng người ở khoá `vat-tu-truong-v1`. Phần vẽ A4 nhiều trang, xuất PDF dùng chung với `vattu.js` nằm ở `Chung.giay`.
 - Chấm công: `chamcong.js` chụp ảnh có dấu, toạ độ vẽ đo trên ảnh mẫu 1920x2560, font ở `vendor/fonts`. Ảnh không gửi lên mạng. Giờ, ngày sửa tay thì thay dòng cam kết bằng “Thời gian nhập thủ công” và bỏ “100% Chân thực”; địa chỉ sửa tay hoặc không có GPS thì không in “100% Chân thực”.
 - SQL ở `supabase/migrations`: 01, 02 đã chạy; 03 chỉ chạy khi người dùng duyệt. Không ghi Supabase hay triển khai khi chưa được duyệt.

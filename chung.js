@@ -87,7 +87,20 @@ function chuyenXem(khung, v) {
   khung.classList.toggle('view', v === 'view');
   khung.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === v));
 }
-/* CSS và khung ký của phiếu; id là tiền tố, vd. 'dnp' */
+/* CSS khung ký; id là tiền tố, vd. 'dnp' */
+const khungKyCss = id => `/* khung ký nằm ngoài khung cuộn #id: Safari trên iPhone cắt phần tử fixed theo khung cuộn chứa nó, làm mất hàng nút */
+#${id}_pad{position:fixed;inset:0;z-index:45;background:#0008;color:var(--tx,#111);font:16px system-ui,sans-serif;display:flex;align-items:flex-end;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}
+#${id}_pad[hidden],#${id}_pad [hidden]{display:none!important}
+#${id}_pad *{box-sizing:border-box}
+#${id}_pad>div{width:100%;max-width:640px;max-height:100%;overflow-y:auto;background:var(--card,#fff);border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))}
+#${id}_sig{--cao:calc(100vh - 200px - env(safe-area-inset-bottom,0px));display:block;width:min(100%,var(--cao)*900/460);height:auto;margin:10px auto;touch-action:none;background:#fff;border:2px dashed #789;border-radius:10px}
+@supports(height:100dvh){#${id}_sig{--cao:calc(100dvh - 200px - env(safe-area-inset-bottom,0px))}}
+#${id}_nhoL{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 0 8px;font-weight:600;font-size:14px;color:var(--mut)}#${id}_nho{width:24px;height:24px;flex:none}
+#${id}_pad .row{display:flex;gap:8px}
+#${id}_pad button{flex:1;min-width:0;min-height:48px;border:0;border-radius:10px;padding:0 14px;font:600 15px system-ui;background:var(--chip,#e6eef7);color:var(--tx,#123);cursor:pointer}
+#${id}_pad .pri{background:var(--pri,#0b4f8a);color:var(--prit,#fff)}
+`;
+/* CSS của phiếu, gồm cả khung ký */
 function phieuCss(id) {
 if (!document.querySelector('meta[name=viewport]'))
   document.head.insertAdjacentHTML('beforeend', '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">');
@@ -108,18 +121,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #${id} footer button{flex:1;max-width:240px;background:var(--chip,#e6eef7)}
 #${id} [hidden]{display:none!important}
 #${id} button[data-ky]{background:var(--chip,#e6eef7)}
-/* khung ký nằm ngoài khung cuộn #id: Safari trên iPhone cắt phần tử fixed theo khung cuộn chứa nó, làm mất hàng nút */
-#${id}_pad{position:fixed;inset:0;z-index:45;background:#0008;color:var(--tx,#111);font:16px system-ui,sans-serif;display:flex;align-items:flex-end;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}
-#${id}_pad[hidden],#${id}_pad [hidden]{display:none!important}
-#${id}_pad *{box-sizing:border-box}
-#${id}_pad>div{width:100%;max-width:640px;max-height:100%;overflow-y:auto;background:var(--card,#fff);border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))}
-#${id}_sig{--cao:calc(100vh - 200px - env(safe-area-inset-bottom,0px));display:block;width:min(100%,var(--cao)*900/460);height:auto;margin:10px auto;touch-action:none;background:#fff;border:2px dashed #789;border-radius:10px}
-@supports(height:100dvh){#${id}_sig{--cao:calc(100dvh - 200px - env(safe-area-inset-bottom,0px))}}
-#${id}_nhoL{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 0 8px;font-weight:600;font-size:14px;color:var(--mut)}#${id}_nho{width:24px;height:24px;flex:none}
-#${id}_pad .row{display:flex;gap:8px}
-#${id}_pad button{flex:1;min-width:0;min-height:48px;border:0;border-radius:10px;padding:0 14px;font:600 15px system-ui;background:var(--chip,#e6eef7);color:var(--tx,#123);cursor:pointer}
-#${id}_pad .pri{background:var(--pri,#0b4f8a);color:var(--prit,#fff)}
-#${id}_msg{color:#a0001c;background:#ffe9ec;border-radius:10px;padding:10px;font-weight:600}#${id}_msg:empty{display:none}
+${khungKyCss(id)}#${id}_msg{color:#a0001c;background:#ffe9ec;border-radius:10px;padding:10px;font-weight:600}#${id}_msg:empty{display:none}
 ${haiCotCss('#' + id)}
 </style>`);
 }
@@ -127,9 +129,9 @@ const phieuO = id => ({
   f: (k, label, type = 'text', extra = '') => `<label for="${id}_${k}">${label}</label><input id="${id}_${k}" type="${type}" ${extra}>`,
   chips: (k, list) => `<div class="chips" data-for="${k}">${list.map(v => `<button type="button">${v}</button>`).join('')}</div>`
 });
-/* Gắn khung ký và trả về công cụ vẽ, ký, xuất của một phiếu; khiKy(nút) nhận 'huy' | 'xoa' | 'xong' */
-function phieu({ id, root, draw, khiKy }) {
-  document.body.appendChild(root);
+/* Khung ký tay, đặt ngay sau root; khiKy(nút) nhận 'huy' | 'xoa' | 'xong'.
+   sigData(): ảnh PNG; sigNet(): nét ký dạng vector {w, h, d}, nhẹ khoảng 1 KB, dùng khi phải lưu nhiều chữ ký */
+function khungKy({ id, root, khiKy }) {
   root.insertAdjacentHTML('afterend', `<div id="${id}_pad" role="dialog" aria-modal="true" aria-labelledby="${id}_ptit" hidden><div><b id="${id}_ptit"></b>
   <canvas id="${id}_sig" width="900" height="460" aria-label="Vùng ký"></canvas>
   <label id="${id}_nhoL"><input type="checkbox" id="${id}_nho">Nhớ chữ ký này trên máy</label>
@@ -139,6 +141,38 @@ function phieu({ id, root, draw, khiKy }) {
   const hienPad = on => { if (on) document.activeElement?.blur(); pad.hidden = !on; }; // blur: cất bàn phím để không che nút
   pad.addEventListener('input', e => e.stopPropagation());
   pad.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-sig]'); if (b) khiKy(b.dataset.sig); });
+  const sc = $('sig'), g = sc.getContext('2d');
+  let box = null, last = null, nets = [];
+  const pos = e => { const r = sc.getBoundingClientRect(); return [(e.clientX - r.left) * sc.width / r.width, (e.clientY - r.top) * sc.height / r.height]; };
+  const clearPad = () => { g.clearRect(0, 0, sc.width, sc.height); box = last = null; nets = []; };
+  function stroke(a, b) {
+    g.strokeStyle = '#14247a'; g.lineWidth = 7; g.lineCap = g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke();
+    for (const [x, y] of [a, b]) box = box ? [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)] : [x, y, x, y];
+  }
+  sc.onpointerdown = e => { e.preventDefault(); sc.setPointerCapture(e.pointerId); last = pos(e); nets.push([last]); stroke(last, [last[0] + .1, last[1]]); };
+  sc.onpointermove = e => { if (!last) return; const p = pos(e); stroke(last, p); last = p;
+    const n = nets[nets.length - 1], q = n[n.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) >= 4) n.push(p); };
+  sc.onpointerup = sc.onpointercancel = () => { last = null; };
+  function sigData() { // cắt sát nét ký
+    if (!box) return '';
+    const x = Math.max(0, box[0] - 8), y = Math.max(0, box[1] - 8), o = document.createElement('canvas');
+    o.width = Math.ceil(Math.min(sc.width, box[2] + 8) - x); o.height = Math.ceil(Math.min(sc.height, box[3] + 8) - y);
+    o.getContext('2d').drawImage(sc, x, y, o.width, o.height, 0, 0, o.width, o.height);
+    return o.toDataURL();
+  }
+  function sigNet() {
+    if (!box) return null;
+    const x = Math.round(box[0]) - 6, y = Math.round(box[1]) - 6;
+    return { w: Math.round(box[2]) + 6 - x, h: Math.round(box[3]) + 6 - y,
+      d: nets.map(n => n.map(([a, b], i) => `${i ? 'L' : 'M'}${Math.round(a) - x} ${Math.round(b) - y}`).join('') + (n.length < 2 ? 'l1 0' : '')).join('') };
+  }
+  return { $, clearPad, hienPad, sigData, sigNet };
+}
+/* Gắn khung ký và trả về công cụ vẽ, ký, xuất của một phiếu; khiKy(nút) nhận 'huy' | 'xoa' | 'xong' */
+function phieu({ id, root, draw, khiKy }) {
+  document.body.appendChild(root);
+  const { $, clearPad, hienPad, sigData } = khungKy({ id, root, khiKy });
   const cv = root.querySelector('canvas'), c = cv.getContext('2d');
   function T(s, x, y, { pt = 13.5, b, i, al = 'left', max, u } = {}) {
     c.font = `${i ? 'italic ' : ''}${b ? 'bold ' : ''}${pt * .3528 * S}px "Times New Roman",Tinos,"Liberation Serif",serif`;
@@ -165,25 +199,6 @@ function phieu({ id, root, draw, khiKy }) {
     if (!src) return null;
     if (!cache[src]) { cache[src] = new Image(); cache[src].onload = draw; cache[src].src = src; }
     return cache[src].complete && cache[src].naturalWidth ? cache[src] : null;
-  }
-  const sc = $('sig'), g = sc.getContext('2d');
-  let box = null, last = null;
-  const pos = e => { const r = sc.getBoundingClientRect(); return [(e.clientX - r.left) * sc.width / r.width, (e.clientY - r.top) * sc.height / r.height]; };
-  const clearPad = () => { g.clearRect(0, 0, sc.width, sc.height); box = last = null; };
-  function stroke(a, b) {
-    g.strokeStyle = '#14247a'; g.lineWidth = 7; g.lineCap = g.lineJoin = 'round';
-    g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke();
-    for (const [x, y] of [a, b]) box = box ? [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)] : [x, y, x, y];
-  }
-  sc.onpointerdown = e => { e.preventDefault(); sc.setPointerCapture(e.pointerId); last = pos(e); stroke(last, [last[0] + .1, last[1]]); };
-  sc.onpointermove = e => { if (!last) return; const p = pos(e); stroke(last, p); last = p; };
-  sc.onpointerup = sc.onpointercancel = () => { last = null; };
-  function sigData() { // cắt sát nét ký
-    if (!box) return '';
-    const x = Math.max(0, box[0] - 8), y = Math.max(0, box[1] - 8), o = document.createElement('canvas');
-    o.width = Math.ceil(Math.min(sc.width, box[2] + 8) - x); o.height = Math.ceil(Math.min(sc.height, box[3] + 8) - y);
-    o.getContext('2d').drawImage(sc, x, y, o.width, o.height, 0, 0, o.width, o.height);
-    return o.toDataURL();
   }
   const tab = v => chuyenXem(root, v);
 
@@ -311,5 +326,5 @@ return {probe, font, wrap, bytes, makePDF, deliver};
 /* dữ liệu gốc (tên, mức lương) nằm trên Supabase, không viết trong mã */
 const doc = k => { try { return JSON.parse(ls(k)) || {}; } catch (e) { return {}; } };
 const goc = doc('goc'), toi = doc('sb-me').ho_ten || '';
-return { esc, ls, icon, doc, goc, toi, toast, loadZip, iso, today, ms, vn, trim, haiCotCss, chuyenXem, phieuCss, phieuO, phieu, giay };
+return { esc, ls, icon, doc, goc, toi, toast, loadZip, iso, today, ms, vn, trim, haiCotCss, chuyenXem, phieuCss, phieuO, phieu, khungKyCss, khungKy, giay };
 })();
