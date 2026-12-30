@@ -120,7 +120,7 @@ function saveEmp(ym,e){
 }
 function resetThang(ym){thang[ym]={};return write()}
 
-window.TinhLuong={build,calc,canhBao,saveEmp,resetThang};
+window.TinhLuong={luuTep:Chung.luuTep,build,calc,canhBao,saveEmp,resetThang};
 })();
 /* Tab Lương: giao diện (CSS, BODY) + code tính lương (app) chạy trong khung riêng */
 (()=>{
@@ -550,7 +550,7 @@ async function download(blob,name){
   let win=window;try{if(!win.claude&&parent.claude)win=parent}catch(_){}
   let d=null;try{d=await win.claude.use('downloads')}catch(_){}
   if(d){try{await d.save({filename:name,data:new win.Uint8Array(await blob.arrayBuffer())})}catch(e){if(!e||e.code!=='declined')toast('Lỗi lưu ảnh: '+(e&&e.message||e))}return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},4000)
+  await TL.luuTep([new File([blob],name,{type:blob.type})]);
 }
 async function share(blob,name){
   const f=new File([blob],name,{type:'image/png'});
@@ -578,7 +578,7 @@ $('#expAll').onclick=async()=>{
    <div class="gal">${items.map((it,i)=>`<div class="it"><img src="${it.url}" alt=""><div style="font-weight:600;margin-bottom:6px">${esc(it.e.ten)}</div><button class="btn sm" data-i="${i}" style="width:100%">Lưu</button></div>`).join('')}</div>`;
   $('#viewMask').classList.add('show');
   $('#vClose').onclick=()=>$('#viewMask').classList.remove('show');
-  $('#vAll').onclick=async()=>{for(const it of items){download(it.blob,it.name);await new Promise(r=>setTimeout(r,350))}};
+  $('#vAll').onclick=async()=>{if(/iP(hone|ad|od)/.test(navigator.userAgent))return TL.luuTep(items.map(it=>new File([it.blob],it.name,{type:it.blob.type})));for(const it of items){download(it.blob,it.name);await new Promise(r=>setTimeout(r,350))}};
   $('#viewSheet').querySelector('.gal').onclick=ev=>{const b=ev.target.closest('button[data-i]');if(b){const it=items[+b.dataset.i];share(it.blob,it.name)}};
 };
 $('#viewMask').addEventListener('click',ev=>{if(ev.target.id==='viewMask')$('#viewMask').classList.remove('show')});

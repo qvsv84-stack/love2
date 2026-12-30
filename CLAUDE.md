@@ -9,4 +9,5 @@
 - Vật tư: `vattu-nhanh.js` đọc chữ gõ tay và tìm món (không đụng giao diện), nạp trước `vattu.js`. Đơn giá nằm trong dữ liệu `de-xuat-vat-tu-v1`, không ghi vào mã nguồn vì ai cũng xem được.
 - Vật tư trường cấp: `vattruong.js`, mỗi ngày một bảng và một chữ ký tay trên màn hình (nét vector, `Chung.khungKy`), lưu riêng từng người ở khoá `vat-tu-truong-v1`. Phần vẽ A4 nhiều trang, xuất PDF dùng chung với `vattu.js` nằm ở `Chung.giay`.
 - Chấm công: `chamcong.js` chụp ảnh có dấu, toạ độ vẽ đo trên ảnh mẫu 1920x2560, font ở `vendor/fonts`. Ảnh không gửi lên mạng. Giờ, ngày sửa tay thì thay dòng cam kết bằng “Thời gian nhập thủ công” và bỏ “100% Chân thực”; địa chỉ sửa tay hoặc không có GPS thì không in “100% Chân thực”.
+- Lưu tệp về máy: luôn gọi `Chung.luuTep([File])` (iPhone mở bảng Chia sẻ, máy khác tải về), không tự tạo thẻ `<a download>`. App cài trên iPhone dùng `manifest.webmanifest` và `apple-touch-icon.png`.
 - SQL ở `supabase/migrations`: 01, 02 đã chạy; 03 chỉ chạy khi người dùng duyệt. Không ghi Supabase hay triển khai khi chưa được duyệt.

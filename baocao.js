@@ -188,7 +188,7 @@ async function share(blob,ext){
   if(/iPhone|iPad|Android/.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[file]})){
     try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}
   }
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
+  await Chung.luuTep([file]);
 }
 $('bctPdf').onclick=()=>share(pdf(render('image/jpeg')),'pdf');
 $('bctPng').onclick=()=>share(new Blob([render('image/png').b],{type:'image/png'}),'png');

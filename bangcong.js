@@ -165,11 +165,11 @@ async function build(){
 }
 async function saveOut(name,data,mime){
   let d=null;try{d=await claude.use('downloads')}catch(e){}
-  if(d){await d.save({filename:name,data});return}
+  if(d){await d.save({filename:name,data});return true}
   const blob=new Blob([data],{type:mime}),file=new File([blob],name,{type:mime});
   if(mime==='image/png'&&navigator.canShare&&navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file]});return}catch(e){if(e&&e.name==='AbortError')return}}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+    try{await navigator.share({files:[file]});return true}catch(e){if(e&&e.name==='AbortError')return false}}
+  return Chung.luuTep([file])
 }
 async function sheetPng(u8){
   const z=await JSZip.loadAsync(u8);
@@ -236,17 +236,15 @@ async function exportPng(){
   try{
     const data=await build();const png=await sheetPng(data);
     const name=(S.fn||'bang-cong.xlsx').replace(/^\d{4}_\d{1,2}/,S.meta.y+'_'+String(S.meta.m).padStart(2,'0')).replace(/\.xlsx?$/i,'')+'.png';
-    await saveOut(name,png,'image/png');render();toast('Đã xuất '+name);
+    const ok=await saveOut(name,png,'image/png');render();if(ok)toast('Đã xuất '+name);
   }catch(e){if(!e||e.code!=='declined')toast('Lỗi xuất PNG: '+(e&&e.message||e))}
 }
 async function exportX(){
   try{
     const data=await build();
     const name=(S.fn||'bang-cong.xlsx').replace(/^\d{4}_\d{1,2}/,S.meta.y+'_'+String(S.meta.m).padStart(2,'0'));
-    let d=null;try{d=await claude.use('downloads')}catch(e){}
-    if(d)await d.save({filename:name,data});
-    else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;a.click()}
-    render();toast('Đã xuất '+name);
+    const ok=await saveOut(name,data,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    render();if(ok)toast('Đã xuất '+name);
   }catch(e){if(!e||e.code!=='declined')toast('Lỗi xuất file: '+(e&&e.message||e))}
 }
 function groups(){const g=[];S.rows.forEach((r,i)=>{const l=g[g.length-1];if(l&&key(S.rows[l.a])===key(r))l.b=i;else g.push({a:i,b:i})});return g}
