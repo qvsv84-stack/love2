@@ -91,7 +91,7 @@ async function cycle(o){
     else if(hash(c)===h)up.push(k);
     else both.push(k);
   }
-  let conflict=[];
+  let conflict=[];const tuChoi=[];
   if(both.length){
     if(o.ask&&!editing()){
       const takeNet=confirm('Dữ liệu trên máy này khác trên mạng ('+both.map(k=>TEN[k]||k).join(', ')+').\n\nOK = lấy bản TRÊN MẠNG\nHuỷ = giữ bản TRÊN MÁY');
@@ -100,7 +100,10 @@ async function cycle(o){
   }
   /* đẩy bản trên máy lên mạng */
   if(up.length){
-    for(const k of up)if(!await ghi(k,lv[k])){queued=queued||{};queued.ask=queued.ask||o.ask}
+    for(const k of up){
+      try{if(!await ghi(k,lv[k])){queued=queued||{};queued.ask=queued.ask||o.ask}}
+      catch(e){if(!/^(22|23|42)/.test(e&&e.code||''))throw e;tuChoi.push((TEN[k]||k)+': '+e.message)} /* máy chủ từ chối riêng khoá này: các khoá khác vẫn đồng bộ tiếp */
+    }
     saveBase();
   }
   /* nhận bản từ mạng về máy: chỉ khi đang rảnh */
@@ -118,7 +121,8 @@ async function cycle(o){
   saveBase();
   if(applied){try{sessionStorage.setItem('sb-rl',String(Date.now()));sessionStorage.setItem('sb-note','1')}catch(e){}
     window.__sbReloading=true;location.reload();return}
-  if(conflict.length)show('conf',conflict.map(k=>TEN[k]||k).join(', '));
+  if(tuChoi.length)show('err',tuChoi.join('; '));
+  else if(conflict.length)show('conf',conflict.map(k=>TEN[k]||k).join(', '));
   else if(waitDown)show('new');
   else show('ok');
 }
